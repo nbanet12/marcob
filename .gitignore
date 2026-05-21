@@ -1,0 +1,13 @@
+.DS_Store
+*.local
+
+# Client (Vite + React)
+client/node_modules
+client/dist
+
+# Server (Spring Boot)
+server/target
+
+# Legacy root artifacts (if any)
+node_modules
+dist

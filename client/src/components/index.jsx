@@ -1,0 +1,213 @@
+import { useState, useEffect, useRef } from 'react';
+import { navigate } from '../hooks/useRoute';
+
+export { navigate } from '../hooks/useRoute';
+
+/* ===== Reveal on scroll ===== */
+export function Reveal({ children, delay = 0, as = 'div', style, className = '' }) {
+  const ref = useRef(null);
+  const [shown, setShown] = useState(false);
+  useEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    const io = new IntersectionObserver((entries) => {
+      entries.forEach((e) => {
+        if (e.isIntersecting) {
+          setShown(true);
+          io.disconnect();
+        }
+      });
+    }, { threshold: 0.08 });
+    io.observe(el);
+    return () => io.disconnect();
+  }, []);
+  const Tag = as;
+  return (
+    <Tag ref={ref} className={`reveal ${shown ? 'in' : ''} ${className}`} style={{ ...style, transitionDelay: `${delay}ms` }}>
+      {children}
+    </Tag>
+  );
+}
+
+/* ===== SVG silhouettes ===== */
+export function ObjSilhouette({ kind, stroke = 'rgba(12,11,9,0.32)' }) {
+  const c = { fill: 'none', stroke, strokeWidth: 0.6, strokeLinecap: 'round' };
+  if (kind === 'ring') return (
+    <svg viewBox="0 0 100 100">
+      <ellipse cx="50" cy="50" rx="28" ry="14" {...c} />
+      <ellipse cx="50" cy="50" rx="28" ry="14" {...c} strokeWidth="0.3" transform="rotate(8 50 50)" />
+      <ellipse cx="50" cy="50" rx="22" ry="11" {...c} strokeWidth="0.3" />
+    </svg>
+  );
+  if (kind === 'chain') return (
+    <svg viewBox="0 0 100 100">
+      <path d="M20 50 Q35 30 50 50 T80 50" {...c} />
+      {Array.from({ length: 7 }).map((_, i) => (
+        <ellipse key={i} cx={22 + i * 8.5} cy={50 + Math.sin(i * 0.9) * 6} rx="3.2" ry="2" {...c} strokeWidth="0.5" />
+      ))}
+    </svg>
+  );
+  if (kind === 'earring') return (
+    <svg viewBox="0 0 100 100">
+      <circle cx="42" cy="36" r="2" {...c} strokeWidth="0.4" />
+      <path d="M42 38 L42 58" {...c} />
+      <ellipse cx="42" cy="66" rx="8" ry="11" {...c} />
+      <circle cx="58" cy="36" r="2" {...c} strokeWidth="0.4" />
+      <path d="M58 38 L58 58" {...c} />
+      <ellipse cx="58" cy="66" rx="8" ry="11" {...c} />
+    </svg>
+  );
+  if (kind === 'pendant') return (
+    <svg viewBox="0 0 100 100">
+      <path d="M20 30 Q50 28 80 30" {...c} />
+      <path d="M20 30 L46 62" {...c} strokeWidth="0.4" />
+      <path d="M80 30 L54 62" {...c} strokeWidth="0.4" />
+      <path d="M46 62 L42 72 L50 80 L58 72 L54 62 Z" {...c} />
+    </svg>
+  );
+  if (kind === 'cuff') return (
+    <svg viewBox="0 0 100 100">
+      <path d="M30 38 Q50 24 70 38 L70 62 Q50 78 30 62 Z" {...c} />
+      <path d="M30 38 Q50 24 70 38" {...c} strokeWidth="0.3" transform="translate(0 3)" />
+      <path d="M30 62 Q50 78 70 62" {...c} strokeWidth="0.3" transform="translate(0 -3)" />
+    </svg>
+  );
+  if (kind === 'bag') return (
+    <svg viewBox="0 0 100 100">
+      <path d="M30 38 L70 38 L74 78 L26 78 Z" {...c} />
+      <path d="M38 38 Q38 24 50 24 Q62 24 62 38" {...c} />
+    </svg>
+  );
+  return null;
+}
+
+export function ProductPhoto({ tone = 'bone', kind = 'ring', refLabel, topR, botL, botR, ratio = '4/5', stroke }) {
+  return (
+    <div className={`product-photo tone-${tone}`} style={{ aspectRatio: ratio }}>
+      <div className="grain" />
+      {(refLabel || topR) && (
+        <div className="corner-meta">
+          <span>{refLabel || ''}</span>
+          <span>{topR || ''}</span>
+        </div>
+      )}
+      <div className="obj-svg">
+        <ObjSilhouette kind={kind} stroke={stroke || (tone === 'ink' ? 'rgba(217,209,191,0.42)' : 'rgba(12,11,9,0.32)')} />
+      </div>
+      {(botL || botR) && (
+        <div className="bottom-meta">
+          <span>{botL || ''}</span>
+          <span>{botR || ''}</span>
+        </div>
+      )}
+    </div>
+  );
+}
+
+export function SectionIndex({ num, label }) {
+  return (
+    <div className="sec-index">
+      <span className="num-tag">{num}</span>
+      <span className="bar" />
+      <span className="lbl">{label}</span>
+    </div>
+  );
+}
+
+export function Marquee({ items }) {
+  const doubled = [...items, ...items];
+  return (
+    <div className="marquee">
+      <div className="marquee-track">
+        {doubled.map((t, i) => (
+          <span key={i} className="eyebrow" style={{ fontSize: 12 }}>{t}</span>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+export function Nav({ dark }) {
+  const [solid, setSolid] = useState(false);
+  const [menuOpen, setMenuOpen] = useState(false);
+  useEffect(() => {
+    const onScroll = () => setSolid(window.scrollY > 30);
+    onScroll();
+    window.addEventListener('scroll', onScroll, { passive: true });
+    return () => window.removeEventListener('scroll', onScroll);
+  }, []);
+  const go = (p) => { setMenuOpen(false); navigate(p); };
+  return (
+    <>
+      <nav className={`nav ${solid ? 'solid' : 'transparent'} ${dark && !solid ? 'dark' : ''}`}>
+        <div className="left">
+          <a className="desktop-only" onClick={() => go('/shop')}>Shop</a>
+          <a className="desktop-only" onClick={() => go('/collections')}>Collections</a>
+          <a className="desktop-only" onClick={() => go('/story')}>Atelier</a>
+          <button type="button" className="mobile-only" onClick={() => setMenuOpen(true)} style={{ fontFamily: 'var(--mono)', fontSize: 11, letterSpacing: '0.18em', textTransform: 'uppercase' }}>Menu</button>
+        </div>
+        <div className="wordmark" onClick={() => go('/')}>OBJET</div>
+        <div className="right">
+          <a className="desktop-only" onClick={() => go('/story')}>Journal</a>
+          <a className="desktop-only">Account</a>
+          <a onClick={() => alert('Bag is empty (demo)')} style={{ fontFamily: 'var(--mono)', fontSize: 11, letterSpacing: '0.18em', textTransform: 'uppercase' }}>Bag (0)</a>
+        </div>
+      </nav>
+
+      <div className={`menu-drawer ${menuOpen ? 'open' : ''}`} aria-hidden={!menuOpen}>
+        <button type="button" className="close" onClick={() => setMenuOpen(false)}>Close ×</button>
+        <div style={{ marginTop: 24 }}>
+          <a className="item" onClick={() => go('/')}>Home <span className="it">— overview</span></a>
+          <a className="item" onClick={() => go('/shop')}>Shop <span className="it">— the collection</span></a>
+          <a className="item" onClick={() => go('/collections')}>Collections <span className="it">— the archive</span></a>
+          <a className="item" onClick={() => go('/story')}>Atelier <span className="it">— our house</span></a>
+          <a className="item" onClick={() => go('/story')}>Journal <span className="it">— dispatches</span></a>
+        </div>
+        <div style={{ marginTop: 'auto', display: 'flex', justifyContent: 'space-between', fontFamily: 'var(--mono)', fontSize: 10, letterSpacing: '0.16em', textTransform: 'uppercase', color: 'var(--pewter)' }}>
+          <span>© OBJET 2026</span>
+          <span>KO · EN · JP</span>
+        </div>
+      </div>
+    </>
+  );
+}
+
+export function Footer() {
+  return (
+    <section className="footer">
+      <div className="hr-strong" style={{ marginBottom: 60 }} />
+      <div className="cols">
+        <div>
+          <div style={{ fontFamily: 'var(--serif)', fontSize: 28, letterSpacing: '0.32em', paddingLeft: '0.32em', marginBottom: 32 }}>OBJET</div>
+          <p className="display" style={{ fontSize: 'clamp(22px, 2.5vw, 30px)', lineHeight: 1.15, maxWidth: 380 }}>
+            Letters from the atelier, four times a year. <span className="display-italic">No more.</span>
+          </p>
+          <form
+            onSubmit={(e) => { e.preventDefault(); e.target.querySelector('input').value = ''; alert('Subscribed (demo)'); }}
+            style={{ marginTop: 32, display: 'flex', borderBottom: '1px solid var(--ink)', paddingBottom: 12, maxWidth: 380 }}
+          >
+            <input placeholder="your@email" style={{ flex: 1, fontSize: 14 }} />
+            <button type="submit" style={{ background: 'none', border: 'none', cursor: 'pointer', fontFamily: 'var(--mono)', fontSize: 11, letterSpacing: '0.18em', textTransform: 'uppercase' }}>Subscribe →</button>
+          </form>
+        </div>
+        {[
+          { h: 'Shop', items: ['New edition', 'Rings', 'Necklaces', 'Earrings', 'Objects', 'Archive'] },
+          { h: 'Atelier', items: ['The studio', 'Casting', 'Care guide', 'Engraving', 'Repairs'] },
+          { h: 'House', items: ['Journal', 'Stockists', 'Press', 'Contact', '@objet.studio'] },
+        ].map((col, i) => (
+          <div key={i}>
+            <div className="eyebrow" style={{ marginBottom: 20 }}>{col.h}</div>
+            <ul style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
+              {col.items.map((x, j) => <li key={j} style={{ fontSize: 14, color: 'var(--ink-2)', cursor: 'pointer' }}>{x}</li>)}
+            </ul>
+          </div>
+        ))}
+      </div>
+      <div className="meta">
+        <span>© OBJET STUDIO · Seoul, since 2018</span>
+        <span className="desktop-only">KO · EN · JP</span>
+        <span>Terms · Privacy · Imprint</span>
+      </div>
+    </section>
+  );
+}

@@ -1,0 +1,51 @@
+// Shared product data — single source of truth across pages.
+
+export const PRODUCTS = [
+  { id: 'halo-narrow',   name: 'Halo, narrow',    ref: 'OBJ-R-014', price: 1240000, tone: 'bone',  kind: 'ring',    cat: 'Rings',     mat: '14k yellow gold',     edition: 'Edition 04', stockNew: true,  sizes: ['8','9','10','11','12','13','14'] },
+  { id: 'drop-oblong',   name: 'Drop, oblong',    ref: 'OBJ-E-002', price: 480000,  tone: 'ink',   kind: 'earring', cat: 'Earrings',  mat: 'Sterling 925',        edition: 'Edition 03', sizes: ['Pair'] },
+  { id: 'anchor-chain',  name: 'Anchor chain',    ref: 'OBJ-N-008', price: 2180000, tone: 'stone', kind: 'chain',   cat: 'Necklaces', mat: '14k yellow gold',     edition: 'Edition 04', sizes: ['42 cm','45 cm','48 cm'] },
+  { id: 'vessel-cuff',   name: 'Vessel cuff',     ref: 'OBJ-B-021', price: 690000,  tone: 'warm',  kind: 'cuff',    cat: 'Bracelets', mat: 'Brass, gold-plated',  edition: 'Edition 04', stockNew: true, sizes: ['S','M','L'] },
+  { id: 'talisman-small',name: 'Talisman, small', ref: 'OBJ-P-006', price: 1840000, tone: 'blush', kind: 'pendant', cat: 'Necklaces', mat: '18k yellow gold',     edition: 'Edition 03', sizes: ['One'] },
+  { id: 'vellum-signet', name: 'Vellum signet',   ref: 'OBJ-R-019', price: 1520000, tone: 'bone',  kind: 'ring',    cat: 'Rings',     mat: '14k yellow gold',     edition: 'Edition 04', sizes: ['9','10','11','12'] },
+  { id: 'hour-ii',       name: 'Hour, II',        ref: 'OBJ-O-003', price: 3250000, tone: 'ash',   kind: 'bag',     cat: 'Objects',   mat: 'Solid bronze',        edition: 'Edition 02', sizes: ['One'] },
+  { id: 'comma-stud',    name: 'Comma stud',      ref: 'OBJ-E-011', price: 320000,  tone: 'stone', kind: 'earring', cat: 'Earrings',  mat: 'Sterling 925',        edition: 'Edition 04', sizes: ['Pair'] },
+  { id: 'bone-broad',    name: 'Bone, broad',     ref: 'OBJ-R-022', price: 980000,  tone: 'warm',  kind: 'ring',    cat: 'Rings',     mat: 'Sterling 925',        edition: 'Edition 03', sizes: ['9','10','11','12','13'] },
+  { id: 'marin-mid',     name: 'Marin, mid',      ref: 'OBJ-N-015', price: 1680000, tone: 'ink',   kind: 'chain',   cat: 'Necklaces', mat: '14k yellow gold',     edition: 'Edition 04', sizes: ['45 cm','50 cm'] },
+  { id: 'vessel-wide',   name: 'Vessel, wide',    ref: 'OBJ-B-024', price: 880000,  tone: 'blush', kind: 'cuff',    cat: 'Bracelets', mat: 'Brass, gold-plated',  edition: 'Edition 03', sizes: ['S','M','L'] },
+  { id: 'iris-pendant',  name: 'Iris pendant',    ref: 'OBJ-P-009', price: 1140000, tone: 'bone',  kind: 'pendant', cat: 'Necklaces', mat: '14k yellow gold',     edition: 'Edition 04', sizes: ['One'] },
+];
+
+export const fmtPrice = (n) => '₩ ' + n.toLocaleString('en-US');
+
+export const COLLECTIONS = [
+  { id: 'fw26',    n: '10', year: '26', season: 'FW', title: 'Quiet objects',  pieces: 12, tone: 'bone',  kind: 'ring',    palette: ['#ebe5d8', '#c4a472', '#0c0b09'], status: 'current',
+    sub: 'A study in restraint. Twelve sculptural pieces, hand-finished in solid gold and matte silver.',
+    products: ['halo-narrow','vellum-signet','vessel-cuff','anchor-chain','iris-pendant','comma-stud'] },
+  { id: 'ss26',    n: '09', year: '26', season: 'SS', title: 'Object II',      pieces: 12, tone: 'stone', kind: 'cuff',    palette: ['#c9c3b8', '#a8a195', '#1d1b17'],
+    sub: 'Smaller volumes, lighter tones. Brass cast from drawings made by the bench, in winter.',
+    products: ['vessel-cuff','vessel-wide','marin-mid','comma-stud'] },
+  { id: 'fw25',    n: '08', year: '25', season: 'FW', title: 'Bone',           pieces: 10, tone: 'bone',  kind: 'pendant', palette: ['#ebe6db', '#c2b8a5', '#8c8479'],
+    sub: 'Sculptural pendants and signets, drawn from the shape of bone, river-worn.',
+    products: ['vellum-signet','talisman-small','iris-pendant','bone-broad'] },
+  { id: 'ss25',    n: '07', year: '25', season: 'SS', title: 'Marin',          pieces: 12, tone: 'blush', kind: 'chain',   palette: ['#e3d4c9', '#b89a8a', '#6b2a24'],
+    sub: 'A salt collection. Anchor chains, drift rings, and one wide cuff in oxidised silver.',
+    products: ['anchor-chain','marin-mid','halo-narrow','bone-broad'] },
+  { id: 'fw24',    n: '06', year: '24', season: 'FW', title: 'Halo',           pieces: 12, tone: 'warm',  kind: 'ring',    palette: ['#e0d3bd', '#b89968', '#3a2e1d'],
+    sub: 'The Halo series begins. A narrow band, a wide band, a signet — all in solid gold.',
+    products: ['halo-narrow','vellum-signet','bone-broad','vessel-cuff'] },
+  { id: 'ss24',    n: '05', year: '24', season: 'SS', title: 'Sand & stone',   pieces: 10, tone: 'ash',   kind: 'bag',     palette: ['#d4ccbe', '#afa493', '#5c554a'],
+    sub: 'A first edition of objects. Solid bronze hours, paper-weights, small things for the desk.',
+    products: ['hour-ii','vessel-wide','iris-pendant'] },
+  { id: 'fw23',    n: '04', year: '23', season: 'FW', title: 'Carbon',         pieces: 11, tone: 'ink',   kind: 'earring', palette: ['#1d1b17', '#5c554a', '#d9d1bf'],
+    sub: 'Oxidised silver. The atelier\'s first dark edition — earrings and a single, long chain.',
+    products: ['drop-oblong','comma-stud','marin-mid'] },
+  { id: 'ss23',    n: '03', year: '23', season: 'SS', title: 'Light study',    pieces: 9,  tone: 'warm',  kind: 'pendant', palette: ['#f3efe7', '#b89968', '#5c554a'],
+    sub: 'On the patina of gold. Nine pieces, brushed by hand, photographed in the morning.',
+    products: ['talisman-small','iris-pendant','halo-narrow'] },
+  { id: 'fw22',    n: '02', year: '22', season: 'FW', title: 'Vessel',         pieces: 10, tone: 'ink',   kind: 'cuff',    palette: ['#0c0b09', '#5c554a', '#b89968'],
+    sub: 'The Vessel cuff is introduced. Brass first, gold-plated by hand at the bench.',
+    products: ['vessel-cuff','vessel-wide','anchor-chain'] },
+  { id: 'ss22',    n: '01', year: '22', season: 'SS', title: 'Quiet I',        pieces: 8,  tone: 'bone',  kind: 'ring',    palette: ['#f3efe7', '#ebe6db', '#5c554a'], status: 'archive',
+    sub: 'The first edition. Sold from a typed list, by post. Eight pieces, since archived.',
+    products: ['halo-narrow','vellum-signet','iris-pendant'] },
+];

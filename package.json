@@ -1,0 +1,13 @@
+{
+  "name": "objet-jewelry",
+  "private": true,
+  "version": "1.0.0",
+  "scripts": {
+    "dev:client": "npm run dev --prefix client",
+    "build:client": "npm run build --prefix client",
+    "preview:client": "npm run preview --prefix client",
+    "dev:server": "./server/mvnw -f server/pom.xml spring-boot:run",
+    "build:server": "./server/mvnw -f server/pom.xml -q package -DskipTests",
+    "test:server": "./server/mvnw -f server/pom.xml test"
+  }
+}

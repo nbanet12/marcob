@@ -1,0 +1,37 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <title>OBJET — Quiet objects, made in Seoul</title>
+  <meta name="description" content="OBJET — a small Seoul atelier making sculptural accessories, by hand, in numbered editions." />
+  <style>
+    #splash {
+      position: fixed; inset: 0; z-index: 9999;
+      background: var(--bone, #f3efe7);
+      display: flex; align-items: center; justify-content: center;
+      transition: opacity .6s cubic-bezier(0.2, 0.7, 0.2, 1);
+    }
+    #splash.gone { opacity: 0; pointer-events: none; }
+    #splash .word {
+      font-family: 'Cormorant Garamond', 'Times New Roman', serif;
+      font-weight: 400; font-size: 32px;
+      letter-spacing: 0.5em; padding-left: 0.5em;
+      animation: pulse 2s ease-in-out infinite;
+    }
+    @keyframes pulse { 50% { opacity: 0.55; } }
+  </style>
+</head>
+<body>
+  <div id="splash"><div class="word">OBJET</div></div>
+  <div id="root"></div>
+
+  <script>
+    window.TWEAK_DEFAULTS = /*EDITMODE-BEGIN*/{
+      "bgColor": "#faf8f3"
+    }/*EDITMODE-END*/;
+  </script>
+
+  <script type="module" src="/src/main.jsx"></script>
+</body>
+</html>

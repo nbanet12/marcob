@@ -1,0 +1,165 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>OBJET — Editorial accessories direction</title>
+<link rel="stylesheet" href="styles.css" />
+<style>
+  html, body { margin: 0; padding: 0; background: #f0eee9; font-family: -apple-system, BlinkMacSystemFont, system-ui, sans-serif; }
+  /* Wrap each artboard nicely; the design_canvas handles outer chrome */
+  .objet-root { box-shadow: 0 1px 0 rgba(0,0,0,0.04); }
+  /* Mobile frame styling */
+  .mobile-frame { border-radius: 36px; overflow: hidden; box-shadow: 0 30px 60px rgba(0,0,0,0.12), 0 0 0 9px #1d1b17, 0 0 0 10px rgba(0,0,0,0.2); }
+
+  /* Intro / direction reasoning panel — sits at top of canvas */
+  .direction-card {
+    background: #faf8f3;
+    border: 1px solid rgba(12,11,9,0.1);
+    padding: 56px 64px;
+    width: 1100px;
+    font-family: 'Manrope', system-ui, sans-serif;
+    color: #0c0b09;
+  }
+  .direction-card .kicker { font-family: 'JetBrains Mono', monospace; font-size: 11px; letter-spacing: 0.18em; text-transform: uppercase; color: #5c554a; }
+  .direction-card h1 { font-family: 'Cormorant Garamond', serif; font-weight: 300; font-size: 72px; line-height: 0.95; letter-spacing: -0.02em; margin: 22px 0 36px; }
+  .direction-card h1 em { font-style: italic; color: #5c554a; }
+  .direction-card .grid3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 48px; margin-top: 12px; }
+  .direction-card h3 { font-family: 'Cormorant Garamond', serif; font-size: 24px; font-weight: 400; margin: 0 0 12px; }
+  .direction-card p { font-size: 13px; line-height: 1.7; color: #1d1b17; }
+  .direction-card .hr { height: 1px; background: rgba(12,11,9,0.1); margin: 40px 0; }
+  .direction-card ul { padding-left: 18px; margin: 0; }
+  .direction-card li { font-size: 13px; line-height: 1.7; color: #1d1b17; margin-bottom: 6px; }
+  .tok-row { display: flex; gap: 8px; margin-top: 14px; }
+  .tok { width: 56px; height: 56px; border: 1px solid rgba(12,11,9,0.12); }
+  .tok-label { font-family: 'JetBrains Mono', monospace; font-size: 9px; letter-spacing: 0.14em; text-transform: uppercase; color: #8c8479; margin-top: 6px; text-align: center; }
+</style>
+</head>
+<body>
+
+<div id="root"></div>
+
+<script src="https://unpkg.com/react@18.3.1/umd/react.development.js" integrity="sha384-hD6/rw4ppMLGNu3tX5cjIb+uRZ7UkRJ6BPkLpg4hAu/6onKUg4lLsHAs9EBPT82L" crossorigin="anonymous"></script>
+<script src="https://unpkg.com/react-dom@18.3.1/umd/react-dom.development.js" integrity="sha384-u6aeetuaXnQ38mYT8rp6sbXaQe3NL9t+IBXmnYxwkUI2Hw4bsp2Wvmx4yRQF1uAm" crossorigin="anonymous"></script>
+<script src="https://unpkg.com/@babel/standalone@7.29.0/babel.min.js" integrity="sha384-m08KidiNqLdpJqLq95G/LEi8Qvjl/xUYll3QILypMoQ65QorJ9Lvtp2RXYGBFj1y" crossorigin="anonymous"></script>
+
+<script type="text/babel" src="design-canvas.jsx"></script>
+<script type="text/babel" src="artboards/shared.jsx"></script>
+<script type="text/babel" src="artboards/landing.jsx"></script>
+<script type="text/babel" src="artboards/listing.jsx"></script>
+<script type="text/babel" src="artboards/detail.jsx"></script>
+<script type="text/babel" src="artboards/story.jsx"></script>
+<script type="text/babel" src="artboards/mobile-home.jsx"></script>
+<script type="text/babel" src="artboards/mobile-plp.jsx"></script>
+<script type="text/babel" src="artboards/mobile-pdp.jsx"></script>
+
+<script type="text/babel">
+
+const DirectionPanel = () => (
+  <div className="direction-card" data-screen-label="00 Direction">
+    <div className="kicker">Design direction · for an accessories e-commerce brand</div>
+    <h1>
+      OBJET — <em>quiet objects,</em><br/>
+      made slowly, in Seoul.
+    </h1>
+
+    <div className="grid3">
+      <div>
+        <h3>Honest Seoul (reference 01)</h3>
+        <p>Gallery-clean editorial. Generous whitespace, restrained typography, single-product hero moments, soft warm neutrals, calm gridded product walls.</p>
+        <p style={{marginTop:10}}><strong>Borrowed:</strong> the bone palette, the editorial breathing room, gridded but asymmetric product walls, monospaced metadata as decoration.</p>
+      </div>
+      <div>
+        <h3>David Avalon (reference 02)</h3>
+        <p>Sculptural and a little punk. Cinematic dark studio photography, Seoul fine jewellery sensibility, sharp serif display, numbered edition framing, art-object presentation.</p>
+        <p style={{marginTop:10}}><strong>Borrowed:</strong> the sculptural hero, cinematic dark-room moments, numbered editions (N°/240), film-still UI chrome, italic display serif accents.</p>
+      </div>
+      <div>
+        <h3>The fusion → OBJET</h3>
+        <p>An editorial accessories house that feels equal parts museum, atelier note, and luxury fashion campaign. Quiet in tone, decisive in typography, cinematic at hero moments, ruthlessly minimal everywhere else.</p>
+        <p style={{marginTop:10}}><strong>Voice:</strong> Atelier-formal, but warm. First-person, plural. Few words, exact ones.</p>
+      </div>
+    </div>
+
+    <div className="hr"></div>
+
+    <div className="grid3">
+      <div>
+        <h3>Type</h3>
+        <p><strong style={{fontFamily:'Cormorant Garamond', fontWeight:400, fontSize:18}}>Cormorant Garamond</strong> — editorial display, italic accents for emotive words.</p>
+        <p style={{marginTop:8}}><strong style={{fontFamily:'Manrope'}}>Manrope</strong> — clean body & UI grotesk.</p>
+        <p style={{marginTop:8}}><strong style={{fontFamily:'JetBrains Mono'}}>JetBrains Mono</strong> — eyebrow labels, edition numbers, coordinates.</p>
+      </div>
+      <div>
+        <h3>Palette</h3>
+        <div className="tok-row">
+          <div><div className="tok" style={{background:'#f3efe7'}}></div><div className="tok-label">bone</div></div>
+          <div><div className="tok" style={{background:'#ebe6db'}}></div><div className="tok-label">bone-2</div></div>
+          <div><div className="tok" style={{background:'#0c0b09'}}></div><div className="tok-label">ink</div></div>
+          <div><div className="tok" style={{background:'#5c554a'}}></div><div className="tok-label">pewter</div></div>
+          <div><div className="tok" style={{background:'#b89968'}}></div><div className="tok-label">champagne</div></div>
+          <div><div className="tok" style={{background:'#6b2a24'}}></div><div className="tok-label">oxblood</div></div>
+        </div>
+        <p style={{marginTop:14}}>Warm bone ground anchors everything; ink and pewter do the structural work; champagne and oxblood reserved for cinematic accents only.</p>
+      </div>
+      <div>
+        <h3>System rules</h3>
+        <ul>
+          <li>One accent color per page, used sparingly.</li>
+          <li>Editorial numbered indices (01, 02…) over headers.</li>
+          <li>Asymmetric grids, never centered-default.</li>
+          <li>Monospace for metadata, never for body.</li>
+          <li>Hand-finish irregularities as photo cues.</li>
+          <li>Letter-spacing widens on button hover (4px → 6px).</li>
+          <li>Hairline 1px borders, never shadows for separation.</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+);
+
+
+const { DesignCanvas, DCSection, DCArtboard } = window;
+
+const App = () => (
+  <DesignCanvas>
+    <DCSection id="intro" title="00 — Direction" subtitle="Reading the references, defining the system">
+      <DCArtboard id="direction" label="Brand direction" width={1100} height={960}>
+        <DirectionPanel />
+      </DCArtboard>
+    </DCSection>
+
+    <DCSection id="desktop" title="Desktop screens" subtitle="1440 design width — main shopping flow + brand story">
+      <DCArtboard id="landing" label="01 · Landing" width={1440} height={5800}>
+        <LandingArtboard />
+      </DCArtboard>
+      <DCArtboard id="listing" label="02 · Product listing" width={1440} height={3600}>
+        <ListingArtboard />
+      </DCArtboard>
+      <DCArtboard id="detail" label="03 · Product detail" width={1440} height={4200}>
+        <DetailArtboard />
+      </DCArtboard>
+      <DCArtboard id="story" label="04 · Brand story" width={1440} height={5000}>
+        <StoryArtboard />
+      </DCArtboard>
+    </DCSection>
+
+    <DCSection id="mobile" title="Mobile screens" subtitle="390 width — iPhone reference">
+      <DCArtboard id="m-home" label="05 · Mobile home" width={390} height={3550}>
+        <MobileHome />
+      </DCArtboard>
+      <DCArtboard id="m-plp" label="06 · Mobile listing" width={390} height={2200}>
+        <MobilePLP />
+      </DCArtboard>
+      <DCArtboard id="m-pdp" label="07 · Mobile detail" width={390} height={2600}>
+        <MobilePDP />
+      </DCArtboard>
+    </DCSection>
+  </DesignCanvas>
+);
+
+ReactDOM.createRoot(document.getElementById('root')).render(<App />);
+
+</script>
+</body>
+</html>
