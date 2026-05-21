@@ -9,7 +9,7 @@ React(Vite) 프론트엔드와 Spring Boot API 서버를 `client` / `server`로 
 ├── client/          # Vite + React 정적 사이트
 ├── server/          # Spring Boot REST API
 ├── package.json     # 루트 편의 스크립트
-└── render.yaml      # Render 정적 배포 (client)
+└── render.yml       # Render 정적 배포 (client)
 ```
 
 ## 요구 사항
