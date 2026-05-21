@@ -105,7 +105,7 @@ export default function Listing() {
           position: sticky; top: var(--nav-h); z-index: 40;
           padding: 0 var(--gx);
           border-top: 1px solid var(--line); border-bottom: 1px solid var(--line);
-          background: rgba(243, 239, 231, 0.92);
+          background: color-mix(in srgb, var(--bone) 92%, transparent);
           backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px);
         }
         .filter-extras { display: flex; gap: 28px; align-items: center; }
@@ -116,7 +116,7 @@ export default function Listing() {
           display: flex; gap: 8px; align-items: center;
         }
         .listing-grid {
-          display: grid; grid-template-columns: repeat(3, 1fr);
+          display: grid; grid-template-columns: repeat(var(--shop-cols, 3), 1fr);
           gap: clamp(28px, 4vw, 64px);
           align-items: start;
         }

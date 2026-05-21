@@ -10,10 +10,14 @@
   --ink-2: #1d1b17;
   --pewter: #5c554a;
   --pewter-2: #8c8479;
-  --line: rgba(12, 11, 9, 0.12);
-  --line-soft: rgba(12, 11, 9, 0.06);
+  --line-alpha: 0.12;
+  --line: rgba(12, 11, 9, var(--line-alpha));
+  --line-soft: rgba(12, 11, 9, calc(var(--line-alpha) * 0.5));
+  --grain-opacity: 0.7;
   --champagne: #b89968;
   --oxblood: #6b2a24;
+  --type-display-scale: 1;
+  --type-meta-scale: 1;
 
   --serif: 'Cormorant Garamond', 'Times New Roman', serif;
   --sans: 'Manrope', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
@@ -21,16 +25,19 @@
 
   --ease: cubic-bezier(0.2, 0.7, 0.2, 1);
 
-  --gx: clamp(20px, 4.4vw, 64px);   /* page horizontal padding */
+  --gx: clamp(20px, 4.4vw, 64px);
   --nav-h: 72px;
 }
 
 * { box-sizing: border-box; margin: 0; padding: 0; }
+html {
+  font-size: calc(14px * var(--font-scale, 1));
+}
 html, body {
   background: var(--bone);
   color: var(--ink);
   font-family: var(--sans);
-  font-size: 14px;
+  font-size: 1rem;
   line-height: 1.5;
   -webkit-font-smoothing: antialiased;
   text-rendering: optimizeLegibility;
@@ -47,11 +54,11 @@ input { font: inherit; color: inherit; background: transparent; border: none; ou
 .display { font-family: var(--serif); font-weight: 300; line-height: 0.92; letter-spacing: -0.02em; }
 .display-italic { font-family: var(--serif); font-style: italic; font-weight: 400; }
 .eyebrow {
-  font-family: var(--mono); font-size: 10px; letter-spacing: 0.18em;
+  font-family: var(--mono); font-size: calc(10px * var(--type-meta-scale, 1)); letter-spacing: 0.18em;
   text-transform: uppercase; color: var(--pewter); font-weight: 400;
 }
 .label {
-  font-family: var(--sans); font-size: 11px; letter-spacing: 0.12em;
+  font-family: var(--sans); font-size: calc(11px * var(--type-meta-scale, 1)); letter-spacing: 0.12em;
   text-transform: uppercase; font-weight: 500;
 }
 .num { font-family: var(--mono); font-feature-settings: "tnum" 1; }
@@ -59,12 +66,12 @@ input { font: inherit; color: inherit; background: transparent; border: none; ou
 /* Section index */
 .sec-index { display: flex; align-items: baseline; gap: 14px; }
 .sec-index .num-tag {
-  font-family: var(--mono); font-size: 10px; letter-spacing: 0.18em;
+  font-family: var(--mono); font-size: calc(10px * var(--type-meta-scale, 1)); letter-spacing: 0.18em;
   text-transform: uppercase; color: var(--pewter);
 }
 .sec-index .bar { flex: 0 0 32px; height: 1px; background: var(--ink); }
 .sec-index .lbl {
-  font-family: var(--mono); font-size: 10px; letter-spacing: 0.18em;
+  font-family: var(--mono); font-size: calc(10px * var(--type-meta-scale, 1)); letter-spacing: 0.18em;
   text-transform: uppercase; color: var(--pewter);
 }
 
@@ -82,7 +89,7 @@ input { font: inherit; color: inherit; background: transparent; border: none; ou
 }
 .nav.transparent { background: transparent; border-bottom: 1px solid transparent; }
 .nav.solid {
-  background: rgba(243, 239, 231, 0.85);
+  background: color-mix(in srgb, var(--bone) 85%, transparent);
   backdrop-filter: blur(20px);
   -webkit-backdrop-filter: blur(20px);
   border-bottom: 1px solid var(--line-soft);
@@ -92,7 +99,8 @@ input { font: inherit; color: inherit; background: transparent; border: none; ou
 .nav .left, .nav .right { display: flex; align-items: center; gap: clamp(16px, 2vw, 32px); }
 .nav .right { justify-content: flex-end; }
 .nav .wordmark {
-  font-family: var(--serif); font-weight: 400; font-size: clamp(18px, 1.7vw, 22px);
+  font-family: var(--serif); font-weight: 400;
+  font-size: calc(clamp(18px, 1.7vw, 22px) * var(--type-display-scale, 1));
   letter-spacing: 0.32em; padding-left: 0.32em; cursor: pointer;
 }
 .nav a, .nav button {
@@ -161,7 +169,7 @@ input { font: inherit; color: inherit; background: transparent; border: none; ou
     radial-gradient(rgba(0,0,0,0.04) 1px, transparent 1px);
   background-size: 3px 3px, 5px 5px;
   background-position: 0 0, 1px 1px;
-  pointer-events: none; mix-blend-mode: overlay; opacity: 0.7;
+  pointer-events: none; mix-blend-mode: overlay; opacity: var(--grain-opacity);
 }
 .product-photo .corner-meta,
 .product-photo .bottom-meta {
@@ -190,15 +198,16 @@ input { font: inherit; color: inherit; background: transparent; border: none; ou
   padding-top: 14px; gap: 12px;
 }
 .product-info .name {
-  font-family: var(--serif); font-size: clamp(16px, 1.4vw, 18px);
+  font-family: var(--serif);
+  font-size: calc(clamp(16px, 1.4vw, 18px) * var(--type-display-scale, 1));
   font-weight: 400; line-height: 1.1; letter-spacing: -0.005em;
 }
 .product-info .ref {
-  font-family: var(--mono); font-size: 10px; color: var(--pewter-2);
+  font-family: var(--mono); font-size: calc(10px * var(--type-meta-scale, 1)); color: var(--pewter-2);
   letter-spacing: 0.1em; margin-top: 4px;
 }
 .product-info .price {
-  font-family: var(--mono); font-size: 12px; letter-spacing: 0.05em;
+  font-family: var(--mono); font-size: calc(12px * var(--type-meta-scale, 1)); letter-spacing: 0.05em;
   white-space: nowrap;
 }
 
@@ -230,6 +239,7 @@ input { font: inherit; color: inherit; background: transparent; border: none; ou
 /* ====== Reveal animation ====== */
 .reveal { opacity: 0; transform: translateY(24px); transition: opacity 1s var(--ease), transform 1s var(--ease); }
 .reveal.in { opacity: 1; transform: none; }
+html.reveal-off .reveal { opacity: 1; transform: none; transition: none; }
 
 /* ====== Page transition ====== */
 .page-enter { animation: pageEnter .55s var(--ease); }
@@ -243,7 +253,7 @@ input { font: inherit; color: inherit; background: transparent; border: none; ou
 .footer .cols { display: grid; grid-template-columns: 1.4fr 1fr 1fr 1fr; gap: 60px; }
 .footer .meta {
   display: flex; justify-content: space-between;
-  font-family: var(--mono); font-size: 10px; letter-spacing: 0.16em;
+  font-family: var(--mono); font-size: calc(10px * var(--type-meta-scale, 1)); letter-spacing: 0.16em;
   text-transform: uppercase; color: var(--pewter);
   margin-top: 80px; padding-top: 24px; border-top: 1px solid var(--line);
 }
@@ -295,3 +305,41 @@ input { font: inherit; color: inherit; background: transparent; border: none; ou
   cursor: pointer;
 }
 .menu-drawer .item .it { font-family: var(--serif); font-style: italic; color: var(--pewter); font-size: 14px; margin-left: 8px; }
+
+/* ====== Home image edit (preview) ====== */
+.editable-photo { display: block; width: 100%; }
+.editable-photo-img {
+  width: 100%; height: 100%; object-fit: cover; display: block;
+}
+.editable-photo--edit {
+  cursor: pointer;
+  outline: 2px dashed transparent;
+  outline-offset: -2px;
+  transition: outline-color .2s var(--ease);
+}
+.home-image-edit-active .editable-photo--edit {
+  outline-color: rgba(12, 11, 9, 0.35);
+}
+.editable-photo--edit:hover { outline-color: var(--ink); }
+.editable-photo-badge {
+  position: absolute; left: 12px; bottom: 12px; z-index: 4;
+  font-family: var(--mono); font-size: 9px; letter-spacing: 0.16em;
+  text-transform: uppercase; padding: 6px 10px;
+  background: rgba(250, 249, 247, 0.92); color: var(--ink);
+  border: 1px solid var(--line); pointer-events: none;
+}
+.home-hero-visual {
+  position: absolute; inset: 0; overflow: hidden;
+}
+.home-hero-visual.home-hero-visual--edit { cursor: pointer; }
+.home-hero-img {
+  width: 100%; height: 100%; object-fit: cover; display: block;
+}
+.home-image-edit-active .home-hero-visual--edit {
+  outline: 2px dashed rgba(12, 11, 9, 0.35);
+  outline-offset: -4px;
+}
+.home-image-edit-active .product-card .product-info {
+  pointer-events: none;
+  opacity: 0.85;
+}

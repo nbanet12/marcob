@@ -127,19 +127,23 @@ export function Marquee({ items }) {
   );
 }
 
-export function Nav({ dark }) {
-  const [solid, setSolid] = useState(false);
+export function Nav({ tone = 'transparent' }) {
+  const [scrolled, setScrolled] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
   useEffect(() => {
-    const onScroll = () => setSolid(window.scrollY > 30);
+    const onScroll = () => setScrolled(window.scrollY > 30);
     onScroll();
     window.addEventListener('scroll', onScroll, { passive: true });
     return () => window.removeEventListener('scroll', onScroll);
   }, []);
+
+  const solid = tone === 'solid' || (tone === 'transparent' && scrolled) || (tone === 'dark' && scrolled);
+  const dark = tone === 'dark';
+
   const go = (p) => { setMenuOpen(false); navigate(p); };
   return (
     <>
-      <nav className={`nav ${solid ? 'solid' : 'transparent'} ${dark && !solid ? 'dark' : ''}`}>
+      <nav className={`nav ${solid ? 'solid' : 'transparent'} ${dark ? 'dark' : ''}`}>
         <div className="left">
           <a className="desktop-only" onClick={() => go('/shop')}>Shop</a>
           <a className="desktop-only" onClick={() => go('/collections')}>Collections</a>

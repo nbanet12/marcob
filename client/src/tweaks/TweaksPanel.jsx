@@ -132,6 +132,10 @@ const __TWEAKS_STYLE = `
   .twk-btn:hover{background:rgba(0,0,0,.88)}
   .twk-btn.secondary{background:rgba(0,0,0,.06);color:inherit}
   .twk-btn.secondary:hover{background:rgba(0,0,0,.1)}
+  .twk-btn.copied{background:rgba(52,199,89,.85)}
+  .twk-actions{display:flex;flex-direction:row;gap:8px;margin-top:4px;padding-top:10px;
+    border-top:.5px solid rgba(0,0,0,.08)}
+  .twk-actions .twk-btn{flex:1;min-width:0}
 
   .twk-swatch{appearance:none;-webkit-appearance:none;width:56px;height:22px;
     border:.5px solid rgba(0,0,0,.1);border-radius:6px;padding:0;cursor:default;
@@ -155,26 +159,78 @@ const __TWEAKS_STYLE = `
   .twk-chip>span>i:first-child{box-shadow:none}
   .twk-chip svg{position:absolute;top:6px;left:6px;width:13px;height:13px;
     filter:drop-shadow(0 1px 1px rgba(0,0,0,.3))}
+  .twk-chip.rainbow{background:conic-gradient(from 225deg,#f87171,#fb923c,#facc15,#4ade80,#38bdf8,#a78bfa,#f472b6,#f87171)}
+  .twk-chip.rainbow::after{content:'';position:absolute;inset:3px;border-radius:4px;
+    background:rgba(255,255,255,.28);pointer-events:none}
+  .twk-color-picker{display:flex;align-items:center;gap:8px;margin-top:2px;padding:8px;
+    border-radius:8px;background:rgba(0,0,0,.04);border:.5px solid rgba(0,0,0,.06)}
+  .twk-color-picker .twk-swatch{width:40px;height:32px;flex-shrink:0;cursor:pointer}
+  .twk-color-picker .twk-field{flex:1;height:28px;font-family:var(--mono,ui-monospace,monospace);
+    font-size:10.5px;letter-spacing:.04em;text-transform:uppercase}
+  .twk-hint{margin:-4px 0 0;font-size:10px;line-height:1.45;color:rgba(41,38,27,.5)}
+
+  .twk-trigger{position:fixed;right:16px;bottom:16px;z-index:2147483645;
+    display:flex;align-items:center;gap:8px;height:40px;padding:0 14px 0 12px;
+    border:.5px solid rgba(12,11,9,.14);border-radius:999px;
+    background:rgba(250,249,247,.88);color:#29261b;
+    -webkit-backdrop-filter:blur(20px) saturate(160%);backdrop-filter:blur(20px) saturate(160%);
+    box-shadow:0 1px 0 rgba(255,255,255,.5) inset,0 8px 24px rgba(0,0,0,.12);
+    font:500 10.5px/1 var(--mono,ui-monospace,monospace);letter-spacing:.14em;
+    text-transform:uppercase;cursor:pointer;transition:transform .15s,box-shadow .15s,background .15s}
+  .twk-trigger:hover{transform:translateY(-1px);box-shadow:0 1px 0 rgba(255,255,255,.5) inset,0 12px 28px rgba(0,0,0,.16)}
+  .twk-trigger[data-open="1"]{background:rgba(12,11,9,.88);color:#faf8f3;border-color:rgba(12,11,9,.2)}
+  .twk-trigger-icon{display:flex;align-items:center;justify-content:center;width:18px;height:18px}
+  .twk-trigger-icon svg{width:14px;height:14px;stroke:currentColor;fill:none;stroke-width:1.6;
+    stroke-linecap:round;stroke-linejoin:round}
+  .twk-panel.above-trigger{bottom:64px}
 `;
+
+const TWEAKS_STORAGE_KEY = 'objet-tweaks';
+
+function loadTweaks(defaults) {
+  try {
+    const raw = localStorage.getItem(TWEAKS_STORAGE_KEY);
+    if (raw) return { ...defaults, ...JSON.parse(raw) };
+  } catch (_) { /* ignore */ }
+  return defaults;
+}
 
 // ── useTweaks ───────────────────────────────────────────────────────────────
 // Single source of truth for tweak values. setTweak persists via the host
 // (__edit_mode_set_keys → host rewrites the EDITMODE block on disk).
 export function useTweaks(defaults) {
-  const [values, setValues] = useState(defaults);
+  const [values, setValues] = useState(() => loadTweaks(defaults));
   // Accepts either setTweak('key', value) or setTweak({ key: value, ... }) so a
   // useState-style call doesn't write a "[object Object]" key into the persisted
   // JSON block.
   const setTweak = useCallback((keyOrEdits, val) => {
     const edits = typeof keyOrEdits === 'object' && keyOrEdits !== null
       ? keyOrEdits : { [keyOrEdits]: val };
-    setValues((prev) => ({ ...prev, ...edits }));
+    setValues((prev) => {
+      const next = { ...prev, ...edits };
+      try { localStorage.setItem(TWEAKS_STORAGE_KEY, JSON.stringify(next)); } catch (_) { /* ignore */ }
+      return next;
+    });
     window.parent.postMessage({ type: '__edit_mode_set_keys', edits }, '*');
     // Same-window signal so in-page listeners (deck-stage rail thumbnails)
     // can react — the parent message only reaches the host, not peers.
     window.dispatchEvent(new CustomEvent('tweakchange', { detail: edits }));
   }, []);
-  return [values, setTweak];
+  const resetTweaks = useCallback(() => {
+    const next = { ...defaults };
+    try { localStorage.removeItem(TWEAKS_STORAGE_KEY); } catch (_) { /* ignore */ }
+    setValues(next);
+    window.parent.postMessage({ type: '__edit_mode_set_keys', edits: next }, '*');
+    window.dispatchEvent(new CustomEvent('tweakchange', { detail: next }));
+    document.querySelectorAll('.display, .display-italic').forEach((el) => {
+      if (el.dataset.tweakOrigFs) {
+        el.style.fontSize = el.dataset.tweakOrigFs;
+        delete el.dataset.tweakOrigFs;
+      }
+    });
+  }, [defaults]);
+
+  return [values, setTweak, resetTweaks];
 }
 
 // ── TweaksPanel ─────────────────────────────────────────────────────────────
@@ -184,7 +240,16 @@ export function useTweaks(defaults) {
 // The close button posts __edit_mode_dismissed so the host's toolbar toggle
 // flips off in lockstep; the host echoes __deactivate_edit_mode back which
 // is what actually hides the panel.
-export function TweaksPanel({ title = 'Tweaks', noDeckControls = false, children }) {
+const TwkTriggerIcon = () => (
+  <span className="twk-trigger-icon" aria-hidden="true">
+    <svg viewBox="0 0 16 16">
+      <path d="M2 4h12M2 8h12M2 12h8" />
+      <circle cx="12.5" cy="12" r="1.25" fill="currentColor" stroke="none" />
+    </svg>
+  </span>
+);
+
+export function TweaksPanel({ title = 'Tweaks', noDeckControls = false, showTrigger = true, children }) {
   const [open, setOpen] = useState(false);
   const dragRef = useRef(null);
   // Auto-inject a rail toggle when a <deck-stage> is on the page. The
@@ -220,8 +285,9 @@ export function TweaksPanel({ title = 'Tweaks', noDeckControls = false, children
     setRailVisible(on);
     window.postMessage({ type: '__deck_rail_visible', on }, '*');
   };
-  const offsetRef = useRef({ x: 16, y: 16 });
   const PAD = 16;
+  const PANEL_BOTTOM = showTrigger ? 64 : PAD;
+  const offsetRef = useRef({ x: PAD, y: PANEL_BOTTOM });
 
   const clampToViewport = useCallback(() => {
     const panel = dragRef.current;
@@ -265,6 +331,8 @@ export function TweaksPanel({ title = 'Tweaks', noDeckControls = false, children
     window.parent.postMessage({ type: '__edit_mode_dismissed' }, '*');
   };
 
+  const toggle = () => setOpen((v) => !v);
+
   const onDragStart = (e) => {
     const panel = dragRef.current;
     if (!panel) return;
@@ -287,27 +355,52 @@ export function TweaksPanel({ title = 'Tweaks', noDeckControls = false, children
     window.addEventListener('mouseup', up);
   };
 
-  if (!open) return null;
+  const trigger = showTrigger && (
+    <button
+      type="button"
+      className="twk-trigger"
+      data-open={open ? '1' : '0'}
+      aria-label={open ? 'Close tweaks' : 'Open tweaks'}
+      aria-expanded={open}
+      onClick={toggle}
+    >
+      <TwkTriggerIcon />
+      <span>Tweaks</span>
+    </button>
+  );
+
   return (
     <>
       <style>{__TWEAKS_STYLE}</style>
-      <div ref={dragRef} className="twk-panel" data-noncommentable=""
-           style={{ right: offsetRef.current.x, bottom: offsetRef.current.y }}>
-        <div className="twk-hd" onMouseDown={onDragStart}>
-          <b>{title}</b>
-          <button className="twk-x" aria-label="Close tweaks"
-                  onMouseDown={(e) => e.stopPropagation()}
-                  onClick={dismiss}>✕</button>
+      {trigger}
+      {open && (
+        <div
+          ref={dragRef}
+          className={`twk-panel${showTrigger ? ' above-trigger' : ''}`}
+          data-noncommentable=""
+          style={{ right: offsetRef.current.x, bottom: offsetRef.current.y }}
+        >
+          <div className="twk-hd" onMouseDown={onDragStart}>
+            <b>{title}</b>
+            <button
+              className="twk-x"
+              aria-label="Close tweaks"
+              onMouseDown={(e) => e.stopPropagation()}
+              onClick={dismiss}
+            >
+              ✕
+            </button>
+          </div>
+          <div className="twk-body">
+            {children}
+            {hasDeckStage && railEnabled && !noDeckControls && (
+              <TweakSection label="Deck">
+                <TweakToggle label="Thumbnail rail" value={railVisible} onChange={toggleRail} />
+              </TweakSection>
+            )}
+          </div>
         </div>
-        <div className="twk-body">
-          {children}
-          {hasDeckStage && railEnabled && !noDeckControls && (
-            <TweakSection label="Deck">
-              <TweakToggle label="Thumbnail rail" value={railVisible} onChange={toggleRail} />
-            </TweakSection>
-          )}
-        </div>
-      </div>
+      )}
     </>
   );
 }
@@ -321,6 +414,10 @@ export function TweakSection({ label, children }) {
       {children}
     </>
   );
+}
+
+export function TweakHint({ children }) {
+  return <p className="twk-hint">{children}</p>;
 }
 
 export function TweakRow({ label, value, children, inline = false }) {
@@ -337,11 +434,22 @@ export function TweakRow({ label, value, children, inline = false }) {
 
 // ── Controls ────────────────────────────────────────────────────────────────
 
-export function TweakSlider({ label, value, min = 0, max = 100, step = 1, unit = '', onChange }) {
+export function TweakSlider({
+  label, value, min = 0, max = 100, step = 1, unit = '', decimals, onChange,
+}) {
+  const dec = decimals ?? (step < 1 ? String(step).split('.')[1]?.length ?? 1 : 0);
+  const shown = dec > 0 ? Number(value).toFixed(dec) : String(Math.round(value));
   return (
-    <TweakRow label={label} value={`${value}${unit}`}>
-      <input type="range" className="twk-slider" min={min} max={max} step={step}
-             value={value} onChange={(e) => onChange(Number(e.target.value))} />
+    <TweakRow label={label} value={`${shown}${unit}`}>
+      <input
+        type="range"
+        className="twk-slider"
+        min={min}
+        max={max}
+        step={step}
+        value={value}
+        onChange={(e) => onChange(Number(e.target.value))}
+      />
     </TweakRow>
   );
 }
@@ -504,27 +612,55 @@ const __TwkCheck = ({ light }) => (
   </svg>
 );
 
+function __twkNormHex(c) {
+  const h = String(c || '#000000').replace('#', '');
+  const x = h.length === 3 ? h.replace(/./g, (ch) => ch + ch) : h.padEnd(6, '0').slice(0, 6);
+  return `#${x}`.toLowerCase();
+}
+
 // TweakColor — curated color/palette picker. Each option is either a single
 // hex string or an array of 1-5 hex strings; the card adapts — a lone color
 // renders solid, a palette renders colors[0] as the hero (left ~2/3) with the
 // rest stacked in a sharp column on the right. onChange emits the
 // option in the shape it was passed (string stays string, array stays array).
-// Without options it falls back to the native color input for back-compat.
-export function TweakColor({ label, value, options, onChange }) {
+// allowCustom adds a rainbow chip; tapping it opens a color picker row below.
+export function TweakColor({ label, value, options, onChange, allowCustom = false }) {
+  const colorInputRef = useRef(null);
+  const presetHexes = useMemo(
+    () => new Set((options || []).map((o) => __twkNormHex(Array.isArray(o) ? o[0] : o))),
+    [options],
+  );
+  const hex = __twkNormHex(value);
+  const isCustom = allowCustom && !presetHexes.has(hex);
+  const [pickerOpen, setPickerOpen] = useState(isCustom);
+
+  useEffect(() => {
+    if (isCustom) setPickerOpen(true);
+  }, [isCustom]);
+
   if (!options || !options.length) {
     return (
       <div className="twk-row twk-row-h">
         <div className="twk-lbl"><span>{label}</span></div>
-        <input type="color" className="twk-swatch" value={value}
+        <input type="color" className="twk-swatch" value={hex}
                onChange={(e) => onChange(e.target.value)} />
       </div>
     );
   }
-  // Native <input type=color> emits lowercase hex per the HTML spec, so
-  // compare case-insensitively. String() guards JSON.stringify(undefined),
-  // which returns the primitive undefined (no .toLowerCase).
+
   const key = (o) => String(JSON.stringify(o)).toLowerCase();
   const cur = key(value);
+
+  const selectPreset = (o) => {
+    setPickerOpen(false);
+    onChange(Array.isArray(o) ? o[0] : o);
+  };
+
+  const openCustomPicker = () => {
+    setPickerOpen(true);
+    requestAnimationFrame(() => colorInputRef.current?.click());
+  };
+
   return (
     <TweakRow label={label}>
       <div className="twk-chips" role="radiogroup">
@@ -532,13 +668,13 @@ export function TweakColor({ label, value, options, onChange }) {
           const colors = Array.isArray(o) ? o : [o];
           const [hero, ...rest] = colors;
           const sup = rest.slice(0, 4);
-          const on = key(o) === cur;
+          const on = !pickerOpen && !isCustom && key(o) === cur;
           return (
             <button key={i} type="button" className="twk-chip" role="radio"
                     aria-checked={on} data-on={on ? '1' : '0'}
                     aria-label={colors.join(', ')} title={colors.join(' · ')}
                     style={{ background: hero }}
-                    onClick={() => onChange(o)}>
+                    onClick={() => selectPreset(o)}>
               {sup.length > 0 && (
                 <span>
                   {sup.map((c, j) => <i key={j} style={{ background: c }} />)}
@@ -548,15 +684,81 @@ export function TweakColor({ label, value, options, onChange }) {
             </button>
           );
         })}
+        {allowCustom && (
+          <button
+            type="button"
+            className="twk-chip rainbow"
+            role="radio"
+            aria-checked={pickerOpen || isCustom}
+            data-on={pickerOpen || isCustom ? '1' : '0'}
+            aria-label="Custom color"
+            title="Custom color"
+            onClick={openCustomPicker}
+          >
+            {(pickerOpen || isCustom) && <__TwkCheck light />}
+          </button>
+        )}
       </div>
+      {allowCustom && pickerOpen && (
+        <div className="twk-color-picker">
+          <input
+            ref={colorInputRef}
+            type="color"
+            className="twk-swatch"
+            value={hex}
+            aria-label={`${label} custom color`}
+            onChange={(e) => onChange(e.target.value)}
+          />
+          <input
+            className="twk-field"
+            type="text"
+            value={hex}
+            spellCheck={false}
+            onChange={(e) => {
+              const v = e.target.value.trim();
+              if (/^#([0-9a-f]{3}|[0-9a-f]{6})$/i.test(v)) onChange(v);
+            }}
+          />
+        </div>
+      )}
     </TweakRow>
   );
 }
 
-export function TweakButton({ label, onClick, secondary = false }) {
+export function TweakButton({ label, onClick, secondary = false, copied = false }) {
   return (
-    <button type="button" className={secondary ? 'twk-btn secondary' : 'twk-btn'}
-            onClick={onClick}>{label}</button>
+    <button
+      type="button"
+      className={`twk-btn${secondary ? ' secondary' : ''}${copied ? ' copied' : ''}`}
+      onClick={onClick}
+    >
+      {label}
+    </button>
+  );
+}
+
+export function TweakCapture({ values, onCapture, onReset }) {
+  const [copied, setCopied] = useState(false);
+  const handleCopy = async () => {
+    const ok = await onCapture(values);
+    if (!ok) return;
+    setCopied(true);
+    window.setTimeout(() => setCopied(false), 2000);
+  };
+  return (
+    <div className="twk-actions">
+      <TweakButton
+        label="Reset"
+        secondary
+        onClick={onReset}
+      />
+      <TweakButton
+        label={copied ? 'Copied ✓' : 'Copy'}
+        secondary={!copied}
+        copied={copied}
+        onClick={handleCopy}
+      />
+    </div>
   );
 }
 

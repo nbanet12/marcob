@@ -1,39 +1,70 @@
 import {
   Reveal, Footer, ProductPhoto, SectionIndex, Marquee, navigate,
 } from '../components';
+import EditablePhotoSlot from '../components/EditablePhotoSlot';
+import { useHomeImageEdit, HOME_IMAGE_SLOTS } from '../context/HomeImageEdit';
 import { fmtPrice } from '../data';
 
 export default function Home() {
+  const { editMode, pickSlot, getImage } = useHomeImageEdit();
+  const heroSrc = editMode ? getImage(HOME_IMAGE_SLOTS.hero) : null;
+
+  const cardLink = (path, e) => {
+    if (editMode) {
+      e.preventDefault();
+      return;
+    }
+    navigate(path);
+  };
+
   return (
     <main className="page-enter">
       {/* ===== HERO ===== */}
       <section style={{ position: 'relative', minHeight: 'min(920px, 100vh)', padding: '0 var(--gx)' }}>
-        <div style={{
-          position: 'absolute', inset: '0 var(--gx)',
-          background: 'linear-gradient(180deg, #e8e2d5 0%, #d4cab8 55%, #b8ab93 100%)',
-          overflow: 'hidden'
-        }}>
-          <div style={{
-            position: 'absolute', inset: 0,
-            backgroundImage: 'radial-gradient(rgba(255,255,255,0.06) 1px, transparent 1px), radial-gradient(rgba(0,0,0,0.05) 1px, transparent 1px)',
-            backgroundSize: '3px 3px, 5px 5px', mixBlendMode: 'overlay', opacity: 0.6
-          }} />
-          <div style={{
-            position: 'absolute', left: '50%', top: '52%', transform: 'translate(-50%,-50%)',
-            width: 'min(520px, 70vw)', aspectRatio: '1/1'
-          }}>
-            <svg viewBox="0 0 200 200" style={{ width: '100%', height: '100%', opacity: 0.9 }}>
-              <defs>
-                <linearGradient id="ringg" x1="0" y1="0" x2="1" y2="1">
-                  <stop offset="0%" stopColor="#3a342b" />
-                  <stop offset="100%" stopColor="#1a1612" />
-                </linearGradient>
-              </defs>
-              <ellipse cx="100" cy="100" rx="72" ry="36" fill="none" stroke="url(#ringg)" strokeWidth="14" />
-              <ellipse cx="100" cy="100" rx="72" ry="36" fill="none" stroke="rgba(255,255,255,0.18)" strokeWidth="1.5" transform="translate(0 -2)" />
-            </svg>
-          </div>
-          <div style={{ position: 'absolute', inset: 0, background: 'radial-gradient(ellipse at center, transparent 40%, rgba(0,0,0,0.18) 100%)' }} />
+        <div
+          className={`home-hero-visual${editMode ? ' home-hero-visual--edit' : ''}`}
+          style={{
+            position: 'absolute',
+            inset: '0 var(--gx)',
+            background: heroSrc ? '#0c0b09' : 'linear-gradient(180deg, #e8e2d5 0%, #d4cab8 55%, #b8ab93 100%)',
+          }}
+          onClick={editMode ? (e) => { e.preventDefault(); pickSlot(HOME_IMAGE_SLOTS.hero); } : undefined}
+          onKeyDown={editMode ? (e) => e.key === 'Enter' && pickSlot(HOME_IMAGE_SLOTS.hero) : undefined}
+          role={editMode ? 'button' : undefined}
+          tabIndex={editMode ? 0 : undefined}
+        >
+          {heroSrc ? (
+            <img className="home-hero-img" src={heroSrc} alt="" />
+          ) : (
+            <>
+              <div style={{
+                position: 'absolute', inset: 0,
+                backgroundImage: 'radial-gradient(rgba(255,255,255,0.06) 1px, transparent 1px), radial-gradient(rgba(0,0,0,0.05) 1px, transparent 1px)',
+                backgroundSize: '3px 3px, 5px 5px', mixBlendMode: 'overlay', opacity: 0.6,
+              }} />
+              <div style={{
+                position: 'absolute', left: '50%', top: '52%', transform: 'translate(-50%,-50%)',
+                width: 'min(520px, 70vw)', aspectRatio: '1/1',
+              }}>
+                <svg viewBox="0 0 200 200" style={{ width: '100%', height: '100%', opacity: 0.9 }}>
+                  <defs>
+                    <linearGradient id="ringg" x1="0" y1="0" x2="1" y2="1">
+                      <stop offset="0%" stopColor="#3a342b" />
+                      <stop offset="100%" stopColor="#1a1612" />
+                    </linearGradient>
+                  </defs>
+                  <ellipse cx="100" cy="100" rx="72" ry="36" fill="none" stroke="url(#ringg)" strokeWidth="14" />
+                  <ellipse cx="100" cy="100" rx="72" ry="36" fill="none" stroke="rgba(255,255,255,0.18)" strokeWidth="1.5" transform="translate(0 -2)" />
+                </svg>
+              </div>
+              <div style={{ position: 'absolute', inset: 0, background: 'radial-gradient(ellipse at center, transparent 40%, rgba(0,0,0,0.18) 100%)' }} />
+            </>
+          )}
+          {editMode && (
+            <span className="editable-photo-badge" style={{ left: '50%', bottom: 24, transform: 'translateX(-50%)' }}>
+              {heroSrc ? 'Tap to change hero' : 'Tap to add hero image'}
+            </span>
+          )}
         </div>
 
         {/* Top corner metadata */}
@@ -94,8 +125,10 @@ export default function Home() {
 
         <div className="featured-grid">
           <Reveal className="card-a">
-            <a className="product-card" onClick={() => navigate('/shop/halo-narrow')}>
-              <ProductPhoto tone="bone" kind="ring" refLabel="N° 01" topR="EDITION 04" botL="14K GOLD" botR="HAND-FINISHED" ratio="4/5" />
+            <a className="product-card" onClick={(e) => cardLink('/shop/halo-narrow', e)}>
+              <EditablePhotoSlot slotId={HOME_IMAGE_SLOTS.cardA} ratio="4/5">
+                <ProductPhoto tone="bone" kind="ring" refLabel="N° 01" topR="EDITION 04" botL="14K GOLD" botR="HAND-FINISHED" ratio="4/5" />
+              </EditablePhotoSlot>
               <div className="product-info">
                 <div>
                   <div className="name">Halo, narrow</div>
@@ -115,8 +148,10 @@ export default function Home() {
           </Reveal>
 
           <Reveal delay={200} className="card-b">
-            <a className="product-card" onClick={() => navigate('/shop/drop-oblong')}>
-              <ProductPhoto tone="ink" kind="earring" refLabel="N° 02" topR="MATTE SILVER" botL="PAIR" botR="STERLING 925" ratio="3/4" />
+            <a className="product-card" onClick={(e) => cardLink('/shop/drop-oblong', e)}>
+              <EditablePhotoSlot slotId={HOME_IMAGE_SLOTS.cardB} ratio="3/4">
+                <ProductPhoto tone="ink" kind="earring" refLabel="N° 02" topR="MATTE SILVER" botL="PAIR" botR="STERLING 925" ratio="3/4" />
+              </EditablePhotoSlot>
               <div className="product-info">
                 <div>
                   <div className="name">Drop, oblong</div>
@@ -128,8 +163,10 @@ export default function Home() {
           </Reveal>
 
           <Reveal className="card-c">
-            <a className="product-card" onClick={() => navigate('/shop/anchor-chain')}>
-              <ProductPhoto tone="stone" kind="chain" refLabel="N° 03" topR="WORN ON BODY" botL="45 CM" botR="14K GOLD" ratio="3/4" />
+            <a className="product-card" onClick={(e) => cardLink('/shop/anchor-chain', e)}>
+              <EditablePhotoSlot slotId={HOME_IMAGE_SLOTS.cardC} ratio="3/4">
+                <ProductPhoto tone="stone" kind="chain" refLabel="N° 03" topR="WORN ON BODY" botL="45 CM" botR="14K GOLD" ratio="3/4" />
+              </EditablePhotoSlot>
               <div className="product-info">
                 <div>
                   <div className="name">Anchor chain</div>
@@ -141,8 +178,10 @@ export default function Home() {
           </Reveal>
 
           <Reveal delay={100} className="card-d">
-            <a className="product-card" onClick={() => navigate('/shop/vessel-cuff')}>
-              <ProductPhoto tone="warm" kind="cuff" refLabel="N° 04" topR="ONE SIZE" botL="ATELIER 01" botR="BRASS / GOLD-PLATED" ratio="4/5" />
+            <a className="product-card" onClick={(e) => cardLink('/shop/vessel-cuff', e)}>
+              <EditablePhotoSlot slotId={HOME_IMAGE_SLOTS.cardD} ratio="4/5">
+                <ProductPhoto tone="warm" kind="cuff" refLabel="N° 04" topR="ONE SIZE" botL="ATELIER 01" botR="BRASS / GOLD-PLATED" ratio="4/5" />
+              </EditablePhotoSlot>
               <div className="product-info">
                 <div>
                   <div className="name">Vessel cuff</div>
@@ -154,8 +193,10 @@ export default function Home() {
           </Reveal>
 
           <Reveal delay={200} className="card-e">
-            <a className="product-card" onClick={() => navigate('/shop/talisman-small')}>
-              <ProductPhoto tone="blush" kind="pendant" refLabel="N° 05" botR="SOLID 18K" ratio="3/4" />
+            <a className="product-card" onClick={(e) => cardLink('/shop/talisman-small', e)}>
+              <EditablePhotoSlot slotId={HOME_IMAGE_SLOTS.cardE} ratio="3/4">
+                <ProductPhoto tone="blush" kind="pendant" refLabel="N° 05" botR="SOLID 18K" ratio="3/4" />
+              </EditablePhotoSlot>
               <div className="product-info">
                 <div>
                   <div className="name">Talisman, small</div>
