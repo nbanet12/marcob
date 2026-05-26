@@ -67,7 +67,7 @@ export default function Listing() {
       <section style={{ padding: '60px var(--gx) 0' }}>
         <div className="listing-grid">
           {items.map((p, i) => (
-            <Reveal key={p.id} delay={Math.min((i % 6) * 60, 300)} className={`listing-cell offset-${i % 3}`}>
+            <Reveal key={p.id} delay={Math.min((i % 4) * 60, 300)} className={`listing-cell offset-${i % 4}`}>
               <a className="product-card" onClick={() => navigate(`/shop/${p.id}`)}>
                 <div style={{ position: 'relative' }}>
                   <ProductPhoto tone={p.tone} kind={p.kind} refLabel={p.ref.split('-').pop()} topR={p.cat.toUpperCase()} botL={p.stockNew ? 'NEW' : ''} ratio={heights[i % heights.length]} />
@@ -116,12 +116,13 @@ export default function Listing() {
           display: flex; gap: 8px; align-items: center;
         }
         .listing-grid {
-          display: grid; grid-template-columns: repeat(var(--shop-cols, 3), 1fr);
-          gap: clamp(28px, 4vw, 64px);
+          display: grid; grid-template-columns: repeat(var(--shop-cols, 4), 1fr);
+          gap: clamp(20px, 2.4vw, 40px);
           align-items: start;
         }
-        .listing-cell.offset-1 { padding-top: clamp(24px, 4vw, 64px); }
-        .listing-cell.offset-2 { padding-top: 0; }
+        .listing-cell.offset-1 { padding-top: clamp(20px, 3vw, 48px); }
+        .listing-cell.offset-2 { padding-top: clamp(40px, 5vw, 80px); }
+        .listing-cell.offset-3 { padding-top: 0; }
         @media (max-width: 900px) {
           .listing-head-right { text-align: left; padding-bottom: 0; }
           .listing-grid { grid-template-columns: 1fr 1fr; gap: 22px; }

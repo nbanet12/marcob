@@ -1,0 +1,11 @@
+{
+  "java.configuration.updateBuildConfiguration": "automatic",
+  "java.import.gradle.enabled": true,
+  "java.import.gradle.wrapper.enabled": true,
+  "java.jdt.ls.lombokSupport": true,
+  "files.exclude": {
+    "**/.gradle": true,
+    "**/server/build": true
+  },
+  "java.compile.nullAnalysis.mode": "automatic"
+}

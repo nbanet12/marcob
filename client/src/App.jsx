@@ -15,6 +15,7 @@ import {
 } from './tweaks/TweaksPanel';
 import { copyTweaksToClipboard } from './tweaks/tweakCapture';
 import { STYLE_PRESETS, getPresetClearValues } from './tweaks/stylePresets';
+import { AuthProvider } from './context/Auth';
 import { HomeImageEditProvider } from './context/HomeImageEdit';
 import HomeImageEditToggle from './components/HomeImageEditToggle';
 import { getCollection } from './data';
@@ -24,6 +25,9 @@ import Detail from './pages/Detail';
 import Story from './pages/Story';
 import Collections from './pages/Collections';
 import CollectionDetail from './pages/CollectionDetail';
+import Login from './pages/Login';
+import Signup from './pages/Signup';
+import Account from './pages/Account';
 
 export const TWEAK_DEFAULTS = {
   bgColor: '#ffffff',
@@ -34,7 +38,7 @@ export const TWEAK_DEFAULTS = {
   displayScale: 100,
   metaScale: 100,
   revealMotion: true,
-  shopCols: 3,
+  shopCols: 4,
   gridLayout: 'aligned',
   navTone: 'transparent',
   lineWeight: 30,
@@ -231,11 +235,18 @@ export default function App() {
     page = <CollectionDetail id={parts[1]} />;
   } else if (parts[0] === 'story') {
     page = <Story />;
+  } else if (parts[0] === 'login') {
+    page = <Login />;
+  } else if (parts[0] === 'signup') {
+    page = <Signup />;
+  } else if (parts[0] === 'account') {
+    page = <Account />;
   } else {
     page = <Home />;
   }
 
   return (
+    <AuthProvider>
     <HomeImageEditProvider liveImages={!!t.liveImages}>
       <Nav tone={navTone} />
       <div key={route.path}>{page}</div>
@@ -405,11 +416,12 @@ export default function App() {
             { value: 'transparent', label: '투명' },
             { value: 'solid', label: '솔리드' },
             { value: 'dark', label: '다크' },
+            { value: 'darkHeader', label: '다크 헤더' },
           ]}
           onChange={(v) => setTweak('navTone', v)}
         />
         <TweakHint>
-          투명 — 스크롤 시 블러 배경. 솔리드 — 항상 불투명. 다크 — 밝은 글자(다크 배경용).
+          투명·솔리드·다크 — 기존 동작. 다크 헤더 — 항상 어두운 바·하단 경계(화이트 테마용).
         </TweakHint>
 
         <TweakSection label="레이아웃" />
@@ -480,5 +492,6 @@ export default function App() {
         />
       </TweaksPanel>
     </HomeImageEditProvider>
+    </AuthProvider>
   );
 }

@@ -1,5 +1,6 @@
 import { useState, useEffect, useRef } from 'react';
 import { navigate } from '../hooks/useRoute';
+import { useAuth } from '../context/Auth';
 
 export { navigate } from '../hooks/useRoute';
 
@@ -123,8 +124,10 @@ export function Marquee({ items }) {
 }
 
 export function Nav({ tone = 'transparent' }) {
+  const { user, ready } = useAuth();
   const [scrolled, setScrolled] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
+  const accountPath = user ? '/account' : '/login';
   useEffect(() => {
     const onScroll = () => setScrolled(window.scrollY > 30);
     onScroll();
@@ -132,13 +135,20 @@ export function Nav({ tone = 'transparent' }) {
     return () => window.removeEventListener('scroll', onScroll);
   }, []);
 
-  const solid = tone === 'solid' || (tone === 'transparent' && scrolled) || (tone === 'dark' && scrolled);
-  const dark = tone === 'dark';
+  const darkHeader = tone === 'darkHeader';
+  const solid =
+    tone === 'solid'
+    || darkHeader
+    || (tone === 'transparent' && scrolled)
+    || (tone === 'dark' && scrolled);
+  const dark = tone === 'dark' || darkHeader;
 
   const go = (p) => { setMenuOpen(false); navigate(p); };
   return (
     <>
-      <nav className={`nav ${solid ? 'solid' : 'transparent'} ${dark ? 'dark' : ''}`}>
+      <nav
+        className={`nav ${solid ? 'solid' : 'transparent'} ${dark ? 'dark' : ''}${darkHeader ? ' dark-header' : ''}`}
+      >
         <div className="left">
           <a className="desktop-only" onClick={() => go('/shop')}>Shop</a>
           <a className="desktop-only" onClick={() => go('/collections')}>Collections</a>
@@ -148,7 +158,9 @@ export function Nav({ tone = 'transparent' }) {
         <div className="wordmark" onClick={() => go('/')}>Marcob.</div>
         <div className="right">
           <a className="desktop-only" onClick={() => go('/story')}>Journal</a>
-          <a className="desktop-only">Account</a>
+          <a className="desktop-only" onClick={() => go(accountPath)}>
+            {ready && user ? user.name.split(' ')[0] : 'Account'}
+          </a>
           <a onClick={() => alert('Bag is empty (demo)')} style={{ fontFamily: 'var(--mono)', fontSize: 11, letterSpacing: '0.18em', textTransform: 'uppercase' }}>Bag (0)</a>
         </div>
       </nav>
@@ -161,6 +173,7 @@ export function Nav({ tone = 'transparent' }) {
           <a className="item" onClick={() => go('/collections')}>Collections <span className="it">— the archive</span></a>
           <a className="item" onClick={() => go('/story')}>Atelier <span className="it">— our house</span></a>
           <a className="item" onClick={() => go('/story')}>Journal <span className="it">— dispatches</span></a>
+          <a className="item" onClick={() => go(accountPath)}>Account <span className="it">— {user ? 'your profile' : 'sign in'}</span></a>
         </div>
         <div style={{ marginTop: 'auto', display: 'flex', justifyContent: 'space-between', fontFamily: 'var(--mono)', fontSize: 10, letterSpacing: '0.16em', textTransform: 'uppercase', color: 'var(--pewter)' }}>
           <span>© Marcob. 2026</span>

@@ -7,29 +7,32 @@ React(Vite) 프론트엔드와 Spring Boot API 서버를 `client` / `server`로 
 ```
 .
 ├── client/          # Vite + React 정적 사이트
-├── server/          # Spring Boot REST API
+├── server/          # Spring Boot REST API (Gradle)
+├── run.sh           # API 서버 실행
 ├── package.json     # 루트 편의 스크립트
-└── render.yml       # Render 정적 배포 (client)
+└── render.yml       # Render Blueprint (API + client)
 ```
 
 ## 요구 사항
 
 - **Client**: Node.js 18+
-- **Server**: Java 17+
+- **Server**: Java 17+, Gradle 8+ (wrapper 포함)
 
 ## 실행
 
 ### API 서버 (포트 8080)
 
 ```bash
-npm run dev:server
+./run.sh
 ```
 
 또는
 
 ```bash
-cd server && ./mvnw spring-boot:run
+npm run dev:server
 ```
+
+루트 `.env`를 읽은 뒤 `server`에서 `./gradlew bootRun`을 실행합니다.
 
 ### 프론트엔드 (포트 5173)
 
@@ -48,10 +51,25 @@ npm run dev:client
 | GET | `/api/products/{id}` | 상품 상세 |
 | GET | `/api/collections` | 컬렉션 목록 |
 | GET | `/api/collections/{id}` | 컬렉션 상세 |
+| POST | `/api/auth/register` | 회원가입 |
+| POST | `/api/auth/login` | 로그인 |
+| GET | `/api/auth/me` | 내 정보 (Bearer) |
 
 ## 빌드
 
 ```bash
 npm run build:client
-npm run build:server
+npm run build:server   # server/build/libs/*.jar
 ```
+
+## Render 배포
+
+`render.yml` Blueprint — **marcob-api** (Gradle native) + **marcob-client** (static).
+
+Dashboard에서 시크릿 env 설정:
+
+- `SUPABASE_DB_PASSWORD`, `SUPABASE_DB_URL`
+- `VITE_SUPABASE_URL`, `VITE_SUPABASE_ANON_KEY`, `VITE_SUPABASE_SECRET_KEY`
+- `CORS_ALLOWED_ORIGINS` — 예: `https://marcob-client.onrender.com`
+
+클라이언트 빌드 시 `VITE_API_BASE_URL`은 API 서비스 URL로 자동 연결됩니다.
