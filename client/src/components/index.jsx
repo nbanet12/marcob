@@ -82,6 +82,11 @@ export function ObjSilhouette({ kind, stroke = 'rgba(12,11,9,0.32)' }) {
 }
 
 export function ProductPhoto({ tone = 'bone', kind = 'ring', refLabel, topR, botL, botR, ratio = '4/5', stroke }) {
+  const solidCards = typeof document !== 'undefined'
+    && document.documentElement.classList.contains('product-card-solid');
+  const silhouetteStroke = stroke || (
+    tone === 'ink' && !solidCards ? 'rgba(217,209,191,0.42)' : 'rgba(12,11,9,0.32)'
+  );
   return (
     <div className={`product-photo tone-${tone}`} style={{ aspectRatio: ratio }}>
       <div className="grain" />
@@ -92,7 +97,7 @@ export function ProductPhoto({ tone = 'bone', kind = 'ring', refLabel, topR, bot
         </div>
       )}
       <div className="obj-svg">
-        <ObjSilhouette kind={kind} stroke={stroke || 'rgba(12,11,9,0.32)'} />
+        <ObjSilhouette kind={kind} stroke={silhouetteStroke} />
       </div>
       {(botL || botR) && (
         <div className="bottom-meta">

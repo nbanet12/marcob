@@ -210,8 +210,6 @@ export default function Home() {
             overflow: 'hidden', color: 'var(--bone)'
           }}>
             <div style={{ position: 'absolute', inset: 0, backgroundImage: 'radial-gradient(rgba(255,255,255,0.04) 1px, transparent 1px), radial-gradient(rgba(0,0,0,0.1) 1px, transparent 1px)', backgroundSize: '3px 3px, 5px 5px', mixBlendMode: 'overlay', opacity: 0.6 }} />
-            <div className="ate-card ate-card-1" />
-            <div className="ate-card ate-card-2" />
             <div style={{ position: 'absolute', left: 0, right: 0, top: '50%', transform: 'translateY(-50%)', textAlign: 'center', padding: '0 24px' }}>
               <div className="eyebrow" style={{ color: 'rgba(217,209,191,0.6)', marginBottom: 32 }}>02 — The atelier</div>
               <h2 className="display" style={{ fontSize: 'clamp(40px, 8vw, 96px)', lineHeight: 0.95, color: 'var(--bone)' }}>
@@ -315,13 +313,6 @@ export default function Home() {
         .category-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: clamp(20px, 3vw, 32px); }
         .journal-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: clamp(24px, 3vw, 40px); }
 
-        .ate-card { position: absolute; box-shadow: 0 50px 100px rgba(0,0,0,0.5); overflow: hidden;
-          background: linear-gradient(160deg, #4a4238 0%, #2a2520 100%);
-          background-image: radial-gradient(circle at 50% 60%, rgba(217,209,191,0.16), transparent 60%);
-        }
-        .ate-card-1 { left: 8%; top: 18%; width: clamp(160px, 22vw, 320px); aspect-ratio: 3/4; }
-        .ate-card-2 { right: 10%; bottom: 12%; width: clamp(140px, 19vw, 280px); aspect-ratio: 3/4;
-          background: linear-gradient(160deg, #5a4f3e 0%, #2a2218 100%); }
         .ate-meta {
           position: absolute; bottom: 24px; left: 32px; right: 32px;
           display: flex; justify-content: space-between;
@@ -340,7 +331,6 @@ export default function Home() {
           html:not(.grid-layout-aligned) .featured-grid .card-e { padding: 0 18% 0 0; }
           .category-grid { grid-template-columns: 1fr 1fr; }
           .journal-grid { grid-template-columns: 1fr; gap: 48px; }
-          .ate-card { display: none; }
           .ate-meta { font-size: 9px; }
         }
       `}</style>

@@ -265,7 +265,7 @@ const TwkTriggerIcon = () => (
   </span>
 );
 
-export function TweaksPanel({ title = 'Tweaks', noDeckControls = false, showTrigger = true, children }) {
+export function TweaksPanel({ title = '스타일 조정', noDeckControls = false, showTrigger = true, children }) {
   const [open, setOpen] = useState(false);
   const dragRef = useRef(null);
   // Auto-inject a rail toggle when a <deck-stage> is on the page. The
@@ -376,12 +376,12 @@ export function TweaksPanel({ title = 'Tweaks', noDeckControls = false, showTrig
       type="button"
       className="twk-trigger"
       data-open={open ? '1' : '0'}
-      aria-label={open ? 'Close tweaks' : 'Open tweaks'}
+      aria-label={open ? '스타일 패널 닫기' : '스타일 패널 열기'}
       aria-expanded={open}
       onClick={toggle}
     >
       <TwkTriggerIcon />
-      <span>Tweaks</span>
+      <span>{title}</span>
     </button>
   );
 
@@ -400,7 +400,7 @@ export function TweaksPanel({ title = 'Tweaks', noDeckControls = false, showTrig
             <b>{title}</b>
             <button
               className="twk-x"
-              aria-label="Close tweaks"
+              aria-label="패널 닫기"
               onMouseDown={(e) => e.stopPropagation()}
               onClick={dismiss}
             >
@@ -707,8 +707,8 @@ export function TweakColor({ label, value, options, onChange, allowCustom = fals
             role="radio"
             aria-checked={pickerOpen || isCustom}
             data-on={pickerOpen || isCustom ? '1' : '0'}
-            aria-label="Custom color"
-            title="Custom color"
+            aria-label="직접 색 지정"
+            title="직접 색 지정"
             onClick={openCustomPicker}
           >
             {(pickerOpen || isCustom) && <__TwkCheck light />}
@@ -741,7 +741,7 @@ export function TweakColor({ label, value, options, onChange, allowCustom = fals
   );
 }
 
-export function TweakStylePresets({ presets, activeId, onApply }) {
+export function TweakStylePresets({ presets, activeId, onApply, onClear, clearLabel = '스타일 해제' }) {
   return (
     <div className="twk-preset" role="group" aria-label="커스텀 스타일">
       {presets.map((p) => {
@@ -753,18 +753,23 @@ export function TweakStylePresets({ presets, activeId, onApply }) {
             className="twk-preset-btn"
             data-on={on ? '1' : '0'}
             aria-pressed={on}
-            onClick={() => onApply(p.values)}
+            onClick={() => (on && onClear ? onClear() : onApply(p.values))}
           >
             <span className="twk-preset-swatches" aria-hidden="true">
               {p.swatch.map((c) => <i key={c} style={{ background: c }} />)}
             </span>
             <span className="twk-preset-copy">
               <b>{p.label}</b>
-              {p.hint && <span>{p.hint}</span>}
+              {p.hint && <span>{on ? '다시 눌러 해제' : p.hint}</span>}
             </span>
           </button>
         );
       })}
+      {activeId && onClear && (
+        <button type="button" className="twk-btn secondary" style={{ width: '100%', marginTop: 2 }} onClick={onClear}>
+          {clearLabel}
+        </button>
+      )}
     </div>
   );
 }
@@ -792,12 +797,12 @@ export function TweakCapture({ values, onCapture, onReset }) {
   return (
     <div className="twk-actions">
       <TweakButton
-        label="Reset"
+        label="초기화"
         secondary
         onClick={onReset}
       />
       <TweakButton
-        label={copied ? 'Copied ✓' : 'Copy'}
+        label={copied ? '복사됨 ✓' : '설정 복사'}
         secondary={!copied}
         copied={copied}
         onClick={handleCopy}

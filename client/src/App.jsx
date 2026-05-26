@@ -14,7 +14,7 @@ import {
   TweakStylePresets,
 } from './tweaks/TweaksPanel';
 import { copyTweaksToClipboard } from './tweaks/tweakCapture';
-import { STYLE_PRESETS } from './tweaks/stylePresets';
+import { STYLE_PRESETS, getPresetClearValues } from './tweaks/stylePresets';
 import { HomeImageEditProvider } from './context/HomeImageEdit';
 import HomeImageEditToggle from './components/HomeImageEditToggle';
 import { getCollection } from './data';
@@ -46,6 +46,7 @@ export const TWEAK_DEFAULTS = {
   heroTitleColor: '#0c0b09',
   heroItalicColor: '#5c554a',
   heroLeadColor: '#1d1b17',
+  productCardMode: 'tone',
   productCardBg: '#ffffff',
 };
 
@@ -146,7 +147,7 @@ function lineAlphaFromSlider(v) {
 
 function lineWeightHint(v) {
   const a = lineAlphaFromSlider(v);
-  return `opacity ${(a * 100).toFixed(1)}%`;
+  return `불투명도 ${(a * 100).toFixed(1)}%`;
 }
 
 function applyDisplayScale(scalePct) {
@@ -173,6 +174,8 @@ export default function App() {
   const line = normalizeLineWeight(t.lineWeight);
   const activeCollection = parts[0] === 'collections' && parts[1] ? getCollection(parts[1]) : null;
   const navTone = activeCollection?.tone === 'ink' ? 'dark' : t.navTone;
+  const productCardMode = t.productCardMode === 'solid' ? 'solid' : 'tone';
+  const tweakDefaults = window.TWEAK_DEFAULTS || TWEAK_DEFAULTS;
 
   useEffect(() => {
     const root = document.documentElement;
@@ -192,13 +195,18 @@ export default function App() {
     root.style.setProperty('--hero-title', t.heroTitleColor ?? TWEAK_DEFAULTS.heroTitleColor);
     root.style.setProperty('--hero-italic', t.heroItalicColor ?? TWEAK_DEFAULTS.heroItalicColor);
     root.style.setProperty('--hero-lead', t.heroLeadColor ?? TWEAK_DEFAULTS.heroLeadColor);
-    root.style.setProperty('--product-card-bg', t.productCardBg ?? TWEAK_DEFAULTS.productCardBg);
+    root.classList.toggle('product-card-solid', productCardMode === 'solid');
+    if (productCardMode === 'solid') {
+      root.style.setProperty('--product-card-bg', t.productCardBg ?? TWEAK_DEFAULTS.productCardBg);
+    } else {
+      root.style.removeProperty('--product-card-bg');
+    }
     root.classList.toggle('reveal-off', !t.revealMotion);
     root.classList.toggle('grid-layout-aligned', t.gridLayout === 'aligned');
     root.classList.toggle('grid-layout-editorial', t.gridLayout !== 'aligned');
     root.classList.toggle('tone-cool', t.stylePreset === 'cool');
     document.body.style.background = t.bgColor;
-  }, [t, base, display, meta, padding, line]);
+  }, [t, base, display, meta, padding, line, productCardMode]);
 
   useEffect(() => {
     const id = requestAnimationFrame(() => applyDisplayScale(display));
@@ -227,8 +235,8 @@ export default function App() {
       <Nav tone={navTone} />
       <div key={route.path}>{page}</div>
 
-      <TweaksPanel>
-        <TweakSection label="Preview" />
+      <TweaksPanel title="스타일 조정">
+        <TweakSection label="미리보기" />
         <HomeImageEditToggle />
 
         <TweakSection label="커스텀 스타일" />
@@ -236,93 +244,115 @@ export default function App() {
           presets={STYLE_PRESETS}
           activeId={t.stylePreset}
           onApply={(values) => setTweak(values)}
+          onClear={() => setTweak(getPresetClearValues(tweakDefaults))}
+          clearLabel="차가운 느낌 해제"
         />
-        <TweakHint>한 번에 색·타이포·레이아웃·디테일 톤을 맞춥니다.</TweakHint>
+        <TweakHint>적용 중이면 다시 누르거나 「차가운 느낌 해제」로 기본값 복원.</TweakHint>
 
-        <TweakSection label="Home hero" />
-        <TweakHint>메인 · Quiet objects. 영역</TweakHint>
+        <TweakSection label="상품 카드" />
+        <TweakRadio
+          label="카드 배경"
+          value={productCardMode}
+          options={[
+            { value: 'tone', label: '에디션 톤' },
+            { value: 'solid', label: '흰색·단색' },
+          ]}
+          onChange={(v) => setTweak('productCardMode', v)}
+        />
+        <TweakHint>
+          {productCardMode === 'solid'
+            ? '모든 카드가 아래에서 고른 단색으로 표시됩니다.'
+            : '기본값 — bone·stone·ink 등 에디션별 그라데이션.'}
+        </TweakHint>
+        {productCardMode === 'solid' && (
+          <>
+            <TweakColor
+              label="단색 카드 색"
+              value={t.productCardBg ?? TWEAK_DEFAULTS.productCardBg}
+              options={['#ffffff', '#f5f7fa', '#faf8f3', '#f3efe7', '#ebe6db']}
+              allowCustom
+              onChange={(v) => setTweak('productCardBg', v)}
+            />
+            <TweakHint>흰색(#ffffff)이 기본. 홈·샵·컬렉션 카드에 공통 적용.</TweakHint>
+          </>
+        )}
+
+        <TweakSection label="메인 히어로" />
+        <TweakHint>Quiet objects. 영역 · 이미지 위 텍스트</TweakHint>
         <TweakColor
-          label="Hero background (top)"
+          label="히어로 배경 (위)"
           value={t.heroBgTop ?? TWEAK_DEFAULTS.heroBgTop}
           options={HERO_BG_TOP_PALETTE}
           allowCustom
           onChange={(v) => setTweak('heroBgTop', v)}
         />
         <TweakColor
-          label="Hero background (bottom)"
+          label="히어로 배경 (아래)"
           value={t.heroBgBottom ?? TWEAK_DEFAULTS.heroBgBottom}
           options={HERO_BG_BOTTOM_PALETTE}
           allowCustom
           onChange={(v) => setTweak('heroBgBottom', v)}
         />
         <TweakColor
-          label={`"Quiet" title`}
+          label="제목 · Quiet"
           value={t.heroTitleColor ?? TWEAK_DEFAULTS.heroTitleColor}
           options={HERO_TITLE_PALETTE}
           allowCustom
           onChange={(v) => setTweak('heroTitleColor', v)}
         />
         <TweakColor
-          label={`"objects." accent`}
+          label="제목 · objects."
           value={t.heroItalicColor ?? TWEAK_DEFAULTS.heroItalicColor}
           options={HERO_ITALIC_PALETTE}
           allowCustom
           onChange={(v) => setTweak('heroItalicColor', v)}
         />
         <TweakColor
-          label="Hero lead text"
+          label="설명 문단"
           value={t.heroLeadColor ?? TWEAK_DEFAULTS.heroLeadColor}
           options={HERO_LEAD_PALETTE}
           allowCustom
           onChange={(v) => setTweak('heroLeadColor', v)}
         />
-        <TweakHint>Eyebrow(The new edition)는 Muted text와 동일합니다.</TweakHint>
-        <TweakColor
-          label="Product card background"
-          value={t.productCardBg ?? TWEAK_DEFAULTS.productCardBg}
-          options={['#ffffff', '#f5f7fa', '#faf8f3', '#f3efe7', '#ebe6db']}
-          allowCustom
-          onChange={(v) => setTweak('productCardBg', v)}
-        />
-        <TweakHint>홈·샵·컬렉션 상품 카드 이미지 영역</TweakHint>
+        <TweakHint>「The new edition」 라벨은 아래 「보조 텍스트」와 같습니다.</TweakHint>
 
-        <TweakSection label="Surface" />
+        <TweakSection label="배경" />
         <TweakColor
-          label="Background"
+          label="페이지 배경"
           value={t.bgColor}
           options={BG_PALETTE}
           allowCustom
           onChange={(v) => setTweak('bgColor', v)}
         />
 
-        <TweakSection label="Brand" />
+        <TweakSection label="브랜드" />
         <TweakColor
-          label="Accent"
+          label="강조 색"
           value={t.accentColor}
           options={ACCENT_PALETTE}
           allowCustom
           onChange={(v) => setTweak('accentColor', v)}
         />
 
-        <TweakSection label="Typography" />
+        <TweakSection label="타이포그래피" />
         <TweakColor
-          label="Muted text"
+          label="보조 텍스트"
           value={t.mutedColor}
           options={MUTED_PALETTE}
           allowCustom
           onChange={(v) => setTweak('mutedColor', v)}
         />
-        <TweakHint>Eyebrow·라벨·캡션 (--pewter)</TweakHint>
+        <TweakHint>작은 라벨·캡션·eyebrow</TweakHint>
         <TweakColor
-          label="Secondary muted"
+          label="2차 보조 텍스트"
           value={t.secondaryMutedColor}
           options={SECONDARY_MUTED_PALETTE}
           allowCustom
           onChange={(v) => setTweak('secondaryMutedColor', v)}
         />
-        <TweakHint>REF·가격 메타 (--pewter-2)</TweakHint>
+        <TweakHint>상품 REF·가격 등 메타 정보</TweakHint>
         <TweakSlider
-          label="Base size"
+          label="본문 크기"
           value={base}
           min={SCALE_MIN}
           max={SCALE_MAX}
@@ -330,9 +360,9 @@ export default function App() {
           unit="%"
           onChange={(v) => setTweak('baseScale', v)}
         />
-        <TweakHint>본문·내비·버튼 등 전체 기본 크기 (50–200%)</TweakHint>
+        <TweakHint>본문·내비·버튼 (50–200%)</TweakHint>
         <TweakSlider
-          label="Display size"
+          label="디스플레이 크기"
           value={display}
           min={SCALE_MIN}
           max={SCALE_MAX}
@@ -342,7 +372,7 @@ export default function App() {
         />
         <TweakHint>대형 제목·워드마크·상품명 (50–200%)</TweakHint>
         <TweakSlider
-          label="Meta size"
+          label="메타 크기"
           value={meta}
           min={SCALE_MIN}
           max={SCALE_MAX}
@@ -350,26 +380,26 @@ export default function App() {
           unit="%"
           onChange={(v) => setTweak('metaScale', v)}
         />
-        <TweakHint>Mono 라벨·eyebrow·REF·푸터 (50–200%)</TweakHint>
+        <TweakHint>모노 라벨·REF·푸터 (50–200%)</TweakHint>
 
-        <TweakSection label="Navigation" />
+        <TweakSection label="내비게이션" />
         <TweakRadio
-          label="Nav tone"
+          label="내비 스타일"
           value={t.navTone}
           options={[
-            { value: 'transparent', label: 'Clear' },
-            { value: 'solid', label: 'Solid' },
-            { value: 'dark', label: 'Dark' },
+            { value: 'transparent', label: '투명' },
+            { value: 'solid', label: '솔리드' },
+            { value: 'dark', label: '다크' },
           ]}
           onChange={(v) => setTweak('navTone', v)}
         />
         <TweakHint>
-          Clear — 스크롤 시 블러 솔리드. Solid — 항상 솔리드. Dark — 밝은 글자(히어로·다크 배경용).
+          투명 — 스크롤 시 블러 배경. 솔리드 — 항상 불투명. 다크 — 밝은 글자(다크 배경용).
         </TweakHint>
 
-        <TweakSection label="Layout" />
+        <TweakSection label="레이아웃" />
         <TweakSlider
-          label="Page padding"
+          label="페이지 여백"
           value={padding}
           min={0}
           max={PAGE_PADDING_MAX}
@@ -378,19 +408,19 @@ export default function App() {
         />
         <TweakHint>{gxPaddingHint(padding)}</TweakHint>
         <TweakRadio
-          label="Product grid"
+          label="상품 그리드"
           value={t.gridLayout === 'aligned' ? 'aligned' : 'editorial'}
           options={[
-            { value: 'editorial', label: 'Editorial' },
-            { value: 'aligned', label: 'Aligned' },
+            { value: 'editorial', label: '에디토리얼' },
+            { value: 'aligned', label: '정렬' },
           ]}
           onChange={(v) => setTweak('gridLayout', v)}
         />
         <TweakHint>
-          Editorial — 비대칭 레이아웃. Aligned — 홈·샵 카드 일자 그리드, 동일 4:5 비율.
+          에디토리얼 — 비대칭. 정렬 — 카드 일자 배치·4:5 통일.
         </TweakHint>
         <TweakSlider
-          label="Shop columns"
+          label="샵 열 개수"
           value={clamp(t.shopCols ?? 3, 1, 6)}
           min={1}
           max={6}
@@ -398,18 +428,18 @@ export default function App() {
           onChange={(v) => setTweak('shopCols', v)}
         />
 
-        <TweakSection label="Detail" />
+        <TweakSection label="디테일" />
         <TweakSlider
-          label="Line weight"
+          label="구분선 굵기"
           value={line}
           min={0}
           max={100}
           step={1}
           onChange={(v) => setTweak('lineWeight', v)}
         />
-        <TweakHint>구분선 농도 — {lineWeightHint(line)}</TweakHint>
+        <TweakHint>선 농도 — {lineWeightHint(line)}</TweakHint>
         <TweakSlider
-          label="Grain"
+          label="그레인"
           value={clamp(t.grainIntensity ?? 70, 0, 150)}
           min={0}
           max={150}
@@ -418,12 +448,12 @@ export default function App() {
           onChange={(v) => setTweak('grainIntensity', v)}
         />
         <TweakHint>
-          제품 사진 필름 노이즈 (0–150%). 0% 매끈 · 100% 기본 · 150% 강함.
+          제품 사진 노이즈 (0–150%). 0% 없음 · 100% 기본 · 150% 강함.
         </TweakHint>
 
-        <TweakSection label="Motion" />
+        <TweakSection label="모션" />
         <TweakToggle
-          label="Scroll reveals"
+          label="스크롤 등장"
           value={t.revealMotion}
           onChange={(v) => setTweak('revealMotion', v)}
         />

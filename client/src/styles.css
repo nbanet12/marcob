@@ -33,7 +33,6 @@
   --hero-title: #0c0b09;
   --hero-italic: #5c554a;
   --hero-lead: #1d1b17;
-  --product-card-bg: #ffffff;
 }
 
 .home-hero-title { color: var(--hero-title); }
@@ -168,17 +167,32 @@ input { font: inherit; color: inherit; background: transparent; border: none; ou
 /* ====== Product photo placeholder ====== */
 .product-photo {
   position: relative; overflow: hidden; isolation: isolate;
-  background: var(--product-card-bg, #ffffff);
-  border: 1px solid var(--line-soft);
+  background: linear-gradient(160deg, #ebe5d8 0%, #c8bfb0 100%);
 }
-.product-photo.tone-bone,
-.product-photo.tone-stone,
-.product-photo.tone-ink,
-.product-photo.tone-ash,
-.product-photo.tone-warm,
-.product-photo.tone-blush {
+.product-photo.tone-bone { background: linear-gradient(160deg, #ebe5d8 0%, #d8d0c0 60%, #c2b8a5 100%); }
+.product-photo.tone-stone { background: linear-gradient(165deg, #c9c3b8 0%, #a8a195 100%); }
+.product-photo.tone-ink { background: linear-gradient(165deg, #2a2724 0%, #14120f 100%); color: #d9d1bf; }
+.product-photo.tone-ash { background: linear-gradient(160deg, #d4ccbe 0%, #afa493 100%); }
+.product-photo.tone-warm { background: linear-gradient(170deg, #e0d3bd 0%, #b89968 110%); }
+.product-photo.tone-blush { background: linear-gradient(160deg, #e3d4c9 0%, #b89a8a 100%); }
+.product-photo.tone-ink .corner-meta,
+.product-photo.tone-ink .bottom-meta { color: rgba(217,209,191,0.55); }
+
+/* Tweaks: solid card color (default = edition tones above) */
+html.product-card-solid .product-photo,
+html.product-card-solid .product-photo.tone-bone,
+html.product-card-solid .product-photo.tone-stone,
+html.product-card-solid .product-photo.tone-ink,
+html.product-card-solid .product-photo.tone-ash,
+html.product-card-solid .product-photo.tone-warm,
+html.product-card-solid .product-photo.tone-blush {
   background: var(--product-card-bg, #ffffff);
   color: inherit;
+  border: 1px solid var(--line-soft);
+}
+html.product-card-solid .product-photo.tone-ink .corner-meta,
+html.product-card-solid .product-photo.tone-ink .bottom-meta {
+  color: rgba(12,11,9,0.5);
 }
 .product-photo .grain {
   position: absolute; inset: 0;

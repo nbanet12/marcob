@@ -26,11 +26,15 @@ export const STYLE_PRESETS = [
       heroTitleColor: '#141a22',
       heroItalicColor: '#5c6b78',
       heroLeadColor: '#24303d',
-      productCardBg: '#ffffff',
     },
   },
 ];
 
 export function getStylePreset(id) {
   return STYLE_PRESETS.find((p) => p.id === id);
+}
+
+/** Restore site defaults and clear active style preset. */
+export function getPresetClearValues(defaults) {
+  return { ...defaults, stylePreset: null };
 }
