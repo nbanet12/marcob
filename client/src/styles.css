@@ -52,9 +52,25 @@ html.tone-cool {
   --line-soft: rgba(20, 26, 34, calc(var(--line-alpha) * 0.5));
 }
 
+/* Tweaks preset: 차가운 느낌2 — monochrome */
+html.tone-cool2 {
+  --ink: #0a0a0a;
+  --ink-2: #1f1f1f;
+  --bone-2: #f0f0f0;
+  --line: rgba(10, 10, 10, var(--line-alpha));
+  --line-soft: rgba(10, 10, 10, calc(var(--line-alpha) * 0.5));
+}
+
 * { box-sizing: border-box; margin: 0; padding: 0; }
 html {
   font-size: calc(14px * var(--font-scale, 1));
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+}
+html::-webkit-scrollbar {
+  display: none;
+  width: 0;
+  height: 0;
 }
 html, body {
   background: var(--bone);
@@ -66,6 +82,15 @@ html, body {
   text-rendering: optimizeLegibility;
   letter-spacing: 0.005em;
   scroll-behavior: smooth;
+}
+body {
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+}
+body::-webkit-scrollbar {
+  display: none;
+  width: 0;
+  height: 0;
 }
 img, svg { display: block; max-width: 100%; }
 button { font: inherit; color: inherit; }
@@ -405,6 +430,44 @@ html.reveal-off .reveal { opacity: 1; transform: none; transition: none; }
   margin-top: clamp(48px, 6vw, 80px);
 }
 
+/* Home featured — 4 cards per row, full width within page padding (--gx) */
+html.grid-layout-aligned .home-featured-section .featured-grid {
+  width: 100%;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: clamp(20px, 2.4vw, 34px);
+}
+html.grid-layout-aligned .home-featured-section .featured-grid .card-a { order: 1; }
+html.grid-layout-aligned .home-featured-section .featured-grid .card-b { order: 2; }
+html.grid-layout-aligned .home-featured-section .featured-grid .card-c { order: 3; }
+html.grid-layout-aligned .home-featured-section .featured-grid .card-d { order: 4; }
+html.grid-layout-aligned .home-featured-section .featured-grid .card-e { order: 5; }
+html.grid-layout-aligned .home-featured-section .featured-grid .card-quote {
+  order: 6;
+  grid-column: 1 / -1 !important;
+  max-width: 520px;
+  margin: clamp(12px, 2vw, 28px) 0 0;
+  padding: 0 !important;
+}
+
+/* 운영(실사) — 메인 에디션 그리드 이미지만 살짝 축소 */
+html.live-images .home-featured-section .featured-grid .editable-photo {
+  box-sizing: border-box;
+  padding: clamp(14px, 6.5%, 28px);
+  background: var(--product-card-bg, var(--bone));
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+html.live-images .home-featured-section .featured-grid .editable-photo-img {
+  width: 100%;
+  height: 100%;
+  max-width: 100%;
+  max-height: 100%;
+  object-fit: cover;
+  flex: 1;
+  min-height: 0;
+}
+
 .home-sticky-row__inner {
   display: grid;
   grid-template-columns: 1fr 1fr;
@@ -603,7 +666,8 @@ html.grid-layout-aligned .listing-grid .product-photo {
   html.grid-layout-aligned .featured-grid {
     grid-template-columns: 1fr 1fr;
   }
-  html.grid-layout-aligned .featured-grid .card-quote {
+  html.grid-layout-aligned .featured-grid .card-quote,
+  html.grid-layout-aligned .home-featured-section .featured-grid .card-quote {
     grid-column: 1 / -1 !important;
   }
 }

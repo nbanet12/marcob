@@ -207,7 +207,9 @@ export default function App() {
     root.classList.toggle('grid-layout-aligned', t.gridLayout === 'aligned');
     root.classList.toggle('grid-layout-editorial', t.gridLayout !== 'aligned');
     root.classList.toggle('tone-cool', t.stylePreset === 'cool');
+    root.classList.toggle('tone-cool2', t.stylePreset === 'cool2');
     root.classList.toggle('home-hero-headline-hidden', t.heroHeadlineVisible === false);
+    root.classList.toggle('live-images', !!t.liveImages);
     document.body.style.background = t.bgColor;
   }, [t, base, display, meta, padding, line, productCardMode]);
 
@@ -254,9 +256,9 @@ export default function App() {
           activeId={t.stylePreset}
           onApply={(values) => setTweak(values)}
           onClear={() => setTweak(getPresetClearValues(tweakDefaults))}
-          clearLabel="차가운 느낌 해제"
+          clearLabel="스타일 프리셋 해제"
         />
-        <TweakHint>적용 중이면 다시 누르거나 「차가운 느낌 해제」로 기본값 복원.</TweakHint>
+        <TweakHint>적용 중이면 다시 누르거나 「스타일 프리셋 해제」로 기본값 복원.</TweakHint>
 
         <TweakSection label="상품 카드" />
         <TweakRadio

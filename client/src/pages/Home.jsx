@@ -105,7 +105,7 @@ export default function Home() {
       </div>
 
       {/* ===== Featured pieces — asymmetric editorial grid ===== */}
-      <section style={{ padding: '120px var(--gx) 0' }}>
+      <section className="home-featured-section" style={{ padding: '120px var(--gx) 0' }}>
         <Reveal>
           <div className="home-intro" style={{ marginBottom: 80 }}>
             <h2 className="display" style={{ fontSize: 'clamp(28px, 4vw, 56px)', lineHeight: 0.95, maxWidth: 540, marginLeft: 'auto', textAlign: 'right' }}>
