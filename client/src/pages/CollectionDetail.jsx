@@ -1,4 +1,4 @@
-import { Reveal, Footer, ProductPhoto, SectionIndex, ObjSilhouette, navigate } from '../components';
+import { Reveal, Footer, ProductPhoto, ObjSilhouette, navigate } from '../components';
 import {
   COLLECTIONS,
   getCollection,
@@ -104,9 +104,6 @@ export default function CollectionDetail({ id }) {
       <section className="coll-ed-section">
         <div className="coll-ed-manifesto">
           <Reveal>
-            <SectionIndex num="01" label={`${c.season} ${c.year} · Note`} />
-          </Reveal>
-          <Reveal delay={100}>
             <p className="display coll-ed-quote">
               <span className="display-italic">"</span>
               {c.sub}
@@ -122,11 +119,6 @@ export default function CollectionDetail({ id }) {
 
       {/* Edition principles */}
       <section className="coll-ed-section coll-ed-section-tight">
-        <Reveal>
-          <div style={{ marginBottom: 56 }}>
-            <SectionIndex num="02" label="Edition principles" />
-          </div>
-        </Reveal>
         <div className="coll-ed-principles">
           {c.highlights.map((h, i) => (
             <Reveal key={h.n} delay={i * 90}>
@@ -174,11 +166,6 @@ export default function CollectionDetail({ id }) {
 
       {/* Pieces */}
       <section className="coll-ed-section">
-        <Reveal>
-          <div style={{ marginBottom: 56 }}>
-            <SectionIndex num="03" label="Pieces from this edition" />
-          </div>
-        </Reveal>
         <div className="coll-ed-pieces">
           {productsInColl.map((p, i) => (
             <Reveal key={p.id} delay={Math.min(i * 60, 240)}>
@@ -235,11 +222,6 @@ export default function CollectionDetail({ id }) {
 
       {/* Mood */}
       <section className="coll-ed-section">
-        <Reveal>
-          <div style={{ marginBottom: 56 }}>
-            <SectionIndex num={darkHero ? '04' : '04'} label="Atelier mood" />
-          </div>
-        </Reveal>
         <div className="coll-ed-mood">
           {c.mood.map((m, i) => (
             <Reveal key={m.cap} delay={i * 100}>

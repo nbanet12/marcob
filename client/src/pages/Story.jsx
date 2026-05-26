@@ -1,4 +1,4 @@
-import { Reveal, Footer, ProductPhoto, SectionIndex, navigate } from '../components';
+import { Reveal, Footer, ProductPhoto, navigate } from '../components';
 
 export default function Story() {
   return (
@@ -66,7 +66,6 @@ export default function Story() {
 
     {/* Practices */}
     <section style={{ padding: 'clamp(120px, 16vw, 180px) var(--gx) 0' }}>
-      <Reveal><div style={{ marginBottom: 100 }}><SectionIndex num="02" label="Three practices" /></div></Reveal>
       <div className="practices-grid">
         {[
           { num: '01', h: 'Cast slowly',     body: 'Each object is cast individually, in lost-wax, in batches of no more than twelve. We make 12 of a piece, then 12 again.' },
@@ -86,7 +85,6 @@ export default function Story() {
     <section style={{ padding: 'clamp(120px, 16vw, 160px) var(--gx) 0' }}>
       <div className="hr-strong" style={{ marginBottom: 60 }} />
       <div className="chronology">
-        <Reveal><SectionIndex num="03" label="The chronology" /></Reveal>
         <div style={{ display: 'flex', flexDirection: 'column' }}>
           {[
             { y: '2018', h: 'A single bench', body: 'OBJET begins as a single bench in a converted print shop in Seongsu-dong, by Han, formerly of Damiani.' },

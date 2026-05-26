@@ -92,7 +92,7 @@ export function ProductPhoto({ tone = 'bone', kind = 'ring', refLabel, topR, bot
         </div>
       )}
       <div className="obj-svg">
-        <ObjSilhouette kind={kind} stroke={stroke || (tone === 'ink' ? 'rgba(217,209,191,0.42)' : 'rgba(12,11,9,0.32)')} />
+        <ObjSilhouette kind={kind} stroke={stroke || 'rgba(12,11,9,0.32)'} />
       </div>
       {(botL || botR) && (
         <div className="bottom-meta">
@@ -100,16 +100,6 @@ export function ProductPhoto({ tone = 'bone', kind = 'ring', refLabel, topR, bot
           <span>{botR || ''}</span>
         </div>
       )}
-    </div>
-  );
-}
-
-export function SectionIndex({ num, label }) {
-  return (
-    <div className="sec-index">
-      <span className="num-tag">{num}</span>
-      <span className="bar" />
-      <span className="lbl">{label}</span>
     </div>
   );
 }

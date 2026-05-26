@@ -11,8 +11,10 @@ import {
   TweakSlider,
   TweakToggle,
   TweakCapture,
+  TweakStylePresets,
 } from './tweaks/TweaksPanel';
 import { copyTweaksToClipboard } from './tweaks/tweakCapture';
+import { STYLE_PRESETS } from './tweaks/stylePresets';
 import { HomeImageEditProvider } from './context/HomeImageEdit';
 import HomeImageEditToggle from './components/HomeImageEditToggle';
 import { getCollection } from './data';
@@ -24,7 +26,7 @@ import Collections from './pages/Collections';
 import CollectionDetail from './pages/CollectionDetail';
 
 export const TWEAK_DEFAULTS = {
-  bgColor: '#f3efe7',
+  bgColor: '#ffffff',
   accentColor: '#b89968',
   mutedColor: '#5c554a',
   secondaryMutedColor: '#8c8479',
@@ -33,13 +35,22 @@ export const TWEAK_DEFAULTS = {
   metaScale: 100,
   revealMotion: true,
   shopCols: 3,
+  gridLayout: 'aligned',
   navTone: 'transparent',
   lineWeight: 30,
   grainIntensity: 70,
   pagePadding: 60,
+  stylePreset: null,
+  heroBgTop: '#e8e2d5',
+  heroBgBottom: '#b8ab93',
+  heroTitleColor: '#0c0b09',
+  heroItalicColor: '#5c554a',
+  heroLeadColor: '#1d1b17',
+  productCardBg: '#ffffff',
 };
 
 const BG_PALETTE = [
+  '#ffffff',
   '#f3efe7',
   '#faf8f3',
   '#ebe6db',
@@ -67,6 +78,12 @@ const MUTED_PALETTE = [
   '#9a9286',
   '#3d3a35',
 ];
+
+const HERO_BG_TOP_PALETTE = ['#e8e2d5', '#f5f7fa', '#e2e8ef', '#ebe6db', '#ffffff', '#d4cab8'];
+const HERO_BG_BOTTOM_PALETTE = ['#b8ab93', '#9aabb8', '#8c8479', '#6b8fa8', '#5c554a', '#3a342b'];
+const HERO_TITLE_PALETTE = ['#0c0b09', '#141a22', '#1d1b17', '#2a2724', '#3a342b'];
+const HERO_ITALIC_PALETTE = ['#5c554a', '#5c6b78', '#8c8479', '#6b8fa8', '#b89968', '#9aabb8'];
+const HERO_LEAD_PALETTE = ['#1d1b17', '#24303d', '#5c554a', '#5c6b78', '#4a463f'];
 
 const SECONDARY_MUTED_PALETTE = [
   '#8c8479',
@@ -170,7 +187,16 @@ export default function App() {
     root.style.setProperty('--line-alpha', String(lineAlphaFromSlider(line)));
     root.style.setProperty('--grain-opacity', String(clamp(t.grainIntensity ?? 70, 0, 150) / 100));
     root.style.setProperty('--gx', gxFromSlider(padding));
+    root.style.setProperty('--hero-bg-top', t.heroBgTop ?? TWEAK_DEFAULTS.heroBgTop);
+    root.style.setProperty('--hero-bg-bottom', t.heroBgBottom ?? TWEAK_DEFAULTS.heroBgBottom);
+    root.style.setProperty('--hero-title', t.heroTitleColor ?? TWEAK_DEFAULTS.heroTitleColor);
+    root.style.setProperty('--hero-italic', t.heroItalicColor ?? TWEAK_DEFAULTS.heroItalicColor);
+    root.style.setProperty('--hero-lead', t.heroLeadColor ?? TWEAK_DEFAULTS.heroLeadColor);
+    root.style.setProperty('--product-card-bg', t.productCardBg ?? TWEAK_DEFAULTS.productCardBg);
     root.classList.toggle('reveal-off', !t.revealMotion);
+    root.classList.toggle('grid-layout-aligned', t.gridLayout === 'aligned');
+    root.classList.toggle('grid-layout-editorial', t.gridLayout !== 'aligned');
+    root.classList.toggle('tone-cool', t.stylePreset === 'cool');
     document.body.style.background = t.bgColor;
   }, [t, base, display, meta, padding, line]);
 
@@ -204,6 +230,61 @@ export default function App() {
       <TweaksPanel>
         <TweakSection label="Preview" />
         <HomeImageEditToggle />
+
+        <TweakSection label="커스텀 스타일" />
+        <TweakStylePresets
+          presets={STYLE_PRESETS}
+          activeId={t.stylePreset}
+          onApply={(values) => setTweak(values)}
+        />
+        <TweakHint>한 번에 색·타이포·레이아웃·디테일 톤을 맞춥니다.</TweakHint>
+
+        <TweakSection label="Home hero" />
+        <TweakHint>메인 · Quiet objects. 영역</TweakHint>
+        <TweakColor
+          label="Hero background (top)"
+          value={t.heroBgTop ?? TWEAK_DEFAULTS.heroBgTop}
+          options={HERO_BG_TOP_PALETTE}
+          allowCustom
+          onChange={(v) => setTweak('heroBgTop', v)}
+        />
+        <TweakColor
+          label="Hero background (bottom)"
+          value={t.heroBgBottom ?? TWEAK_DEFAULTS.heroBgBottom}
+          options={HERO_BG_BOTTOM_PALETTE}
+          allowCustom
+          onChange={(v) => setTweak('heroBgBottom', v)}
+        />
+        <TweakColor
+          label={`"Quiet" title`}
+          value={t.heroTitleColor ?? TWEAK_DEFAULTS.heroTitleColor}
+          options={HERO_TITLE_PALETTE}
+          allowCustom
+          onChange={(v) => setTweak('heroTitleColor', v)}
+        />
+        <TweakColor
+          label={`"objects." accent`}
+          value={t.heroItalicColor ?? TWEAK_DEFAULTS.heroItalicColor}
+          options={HERO_ITALIC_PALETTE}
+          allowCustom
+          onChange={(v) => setTweak('heroItalicColor', v)}
+        />
+        <TweakColor
+          label="Hero lead text"
+          value={t.heroLeadColor ?? TWEAK_DEFAULTS.heroLeadColor}
+          options={HERO_LEAD_PALETTE}
+          allowCustom
+          onChange={(v) => setTweak('heroLeadColor', v)}
+        />
+        <TweakHint>Eyebrow(The new edition)는 Muted text와 동일합니다.</TweakHint>
+        <TweakColor
+          label="Product card background"
+          value={t.productCardBg ?? TWEAK_DEFAULTS.productCardBg}
+          options={['#ffffff', '#f5f7fa', '#faf8f3', '#f3efe7', '#ebe6db']}
+          allowCustom
+          onChange={(v) => setTweak('productCardBg', v)}
+        />
+        <TweakHint>홈·샵·컬렉션 상품 카드 이미지 영역</TweakHint>
 
         <TweakSection label="Surface" />
         <TweakColor
@@ -296,6 +377,18 @@ export default function App() {
           onChange={(v) => setTweak('pagePadding', v)}
         />
         <TweakHint>{gxPaddingHint(padding)}</TweakHint>
+        <TweakRadio
+          label="Product grid"
+          value={t.gridLayout === 'aligned' ? 'aligned' : 'editorial'}
+          options={[
+            { value: 'editorial', label: 'Editorial' },
+            { value: 'aligned', label: 'Aligned' },
+          ]}
+          onChange={(v) => setTweak('gridLayout', v)}
+        />
+        <TweakHint>
+          Editorial — 비대칭 레이아웃. Aligned — 홈·샵 카드 일자 그리드, 동일 4:5 비율.
+        </TweakHint>
         <TweakSlider
           label="Shop columns"
           value={clamp(t.shopCols ?? 3, 1, 6)}

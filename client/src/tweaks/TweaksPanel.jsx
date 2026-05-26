@@ -169,6 +169,22 @@ const __TWEAKS_STYLE = `
     font-size:10.5px;letter-spacing:.04em;text-transform:uppercase}
   .twk-hint{margin:-4px 0 0;font-size:10px;line-height:1.45;color:rgba(41,38,27,.5)}
 
+  .twk-preset{display:flex;flex-direction:column;gap:6px}
+  .twk-preset-btn{appearance:none;display:flex;align-items:center;gap:10px;width:100%;
+    padding:8px 10px;border:.5px solid rgba(0,0,0,.1);border-radius:8px;
+    background:rgba(255,255,255,.55);color:inherit;font:inherit;text-align:left;
+    cursor:default;transition:background .12s,box-shadow .12s,border-color .12s}
+  .twk-preset-btn:hover{background:rgba(255,255,255,.9);
+    box-shadow:0 2px 8px rgba(0,0,0,.08)}
+  .twk-preset-btn[data-on="1"]{background:rgba(255,255,255,.95);
+    border-color:rgba(0,0,0,.22);box-shadow:0 0 0 1px rgba(0,0,0,.12),0 2px 8px rgba(0,0,0,.1)}
+  .twk-preset-swatches{display:flex;flex-shrink:0;border-radius:5px;overflow:hidden;
+    box-shadow:0 0 0 .5px rgba(0,0,0,.12)}
+  .twk-preset-swatches i{width:14px;height:22px;display:block}
+  .twk-preset-copy{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
+  .twk-preset-copy b{font-size:11px;font-weight:600;letter-spacing:.01em}
+  .twk-preset-copy span{font-size:10px;line-height:1.35;color:rgba(41,38,27,.52)}
+
   .twk-trigger{position:fixed;right:16px;bottom:16px;z-index:2147483645;
     display:flex;align-items:center;gap:8px;height:40px;padding:0 14px 0 12px;
     border:.5px solid rgba(12,11,9,.14);border-radius:999px;
@@ -722,6 +738,34 @@ export function TweakColor({ label, value, options, onChange, allowCustom = fals
         </div>
       )}
     </TweakRow>
+  );
+}
+
+export function TweakStylePresets({ presets, activeId, onApply }) {
+  return (
+    <div className="twk-preset" role="group" aria-label="커스텀 스타일">
+      {presets.map((p) => {
+        const on = activeId === p.id;
+        return (
+          <button
+            key={p.id}
+            type="button"
+            className="twk-preset-btn"
+            data-on={on ? '1' : '0'}
+            aria-pressed={on}
+            onClick={() => onApply(p.values)}
+          >
+            <span className="twk-preset-swatches" aria-hidden="true">
+              {p.swatch.map((c) => <i key={c} style={{ background: c }} />)}
+            </span>
+            <span className="twk-preset-copy">
+              <b>{p.label}</b>
+              {p.hint && <span>{p.hint}</span>}
+            </span>
+          </button>
+        );
+      })}
+    </div>
   );
 }
 

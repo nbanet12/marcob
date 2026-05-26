@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Reveal, Footer, ProductPhoto, SectionIndex, navigate } from '../components';
+import { Reveal, Footer, ProductPhoto, navigate } from '../components';
 import { PRODUCTS, fmtPrice } from '../data';
 
 export default function Detail({ id }) {
@@ -132,7 +132,6 @@ export default function Detail({ id }) {
       <section style={{ marginTop: 'clamp(120px, 14vw, 200px)', padding: '0 var(--gx)' }}>
         <div className="hr-strong" />
         <div className="pdp-strip" style={{ padding: 'clamp(60px, 8vw, 80px) 0' }}>
-          <Reveal><SectionIndex num="01" label="Specifications" /></Reveal>
           <div className="pdp-spec-grid">
             {[
               ['Material', product.mat + ', recycled'],
@@ -160,7 +159,6 @@ export default function Detail({ id }) {
       <section style={{ padding: '0 var(--gx)' }}>
         <div className="hr-strong" />
         <div className="pdp-strip" style={{ padding: 'clamp(60px, 8vw, 80px) 0' }}>
-          <Reveal><SectionIndex num="02" label="Field notes" /></Reveal>
           <div className="pdp-notes">
             <Reveal>
               <h3 className="display" style={{ fontSize: 'clamp(28px, 4vw, 44px)', lineHeight: 1, marginBottom: 28 }}>
@@ -184,7 +182,6 @@ export default function Detail({ id }) {
       <section style={{ padding: '0 var(--gx)' }}>
         <div className="hr-strong" />
         <div style={{ padding: 'clamp(60px, 8vw, 80px) 0 120px' }}>
-          <div style={{ marginBottom: 60 }}><Reveal><SectionIndex num="03" label="Pairs well" /></Reveal></div>
           <div className="pdp-pairs">
             {pairs.slice(0, 4).map((p, i) => (
               <Reveal key={p.id + i} delay={i * 70}>

@@ -1,5 +1,5 @@
 import {
-  Reveal, Footer, ProductPhoto, SectionIndex, Marquee, navigate,
+  Reveal, Footer, ProductPhoto, Marquee, navigate,
 } from '../components';
 import EditablePhotoSlot from '../components/EditablePhotoSlot';
 import { useHomeImageEdit, HOME_IMAGE_SLOTS } from '../context/HomeImageEdit';
@@ -20,13 +20,13 @@ export default function Home() {
   return (
     <main className="page-enter">
       {/* ===== HERO ===== */}
-      <section style={{ position: 'relative', minHeight: 'min(920px, 100vh)', padding: '0 var(--gx)' }}>
+      <section className="home-hero">
         <div
           className={`home-hero-visual${editMode ? ' home-hero-visual--edit' : ''}`}
           style={{
-            position: 'absolute',
-            inset: '0 var(--gx)',
-            background: heroSrc ? '#0c0b09' : 'linear-gradient(180deg, #e8e2d5 0%, #d4cab8 55%, #b8ab93 100%)',
+            background: heroSrc
+              ? '#0c0b09'
+              : 'linear-gradient(180deg, var(--hero-bg-top) 0%, color-mix(in srgb, var(--hero-bg-top) 42%, var(--hero-bg-bottom)) 55%, var(--hero-bg-bottom) 100%)',
           }}
           onClick={editMode ? (e) => { e.preventDefault(); pickSlot(HOME_IMAGE_SLOTS.hero); } : undefined}
           onKeyDown={editMode ? (e) => e.key === 'Enter' && pickSlot(HOME_IMAGE_SLOTS.hero) : undefined}
@@ -67,37 +67,26 @@ export default function Home() {
           )}
         </div>
 
-        {/* Top corner metadata */}
-        <div style={{ position: 'relative', paddingTop: 'calc(var(--nav-h) + 28px)', display: 'flex', justifyContent: 'space-between', fontFamily: 'var(--mono)', fontSize: 10, letterSpacing: '0.18em', textTransform: 'uppercase', color: 'rgba(12,11,9,0.55)' }}>
-          <div>
-            <div>FW 26 · EDITION 04</div>
-            <div style={{ marginTop: 6 }}>SEOUL — MILAN</div>
+        <div className="home-hero-content">
+          <div className="hero-copy">
+            <Reveal>
+              <div className="eyebrow home-hero-eyebrow" style={{ marginBottom: 24 }}>The new edition</div>
+              <h1 className="display home-hero-title" style={{ fontSize: 'clamp(72px, 13vw, 168px)', lineHeight: 0.86, letterSpacing: '-0.025em' }}>
+                Quiet<br/>
+                <span className="display-italic home-hero-italic">objects.</span>
+              </h1>
+            </Reveal>
+            <Reveal delay={120}>
+              <div style={{ maxWidth: 380, marginLeft: 'auto' }}>
+                <p className="home-hero-lead" style={{ fontSize: 14, lineHeight: 1.65 }}>
+                  A study in restraint. Twelve sculptural pieces, cast in solid gold and matte silver, finished by hand in our Seoul atelier.
+                </p>
+                <button className="btn dark" style={{ marginTop: 28 }} onClick={() => navigate('/shop')}>
+                  Enter the edition <span className="arr">→</span>
+                </button>
+              </div>
+            </Reveal>
           </div>
-          <div style={{ textAlign: 'right' }}>
-            <div>N° 037 / 240</div>
-            <div style={{ marginTop: 6 }}>14K · HAND-FINISHED</div>
-          </div>
-        </div>
-
-        {/* Title (sits low) */}
-        <div style={{ position: 'relative', marginTop: 'clamp(40px, 12vw, 180px)', paddingBottom: 80, display: 'grid', gridTemplateColumns: '1fr', gap: 40 }}>
-          <Reveal>
-            <div className="eyebrow" style={{ marginBottom: 24 }}>The new edition</div>
-            <h1 className="display" style={{ fontSize: 'clamp(72px, 13vw, 168px)', lineHeight: 0.86, letterSpacing: '-0.025em' }}>
-              Quiet<br/>
-              <span className="display-italic" style={{ color: 'var(--pewter)' }}>objects.</span>
-            </h1>
-          </Reveal>
-          <Reveal delay={120}>
-            <div style={{ maxWidth: 380, marginLeft: 'auto' }}>
-              <p style={{ fontSize: 14, lineHeight: 1.65, color: 'var(--ink-2)' }}>
-                A study in restraint. Twelve sculptural pieces, cast in solid gold and matte silver, finished by hand in our Seoul atelier.
-              </p>
-              <button className="btn dark" style={{ marginTop: 28 }} onClick={() => navigate('/shop')}>
-                Enter the edition <span className="arr">→</span>
-              </button>
-            </div>
-          </Reveal>
         </div>
       </section>
 
@@ -115,9 +104,8 @@ export default function Home() {
       {/* ===== Featured pieces — asymmetric editorial grid ===== */}
       <section style={{ padding: '120px var(--gx) 0' }}>
         <Reveal>
-          <div className="home-intro" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-end', marginBottom: 80, gap: 32, flexWrap: 'wrap' }}>
-            <SectionIndex num="01" label="The Edition" />
-            <h2 className="display" style={{ fontSize: 'clamp(28px, 4vw, 56px)', lineHeight: 0.95, maxWidth: 540, textAlign: 'right' }}>
+          <div className="home-intro" style={{ marginBottom: 80 }}>
+            <h2 className="display" style={{ fontSize: 'clamp(28px, 4vw, 56px)', lineHeight: 0.95, maxWidth: 540, marginLeft: 'auto', textAlign: 'right' }}>
               Twelve pieces, <span className="display-italic">made slowly,</span> meant to be worn for years.
             </h2>
           </div>
@@ -243,8 +231,7 @@ export default function Home() {
 
       {/* ===== Categories ===== */}
       <section style={{ padding: '160px var(--gx) 0' }}>
-        <Reveal><SectionIndex num="03" label="By Category" /></Reveal>
-        <div className="category-grid" style={{ marginTop: 80 }}>
+        <div className="category-grid">
           {[
             { name: 'Rings',      count: '18 pieces', kind: 'ring',    tone: 'bone' },
             { name: 'Necklaces',  count: '11 pieces', kind: 'chain',   tone: 'stone' },
@@ -267,8 +254,7 @@ export default function Home() {
       {/* ===== Journal ===== */}
       <section style={{ padding: '160px var(--gx) 0' }}>
         <Reveal>
-          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-end', marginBottom: 64, gap: 24, flexWrap: 'wrap' }}>
-            <SectionIndex num="04" label="Journal" />
+          <div style={{ display: 'flex', justifyContent: 'flex-end', marginBottom: 64 }}>
             <a className="eyebrow" style={{ textDecoration: 'underline', textUnderlineOffset: 6, cursor: 'pointer' }} onClick={() => navigate('/story')}>All dispatches →</a>
           </div>
         </Reveal>
@@ -293,6 +279,29 @@ export default function Home() {
 
       {/* Page-scoped layout */}
       <style>{`
+        .home-hero {
+          position: relative;
+          min-height: min(920px, 100vh);
+        }
+        .home-hero-visual {
+          position: absolute;
+          inset: 0;
+          overflow: hidden;
+        }
+        .home-hero-content {
+          position: relative;
+          min-height: min(920px, 100vh);
+          display: flex;
+          flex-direction: column;
+          justify-content: flex-end;
+          padding: calc(var(--nav-h) + 28px) var(--gx) 80px;
+        }
+        .home-hero-content .hero-copy {
+          margin-top: auto;
+          display: grid;
+          grid-template-columns: 1fr;
+          gap: 40px;
+        }
         .featured-grid {
           display: grid; grid-template-columns: repeat(12, 1fr); gap: clamp(24px, 3vw, 40px);
           align-items: start;
@@ -321,11 +330,14 @@ export default function Home() {
         }
 
         @media (max-width: 900px) {
-          .featured-grid { grid-template-columns: 1fr; gap: 40px; }
-          .featured-grid .card-a, .featured-grid .card-b, .featured-grid .card-c,
-          .featured-grid .card-d, .featured-grid .card-e { grid-column: 1; margin-top: 0; }
-          .featured-grid .card-quote { grid-column: 1; padding: 8px 0; }
-          .featured-grid .card-e { padding: 0 18% 0 0; }
+          html:not(.grid-layout-aligned) .featured-grid { grid-template-columns: 1fr; gap: 40px; }
+          html:not(.grid-layout-aligned) .featured-grid .card-a,
+          html:not(.grid-layout-aligned) .featured-grid .card-b,
+          html:not(.grid-layout-aligned) .featured-grid .card-c,
+          html:not(.grid-layout-aligned) .featured-grid .card-d,
+          html:not(.grid-layout-aligned) .featured-grid .card-e { grid-column: 1; margin-top: 0; }
+          html:not(.grid-layout-aligned) .featured-grid .card-quote { grid-column: 1; padding: 8px 0; }
+          html:not(.grid-layout-aligned) .featured-grid .card-e { padding: 0 18% 0 0; }
           .category-grid { grid-template-columns: 1fr 1fr; }
           .journal-grid { grid-template-columns: 1fr; gap: 48px; }
           .ate-card { display: none; }
