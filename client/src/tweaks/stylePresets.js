@@ -47,7 +47,7 @@ export const STYLE_PRESETS = [
       revealMotion: true,
       shopCols: 4,
       gridLayout: 'aligned',
-      navTone: 'darkHeader',
+      navTone: 'solid',
       lineWeight: 16,
       grainIntensity: 20,
       pagePadding: 72,
