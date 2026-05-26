@@ -18,7 +18,7 @@ const StoryArtboard = () => (
       <div style={{ position: 'absolute', right: 64, top: 200, width: 320, textAlign: 'right' }}>
         <div className="eyebrow" style={{ marginBottom: 14 }}>Est. 2018 · Seoul</div>
         <p style={{ fontSize: 13, lineHeight: 1.75, color: 'var(--ink-2)' }}>
-          OBJET began as a single bench in a converted print shop, in Seongsu-dong. Today the atelier holds five — and not many more.
+          Marcob. began as a single bench in a converted print shop, in Seongsu-dong. Today the atelier holds five — and not many more.
         </p>
       </div>
     </section>
@@ -72,7 +72,7 @@ const StoryArtboard = () => (
         {[
           { num: '01', h: 'Cast slowly', body: 'Each object is cast individually, in lost-wax, in batches of no more than twelve. We make 12 of a piece, then 12 again.' },
           { num: '02', h: 'Finish by hand', body: 'The atelier does not use rotary polishers for surface. Every object passes a file, a brush, and a hand. The marks are part of the work.' },
-          { num: '03', h: 'Return, restore', body: 'Every OBJET piece may be returned for hand-re-finishing, complimentary, for the life of the object. The piece comes back as the day it left.' },
+          { num: '03', h: 'Return, restore', body: 'Every Marcob. piece may be returned for hand-re-finishing, complimentary, for the life of the object. The piece comes back as the day it left.' },
         ].map((p,i)=>(
           <div key={i}>
             <div className="num" style={{ fontSize: 64, color: 'var(--pewter-2)', fontFamily: 'var(--serif)', fontWeight: 300, marginBottom: 24 }}>{p.num}</div>
@@ -90,7 +90,7 @@ const StoryArtboard = () => (
         <SectionIndex num="03" label="The chronology" />
         <div style={{ display: 'flex', flexDirection: 'column' }}>
           {[
-            { y: '2018', h: 'A single bench', body: 'OBJET begins as a single bench in a converted print shop in Seongsu-dong, by Han, formerly of Damiani.' },
+            { y: '2018', h: 'A single bench', body: 'Marcob. begins as a single bench in a converted print shop in Seongsu-dong, by Han, formerly of Damiani.' },
             { y: '2020', h: 'Edition 01', body: 'First numbered edition released. Sold from a typed list, by post.' },
             { y: '2022', h: 'The atelier', body: 'The atelier moves to its present rooms, a former tailor\'s shop on Yeonmu-jang street.' },
             { y: '2024', h: 'House open', body: 'House opens to visitors, by appointment. Eight makers, two casting weeks per month.' },
@@ -132,7 +132,7 @@ const StoryArtboard = () => (
       <p className="display" style={{ fontSize: 84, lineHeight: 1, maxWidth: 1180, margin: '0 auto', letterSpacing: '-0.02em' }}>
         <span className="display-italic">"</span>To make few objects, by hand, slowly &mdash; and to make them last <span className="display-italic">a long time.</span><span className="display-italic">"</span>
       </p>
-      <div className="eyebrow" style={{ marginTop: 56 }}>— Han, atelier OBJET, 2018</div>
+      <div className="eyebrow" style={{ marginTop: 56 }}>— Han, atelier Marcob., 2018</div>
     </section>
 
     {/* CTA */}

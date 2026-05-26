@@ -241,7 +241,7 @@ const LandingArtboard = () => (
       <div className="hr-strong" style={{ marginBottom: 60 }} />
       <div style={{ display: 'grid', gridTemplateColumns: '1.4fr 1fr 1fr 1fr', gap: 60 }}>
         <div>
-          <div className="wordmark" style={{ fontFamily: 'var(--serif)', fontSize: 28, letterSpacing: '0.32em', paddingLeft: '0.32em', marginBottom: 32 }}>OBJET</div>
+          <div className="wordmark" style={{ fontFamily: 'var(--serif)', fontSize: 28, letterSpacing: '0.32em', paddingLeft: '0.32em', marginBottom: 32 }}>Marcob.</div>
           <p className="display" style={{ fontSize: 30, lineHeight: 1.15, maxWidth: 380 }}>
             Letters from the atelier, four times a year. <span className="display-italic">No more.</span>
           </p>
@@ -253,7 +253,7 @@ const LandingArtboard = () => (
         {[
           { h: 'Shop', items: ['New edition', 'Rings', 'Necklaces', 'Earrings', 'Objects', 'Archive'] },
           { h: 'Atelier', items: ['The studio', 'Casting', 'Care guide', 'Engraving', 'Repairs'] },
-          { h: 'House', items: ['Journal', 'Stockists', 'Press', 'Contact', '@objet.studio'] },
+          { h: 'House', items: ['Journal', 'Stockists', 'Press', 'Contact', '@marcob.studio'] },
         ].map((col,i)=>(
           <div key={i}>
             <div className="eyebrow" style={{ marginBottom: 20 }}>{col.h}</div>
@@ -265,7 +265,7 @@ const LandingArtboard = () => (
       </div>
       <div className="hr-strong" style={{ marginTop: 80, marginBottom: 24 }} />
       <div style={{ display: 'flex', justifyContent: 'space-between', fontFamily: 'var(--mono)', fontSize: 10, letterSpacing: '0.16em', textTransform: 'uppercase', color: 'var(--pewter)' }}>
-        <span>© OBJET STUDIO · Seoul, since 2018</span>
+        <span>© Marcob. · Seoul, since 2018</span>
         <span>KO · EN · JP</span>
         <span>Terms · Privacy · Imprint</span>
       </div>

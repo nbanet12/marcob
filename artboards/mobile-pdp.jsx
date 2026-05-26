@@ -3,12 +3,12 @@ const MobilePDP = () => (
   <div className="objet-root mobile-frame" style={{ width: 390, height: 2600 }}>
     <div style={{ height: 44, display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '0 22px', fontFamily: 'var(--sans)', fontSize: 13, fontWeight: 600 }}>
       <span>9:41</span>
-      <span style={{ fontFamily: 'var(--mono)', fontSize: 10, letterSpacing: '0.1em' }}>OBJET.studio</span>
+      <span style={{ fontFamily: 'var(--mono)', fontSize: 10, letterSpacing: '0.1em' }}>Marcob.</span>
       <span>●●●●</span>
     </div>
     <div style={{ height: 56, display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '0 22px', borderBottom: '1px solid var(--line-soft)' }}>
       <button style={{ background: 'none', border: 'none', fontFamily: 'var(--mono)', fontSize: 11, letterSpacing: '0.18em', textTransform: 'uppercase' }}>← Shop</button>
-      <div style={{ fontFamily: 'var(--serif)', fontSize: 20, letterSpacing: '0.3em', paddingLeft: '0.3em' }}>OBJET</div>
+      <div style={{ fontFamily: 'var(--serif)', fontSize: 20, letterSpacing: '0.3em', paddingLeft: '0.3em' }}>Marcob.</div>
       <button style={{ background: 'none', border: 'none', fontFamily: 'var(--mono)', fontSize: 11, letterSpacing: '0.18em', textTransform: 'uppercase' }}>♡</button>
     </div>
 
@@ -93,7 +93,7 @@ const MobilePDP = () => (
           ['Weight', '4.8 g (US 10)'],
           ['Width', '2.2 mm'],
           ['Finish', 'Hand-brushed, matte'],
-          ['Maker', 'Han, atelier OBJET'],
+          ['Maker', 'Han, atelier Marcob.'],
           ['Edition', '240 numbered'],
         ].map(([k,v],i)=>(
           <div key={i} style={{ display: 'flex', justifyContent: 'space-between', padding: '18px 0', borderBottom: '1px solid var(--line-soft)' }}>

@@ -10,8 +10,8 @@ export default function EditablePhotoSlot({
   ratio,
   children,
 }) {
-  const { editMode, pickSlot, getImage } = useHomeImageEdit();
-  const src = editMode ? getImage(slotId) : null;
+  const { editMode, pickSlot, resolveImageSrc } = useHomeImageEdit();
+  const src = resolveImageSrc({ slotId });
 
   const handleClick = (e) => {
     if (!editMode) return;
@@ -30,9 +30,9 @@ export default function EditablePhotoSlot({
   if (src) {
     return (
       <div
-        className={`editable-photo ${editMode ? 'editable-photo--edit' : ''} ${className}`}
+        className={`editable-photo${editMode ? ' editable-photo--edit' : ''} ${className}`}
         style={wrapStyle}
-        onClick={handleClick}
+        onClick={editMode ? handleClick : undefined}
         role={editMode ? 'button' : undefined}
         tabIndex={editMode ? 0 : undefined}
         onKeyDown={editMode ? (e) => e.key === 'Enter' && handleClick(e) : undefined}

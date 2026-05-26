@@ -14,12 +14,12 @@ const MobilePLP = () => {
     <div className="objet-root mobile-frame" style={{ width: 390, height: 2200 }}>
       <div style={{ height: 44, display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '0 22px', fontFamily: 'var(--sans)', fontSize: 13, fontWeight: 600 }}>
         <span>9:41</span>
-        <span style={{ fontFamily: 'var(--mono)', fontSize: 10, letterSpacing: '0.1em' }}>OBJET.studio</span>
+        <span style={{ fontFamily: 'var(--mono)', fontSize: 10, letterSpacing: '0.1em' }}>Marcob.</span>
         <span>●●●●</span>
       </div>
       <div style={{ height: 56, display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '0 22px', borderBottom: '1px solid var(--line-soft)' }}>
         <button style={{ background: 'none', border: 'none', fontFamily: 'var(--mono)', fontSize: 11, letterSpacing: '0.18em', textTransform: 'uppercase' }}>← Back</button>
-        <div style={{ fontFamily: 'var(--serif)', fontSize: 20, letterSpacing: '0.3em', paddingLeft: '0.3em' }}>OBJET</div>
+        <div style={{ fontFamily: 'var(--serif)', fontSize: 20, letterSpacing: '0.3em', paddingLeft: '0.3em' }}>Marcob.</div>
         <button style={{ background: 'none', border: 'none', fontFamily: 'var(--mono)', fontSize: 11, letterSpacing: '0.18em', textTransform: 'uppercase' }}>Search</button>
       </div>
 

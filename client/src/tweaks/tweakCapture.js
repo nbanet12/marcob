@@ -3,7 +3,7 @@ export function formatTweaksCapture(values) {
   const json = JSON.stringify(values, null, 2);
   const oneLine = JSON.stringify(values);
   return [
-    `// OBJET Tweaks — ${new Date().toISOString()}`,
+    `// Marcob. Tweaks — ${new Date().toISOString()}`,
     '',
     json,
     '',

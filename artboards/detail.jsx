@@ -119,9 +119,9 @@ const DetailArtboard = () => (
             ['Width', '2.2 mm'],
             ['Profile', 'D-section, half-round'],
             ['Finish', 'Hand-brushed, matte'],
-            ['Maker', 'Han, atelier OBJET'],
+            ['Maker', 'Han, atelier Marcob.'],
             ['Cast', 'Lost-wax, Seoul'],
-            ['Stamp', 'OBJET · 585 · 037'],
+            ['Stamp', 'Marcob. · 585 · 037'],
             ['Edition', '240 individually numbered'],
           ].map(([k,v],i)=>(
             <div key={i} style={{ borderTop: '1px solid var(--line-soft)', paddingTop: 20 }}>

@@ -2,8 +2,12 @@ import {
   Reveal, Footer, ProductPhoto, Marquee, navigate,
 } from '../components';
 import EditablePhotoSlot from '../components/EditablePhotoSlot';
+import HomeStickyShowcase from '../components/HomeStickyShowcase';
 import { useHomeImageEdit, HOME_IMAGE_SLOTS } from '../context/HomeImageEdit';
-import { fmtPrice } from '../data';
+import { fmtPrice, PRODUCTS } from '../data';
+
+const STICKY_SHOWCASE_A = PRODUCTS.slice(0, 5);
+const STICKY_SHOWCASE_B = PRODUCTS.slice(5, 10);
 
 export default function Home() {
   const { editMode, pickSlot, getImage } = useHomeImageEdit();
@@ -70,8 +74,7 @@ export default function Home() {
         <div className="home-hero-content">
           <div className="hero-copy">
             <Reveal>
-              <div className="eyebrow home-hero-eyebrow" style={{ marginBottom: 24 }}>The new edition</div>
-              <h1 className="display home-hero-title" style={{ fontSize: 'clamp(72px, 13vw, 168px)', lineHeight: 0.86, letterSpacing: '-0.025em' }}>
+              <h1 className="display home-hero-title home-hero-headline" style={{ fontSize: 'clamp(72px, 13vw, 168px)', lineHeight: 0.86, letterSpacing: '-0.025em' }}>
                 Quiet<br/>
                 <span className="display-italic home-hero-italic">objects.</span>
               </h1>
@@ -228,7 +231,7 @@ export default function Home() {
       </section>
 
       {/* ===== Categories ===== */}
-      <section style={{ padding: '160px var(--gx) 0' }}>
+      <section className="home-categories-section" style={{ padding: '160px var(--gx) 0' }}>
         <div className="category-grid">
           {[
             { name: 'Rings',      count: '18 pieces', kind: 'ring',    tone: 'bone' },
@@ -248,6 +251,21 @@ export default function Home() {
           ))}
         </div>
       </section>
+
+      {/* ===== Sticky showcase — image left ===== */}
+      <HomeStickyShowcase
+        products={STICKY_SHOWCASE_A}
+        visualKey="a"
+        eyebrow="Edition 04 · Lookbook"
+      />
+
+      {/* ===== Sticky showcase — image right (mirrored) ===== */}
+      <HomeStickyShowcase
+        reversed
+        products={STICKY_SHOWCASE_B}
+        visualKey="b"
+        eyebrow="Archive · Selected"
+      />
 
       {/* ===== Journal ===== */}
       <section style={{ padding: '160px var(--gx) 0' }}>

@@ -46,8 +46,10 @@ export const TWEAK_DEFAULTS = {
   heroTitleColor: '#0c0b09',
   heroItalicColor: '#5c554a',
   heroLeadColor: '#1d1b17',
+  heroHeadlineVisible: true,
   productCardMode: 'tone',
   productCardBg: '#ffffff',
+  liveImages: false,
 };
 
 const BG_PALETTE = [
@@ -205,6 +207,7 @@ export default function App() {
     root.classList.toggle('grid-layout-aligned', t.gridLayout === 'aligned');
     root.classList.toggle('grid-layout-editorial', t.gridLayout !== 'aligned');
     root.classList.toggle('tone-cool', t.stylePreset === 'cool');
+    root.classList.toggle('home-hero-headline-hidden', t.heroHeadlineVisible === false);
     document.body.style.background = t.bgColor;
   }, [t, base, display, meta, padding, line, productCardMode]);
 
@@ -231,13 +234,19 @@ export default function App() {
   }
 
   return (
-    <HomeImageEditProvider>
+    <HomeImageEditProvider liveImages={!!t.liveImages}>
       <Nav tone={navTone} />
       <div key={route.path}>{page}</div>
 
       <TweaksPanel title="스타일 조정">
         <TweakSection label="미리보기" />
         <HomeImageEditToggle />
+        <TweakToggle
+          label="운영"
+          value={!!t.liveImages}
+          onChange={(v) => setTweak('liveImages', v)}
+        />
+        <TweakHint>켜면 메인·스티키 상품에 assets 실사 이미지 적용. 배너는 항상 표시.</TweakHint>
 
         <TweakSection label="커스텀 스타일" />
         <TweakStylePresets
@@ -279,6 +288,11 @@ export default function App() {
 
         <TweakSection label="메인 히어로" />
         <TweakHint>Quiet objects. 영역 · 이미지 위 텍스트</TweakHint>
+        <TweakToggle
+          label="Quiet objects. 표시"
+          value={t.heroHeadlineVisible !== false}
+          onChange={(v) => setTweak('heroHeadlineVisible', v)}
+        />
         <TweakColor
           label="히어로 배경 (위)"
           value={t.heroBgTop ?? TWEAK_DEFAULTS.heroBgTop}
@@ -314,7 +328,6 @@ export default function App() {
           allowCustom
           onChange={(v) => setTweak('heroLeadColor', v)}
         />
-        <TweakHint>「The new edition」 라벨은 아래 「보조 텍스트」와 같습니다.</TweakHint>
 
         <TweakSection label="배경" />
         <TweakColor

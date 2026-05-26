@@ -1,4 +1,4 @@
-# OBJET Jewelry
+# Marcob.
 
 React(Vite) 프론트엔드와 Spring Boot API 서버를 `client` / `server`로 분리한 모노레포입니다.
 

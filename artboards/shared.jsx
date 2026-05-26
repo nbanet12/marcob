@@ -1,4 +1,4 @@
-// Shared OBJET components — placed on window so other Babel scripts can use them.
+// Shared Marcob. components — placed on window so other Babel scripts can use them.
 
 const ObjetNav = ({ solid, dark }) => (
   <nav className={`objet-nav ${solid ? 'solid' : ''}`} style={dark ? { color: 'var(--bone)' } : {}}>
@@ -7,7 +7,7 @@ const ObjetNav = ({ solid, dark }) => (
       <a href="#">Collections</a>
       <a href="#">Editorial</a>
     </div>
-    <div className="wordmark" style={dark ? { color: 'var(--bone)' } : {}}>OBJET</div>
+    <div className="wordmark" style={dark ? { color: 'var(--bone)' } : {}}>Marcob.</div>
     <div className="right">
       <a href="#">Journal</a>
       <a href="#">Account</a>

@@ -1,17 +1,11 @@
 import { createContext, useCallback, useContext, useEffect, useRef, useState } from 'react';
+import { getProductImage, getProductImageForSlot } from '../assets/homeImages';
+
+export { HOME_IMAGE_SLOTS } from '../assets/homeImages';
 
 const HomeImageEditContext = createContext(null);
 
-export const HOME_IMAGE_SLOTS = {
-  hero: 'home-hero',
-  cardA: 'home-card-a',
-  cardB: 'home-card-b',
-  cardC: 'home-card-c',
-  cardD: 'home-card-d',
-  cardE: 'home-card-e',
-};
-
-export function HomeImageEditProvider({ children }) {
+export function HomeImageEditProvider({ children, liveImages = false }) {
   const [editMode, setEditMode] = useState(false);
   const [images, setImages] = useState({});
   const [pendingSlot, setPendingSlot] = useState(null);
@@ -40,6 +34,15 @@ export function HomeImageEditProvider({ children }) {
 
   const getImage = useCallback((slotId) => images[slotId] ?? null, [images]);
 
+  const resolveImageSrc = useCallback(({ slotId, productId } = {}) => {
+    const custom = slotId ? images[slotId] : null;
+    if (custom) return custom;
+    if (!liveImages) return null;
+    if (productId) return getProductImage(productId);
+    if (slotId) return getProductImageForSlot(slotId);
+    return null;
+  }, [images, liveImages]);
+
   useEffect(() => {
     document.body.classList.toggle('home-image-edit-active', editMode);
     return () => document.body.classList.remove('home-image-edit-active');
@@ -50,6 +53,8 @@ export function HomeImageEditProvider({ children }) {
     setEditMode,
     pickSlot,
     getImage,
+    resolveImageSrc,
+    liveImages,
     images,
   };
 

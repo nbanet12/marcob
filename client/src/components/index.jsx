@@ -145,7 +145,7 @@ export function Nav({ tone = 'transparent' }) {
           <a className="desktop-only" onClick={() => go('/story')}>Atelier</a>
           <button type="button" className="mobile-only" onClick={() => setMenuOpen(true)} style={{ fontFamily: 'var(--mono)', fontSize: 11, letterSpacing: '0.18em', textTransform: 'uppercase' }}>Menu</button>
         </div>
-        <div className="wordmark" onClick={() => go('/')}>OBJET</div>
+        <div className="wordmark" onClick={() => go('/')}>Marcob.</div>
         <div className="right">
           <a className="desktop-only" onClick={() => go('/story')}>Journal</a>
           <a className="desktop-only">Account</a>
@@ -163,7 +163,7 @@ export function Nav({ tone = 'transparent' }) {
           <a className="item" onClick={() => go('/story')}>Journal <span className="it">— dispatches</span></a>
         </div>
         <div style={{ marginTop: 'auto', display: 'flex', justifyContent: 'space-between', fontFamily: 'var(--mono)', fontSize: 10, letterSpacing: '0.16em', textTransform: 'uppercase', color: 'var(--pewter)' }}>
-          <span>© OBJET 2026</span>
+          <span>© Marcob. 2026</span>
           <span>KO · EN · JP</span>
         </div>
       </div>
@@ -177,7 +177,7 @@ export function Footer() {
       <div className="hr-strong" style={{ marginBottom: 60 }} />
       <div className="cols">
         <div>
-          <div style={{ fontFamily: 'var(--serif)', fontSize: 28, letterSpacing: '0.32em', paddingLeft: '0.32em', marginBottom: 32 }}>OBJET</div>
+          <div className="wordmark">Marcob.</div>
           <p className="display" style={{ fontSize: 'clamp(22px, 2.5vw, 30px)', lineHeight: 1.15, maxWidth: 380 }}>
             Letters from the atelier, four times a year. <span className="display-italic">No more.</span>
           </p>
@@ -192,7 +192,7 @@ export function Footer() {
         {[
           { h: 'Shop', items: ['New edition', 'Rings', 'Necklaces', 'Earrings', 'Objects', 'Archive'] },
           { h: 'Atelier', items: ['The studio', 'Casting', 'Care guide', 'Engraving', 'Repairs'] },
-          { h: 'House', items: ['Journal', 'Stockists', 'Press', 'Contact', '@objet.studio'] },
+          { h: 'House', items: ['Journal', 'Stockists', 'Press', 'Contact', '@marcob.studio'] },
         ].map((col, i) => (
           <div key={i}>
             <div className="eyebrow" style={{ marginBottom: 20 }}>{col.h}</div>
@@ -203,7 +203,7 @@ export function Footer() {
         ))}
       </div>
       <div className="meta">
-        <span>© OBJET STUDIO · Seoul, since 2018</span>
+        <span>© Marcob. · Seoul, since 2018</span>
         <span className="desktop-only">KO · EN · JP</span>
         <span>Terms · Privacy · Imprint</span>
       </div>

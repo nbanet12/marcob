@@ -3,8 +3,8 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-  <title>OBJET — Quiet objects, made in Seoul</title>
-  <meta name="description" content="OBJET — a small Seoul atelier making sculptural accessories, by hand, in numbered editions." />
+  <title>Marcob. — Quiet objects, made in Seoul</title>
+  <meta name="description" content="Marcob. — a small Seoul atelier making sculptural accessories, by hand, in numbered editions." />
   <style>
     #splash {
       position: fixed; inset: 0; z-index: 9999;
@@ -14,16 +14,18 @@
     }
     #splash.gone { opacity: 0; pointer-events: none; }
     #splash .word {
-      font-family: 'Cormorant Garamond', 'Times New Roman', serif;
-      font-weight: 400; font-size: 32px;
-      letter-spacing: 0.5em; padding-left: 0.5em;
+      font-family: 'Cormorant Garamond', 'Georgia', 'Times New Roman', serif;
+      font-weight: 400;
+      font-size: clamp(36px, 10vw, 48px);
+      letter-spacing: -0.045em;
+      line-height: 1;
       animation: pulse 2s ease-in-out infinite;
     }
     @keyframes pulse { 50% { opacity: 0.55; } }
   </style>
 </head>
 <body>
-  <div id="splash"><div class="word">OBJET</div></div>
+  <div id="splash"><div class="word wordmark">Marcob.</div></div>
   <div id="root"></div>
 
   <script>
@@ -48,8 +50,10 @@
       "heroTitleColor": "#0c0b09",
       "heroItalicColor": "#5c554a",
       "heroLeadColor": "#1d1b17",
+      "heroHeadlineVisible": true,
       "productCardMode": "tone",
-      "productCardBg": "#ffffff"
+      "productCardBg": "#ffffff",
+      "liveImages": false
     }/*EDITMODE-END*/;
   </script>
 

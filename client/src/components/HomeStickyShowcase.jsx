@@ -1,0 +1,49 @@
+import { navigate } from './index';
+import { fmtPrice } from '../data';
+import { STICKY_BANNERS } from '../assets/homeImages';
+import HomeProductPhoto from './HomeProductPhoto';
+
+export default function HomeStickyShowcase({ reversed = false, products, visualKey = 'a', eyebrow }) {
+  const bannerSrc = STICKY_BANNERS[visualKey] ?? STICKY_BANNERS.a;
+
+  return (
+    <section className={`home-sticky-row${reversed ? ' home-sticky-row--flip' : ''}`}>
+      <div className="home-sticky-row__inner">
+        <aside className="home-sticky-row__visual" aria-hidden="true">
+          <img className="home-sticky-row__visual-img" src={bannerSrc} alt="" />
+          <div className="home-sticky-row__visual-grain" />
+          {eyebrow && <span className="eyebrow home-sticky-row__visual-label">{eyebrow}</span>}
+        </aside>
+
+        <div className="home-sticky-row__list">
+          {products.map((p, i) => (
+            <article key={p.id} className="home-sticky-row__item">
+              <a
+                className="home-sticky-row__card"
+                onClick={() => navigate(`/shop/${p.id}`)}
+              >
+                <div className="home-sticky-row__card-photo">
+                  <HomeProductPhoto
+                    productId={p.id}
+                    ratio="4/5"
+                    tone={p.tone}
+                    kind={p.kind}
+                    refLabel={String(i + 1).padStart(2, '0')}
+                    topR={p.edition?.toUpperCase()}
+                  />
+                </div>
+                <div className="home-sticky-row__card-copy">
+                  <span className="eyebrow">{p.cat}</span>
+                  <h3 className="display home-sticky-row__name">{p.name}</h3>
+                  <p className="home-sticky-row__ref">{p.ref} · {p.mat}</p>
+                  <p className="home-sticky-row__price">{fmtPrice(p.price)}</p>
+                  <span className="eyebrow home-sticky-row__link">View piece →</span>
+                </div>
+              </a>
+            </article>
+          ))}
+        </div>
+      </div>
+    </section>
+  );
+}
