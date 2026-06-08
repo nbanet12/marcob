@@ -61,11 +61,11 @@ export default function Login() {
               <AuthField
                 label="Email"
                 id="login-email"
-                type="email"
+                type="text"
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
-                autoComplete="email"
-                placeholder="your@email"
+                autoComplete="username"
+                placeholder="admin 또는 your@email"
               />
               <AuthField
                 label="Password"

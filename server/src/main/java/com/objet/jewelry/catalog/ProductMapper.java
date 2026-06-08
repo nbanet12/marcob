@@ -1,0 +1,91 @@
+package com.objet.jewelry.catalog;
+
+import com.objet.jewelry.model.Product;
+import com.objet.jewelry.model.ProductImage;
+import com.objet.jewelry.model.ProductSize;
+import java.util.List;
+
+public final class ProductMapper {
+
+    private ProductMapper() {
+    }
+
+    public static Product toDto(ProductEntity entity) {
+        List<ProductImage> images = entity.getImages().stream()
+                .filter(img -> img.getUrl() != null && !img.getUrl().isBlank())
+                .map(img -> new ProductImage(img.getUrl(), img.getRatio(), img.getLabel()))
+                .toList();
+
+        List<ProductSize> sizes = entity.getSizes().stream()
+                .filter(sz -> sz.getLabel() != null && !sz.getLabel().isBlank())
+                .map(sz -> new ProductSize(sz.getLabel(), sz.getQuantity()))
+                .toList();
+
+        String primary = entity.primaryImageUrl();
+
+        return new Product(
+                entity.getIdx(),
+                entity.getId(),
+                entity.getName(),
+                entity.getRef(),
+                entity.getPrice(),
+                entity.getTone(),
+                entity.getKind(),
+                entity.getCat(),
+                entity.getMat(),
+                entity.getEdition(),
+                entity.getStockNew(),
+                sizes,
+                images,
+                primary,
+                entity.isVisible(),
+                entity.getPublishAt(),
+                entity.isPublishedNow(),
+                entity.isPreOrder(),
+                entity.getPreOrderStartAt(),
+                entity.getPreOrderEndAt(),
+                entity.isPreOrderWindowOpen(),
+                entity.isShowBeforeOpen()
+        );
+    }
+
+    public static void apply(ProductEntity entity, ProductUpsertRequest request) {
+        entity.setName(request.name());
+        entity.setRef(request.ref());
+        entity.setPrice(request.price());
+        entity.setTone(request.tone());
+        entity.setKind(request.kind());
+        entity.setCat(request.cat());
+        entity.setMat(request.mat());
+        entity.setEdition(request.edition() != null ? request.edition() : "");
+        entity.setStockNew(request.stockNew());
+        entity.setVisible(request.visible() == null || request.visible());
+        entity.setPublishAt(request.publishAt());
+        entity.setPreOrder(request.preOrder() != null && request.preOrder());
+        entity.setPreOrderStartAt(request.preOrderStartAt());
+        entity.setPreOrderEndAt(request.preOrderEndAt());
+        entity.setShowBeforeOpen(request.showBeforeOpen() != null && request.showBeforeOpen());
+
+        if (request.images() != null) {
+            entity.setImages(request.images().stream()
+                    .filter(img -> img.url() != null && !img.url().isBlank())
+                    .map(img -> new ProductImageEmbeddable(img.url(), img.ratio(), img.label()))
+                    .toList());
+            if (!entity.getImages().isEmpty()) {
+                entity.setImageUrl(entity.getImages().get(0).getUrl());
+            } else if (request.imageUrl() != null) {
+                entity.setImageUrl(request.imageUrl());
+            }
+        } else if (request.imageUrl() != null) {
+            entity.setImageUrl(request.imageUrl());
+        }
+
+        if (request.sizes() != null) {
+            entity.setSizes(request.sizes().stream()
+                    .filter(sz -> sz.label() != null && !sz.label().isBlank())
+                    .map(sz -> new ProductSizeEmbeddable(sz.label(), sz.quantity()))
+                    .toList());
+        }
+        entity.touch();
+    }
+}

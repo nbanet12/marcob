@@ -1,11 +1,47 @@
-import { useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { Reveal, Footer, ProductPhoto, navigate } from '../components';
-import { PRODUCTS, fmtPrice } from '../data';
+import ProductThumbnail from '../components/ProductThumbnail';
+import OpenCountdown from '../components/OpenCountdown';
+import { fmtPrice } from '../data';
+import { useCatalog } from '../context/CatalogContext';
+import { useAuth } from '../context/Auth';
+import { updateAdminState } from '../admin/store';
+import { getPdpMedia } from '../lib/pdpMedia';
+import {
+  canPurchase,
+  getPurchasePhase,
+  normalizeSizeStock,
+  stockForSize,
+} from '../lib/productAvailability';
+import { useOpenCountdown } from '../hooks/useOpenCountdown';
+import PdpGallery from '../components/pdp/PdpGallery';
+import PdpDetailStack from '../components/pdp/PdpDetailStack';
+import PdpImage from '../components/pdp/PdpImage';
+
+function pickDefaultSize(sizeStock) {
+  const inStock = sizeStock.find((s) => s.quantity > 0);
+  if (inStock) return inStock.label;
+  return sizeStock[Math.floor(sizeStock.length / 2)]?.label || sizeStock[0]?.label || 'One';
+}
 
 export default function Detail({ id }) {
-  const product = PRODUCTS.find(p => p.id === id) || PRODUCTS[0];
-  const [size, setSize] = useState(product.sizes[Math.floor(product.sizes.length / 2)] || product.sizes[0]);
+  const { products: PRODUCTS, settings, inventory, getProduct, getProductEditionLabel } = useCatalog();
+  const { user } = useAuth();
+  const product = getProduct(id) || PRODUCTS.find((p) => p.id === id) || PRODUCTS[0];
+  const editionLabel = getProductEditionLabel(product);
+  const sizeStock = useMemo(() => normalizeSizeStock(product, inventory), [product, inventory]);
+  const [size, setSize] = useState(() => pickDefaultSize(sizeStock));
   const [material, setMaterial] = useState(0);
+  const { phase } = useOpenCountdown(product);
+  const selectedStock = stockForSize(product, size, inventory);
+  const canBuy = canPurchase(product) && selectedStock > 0;
+
+  useEffect(() => {
+    setSize(pickDefaultSize(sizeStock));
+  }, [product.id, sizeStock]);
+
+  const { hero, details } = getPdpMedia(product);
+  const notesImage = details[0] || hero;
 
   const materials = [
     { swatch: '#c4a472', label: '14k yellow' },
@@ -14,38 +50,59 @@ export default function Detail({ id }) {
     { swatch: '#2a2724', label: 'Oxidised silver' },
   ];
 
+  const placeOrder = (type) => {
+    if (!canBuy) return;
+    const order = {
+      id: `ord-${Date.now()}`,
+      ref: `${type === 'reservation' ? 'RSV' : 'BAG'}-${new Date().getFullYear()}-${String(Math.floor(Math.random() * 9000) + 1000)}`,
+      customerName: user?.name || 'Guest',
+      customerEmail: user?.email || 'guest@example.com',
+      productId: product.id,
+      productName: product.name,
+      size,
+      status: 'pending',
+      type,
+      amount: product.price,
+      createdAt: new Date().toISOString(),
+      note: materials[material].label,
+    };
+    updateAdminState((s) => ({ ...s, orders: [order, ...s.orders] }));
+    alert(type === 'reservation'
+      ? `예약이 접수되었습니다. ${order.ref}`
+      : `장바구니에 저장되었습니다. ${order.ref}`);
+  };
+
   const pairs = PRODUCTS.filter(p => p.id !== product.id && p.cat === product.cat).slice(0, 4);
   while (pairs.length < 4) pairs.push(PRODUCTS[(pairs.length + 1) * 2 % PRODUCTS.length]);
 
+  const purchasePhase = getPurchasePhase(product);
+  const reserveLabel = purchasePhase === 'pre-ended'
+    ? 'Pre-order closed'
+    : purchasePhase === 'pre-upcoming' || purchasePhase === 'open-upcoming'
+      ? 'Opens soon'
+      : product.preOrder
+        ? 'Pre-order'
+        : 'Place reservation';
+  const mobileReserveLabel = reserveLabel === 'Place reservation' ? 'Reserve' : reserveLabel;
+
   return (
     <main className="page-enter pdp">
-      {/* Breadcrumb */}
-      <div style={{ padding: 'calc(var(--nav-h) + 28px) var(--gx) 0' }}>
-        <div className="eyebrow" style={{ display: 'flex', gap: 14, alignItems: 'center', flexWrap: 'wrap' }}>
+      <div className="pdp-crumb">
+        <div className="eyebrow pdp-crumb__inner">
           <a style={{ cursor: 'pointer' }} onClick={() => navigate('/shop')}>Shop</a>
-          <span style={{ opacity: 0.4 }}>/</span>
+          <span className="pdp-crumb__sep">/</span>
           <a style={{ cursor: 'pointer' }} onClick={() => navigate('/shop')}>{product.cat}</a>
-          <span style={{ opacity: 0.4 }}>/</span>
+          <span className="pdp-crumb__sep">/</span>
           <span style={{ color: 'var(--ink)' }}>{product.name}</span>
         </div>
       </div>
 
-      {/* Main */}
-      <section className="pdp-main" style={{ padding: '40px var(--gx) 0' }}>
-        {/* LEFT — image stack */}
-        <div className="pdp-gallery">
-          <ProductPhoto tone={product.tone} kind={product.kind} refLabel={`N° 037 / 240`} topR={product.edition.toUpperCase()} botL={product.mat.toUpperCase()} ratio="4/5" />
-          <div className="pdp-gallery-row">
-            <ProductPhoto tone={product.tone === 'ink' ? 'warm' : 'warm'} kind={product.kind} refLabel="VIEW 02" botL="DETAIL" ratio="1/1" />
-            <ProductPhoto tone="ink" kind={product.kind} refLabel="VIEW 03" botL="WORN" ratio="1/1" />
-          </div>
-          <ProductPhoto tone="stone" kind={product.kind} refLabel="VIEW 04" botL="SCALE" botR="REF 16.5 MM" ratio="16/9" />
-        </div>
+      <section className="pdp-main">
+        <PdpGallery product={product} editionLabel={editionLabel} />
 
-        {/* RIGHT — sticky buying panel */}
         <aside className="pdp-buy">
-          <div className="eyebrow" style={{ marginBottom: 18 }}>N° 037 of 240 · {product.edition}</div>
-          <h1 className="display" style={{ fontSize: 'clamp(40px, 5vw, 60px)', lineHeight: 0.95, marginBottom: 14 }}>
+          <div className="eyebrow" style={{ marginBottom: 18 }}>N° 037 of 240 · {editionLabel || '—'}</div>
+          <h1 className="display pdp-buy__title">
             {product.name.split(',').map((part, i, arr) => (
               <span key={i}>
                 {i === arr.length - 1 && arr.length > 1
@@ -54,18 +111,24 @@ export default function Detail({ id }) {
               </span>
             ))}
           </h1>
-          <div style={{ fontFamily: 'var(--mono)', fontSize: 12, color: 'var(--pewter)', letterSpacing: '0.08em', marginBottom: 28 }}>{product.ref} · {product.mat}</div>
+          <div className="pdp-buy__ref">{product.ref} · {product.mat}</div>
 
-          <p style={{ fontSize: 14, lineHeight: 1.7, color: 'var(--ink-2)', marginBottom: 36 }}>
+          <p className="pdp-buy__lead">
             A {product.name.toLowerCase()}, cast in {product.mat.toLowerCase()} and finished entirely by hand. The surface carries small irregularities — the visible signature of the maker. Worn alone or stacked.
           </p>
 
-          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', borderTop: '1px solid var(--line)', paddingTop: 24, marginBottom: 32 }}>
+          <div className="pdp-buy__price-row">
             <div className="eyebrow">Price</div>
-            <div style={{ fontFamily: 'var(--serif)', fontSize: 'clamp(28px, 3vw, 36px)', fontWeight: 300 }}>{fmtPrice(product.price)}</div>
+            <div className="pdp-buy__price">{fmtPrice(product.price)}</div>
           </div>
 
-          {/* Material */}
+          {['pre-upcoming', 'pre-active', 'open-upcoming'].includes(phase) ? (
+            <OpenCountdown product={product} className="pdp-buy__countdown" />
+          ) : null}
+          {purchasePhase === 'pre-ended' ? (
+            <div className="pdp-buy__badge eyebrow">Pre-order closed</div>
+          ) : null}
+
           <div style={{ marginBottom: 28 }}>
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', marginBottom: 14 }}>
               <div className="eyebrow">Material</div>
@@ -78,41 +141,58 @@ export default function Detail({ id }) {
             </div>
           </div>
 
-          {/* Size */}
           <div style={{ marginBottom: 28 }}>
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', marginBottom: 14 }}>
               <div className="eyebrow">Size</div>
               <a className="eyebrow" style={{ textDecoration: 'underline', textUnderlineOffset: 4, cursor: 'pointer' }}>Find your size →</a>
             </div>
-            <div className="size-grid" style={{ gridTemplateColumns: `repeat(${Math.min(product.sizes.length, 7)}, 1fr)` }}>
-              {product.sizes.map((s, i) => (
-                <button key={s} onClick={() => setSize(s)} style={{
-                  background: size === s ? 'var(--ink)' : 'transparent',
-                  color: size === s ? 'var(--bone)' : 'var(--ink)',
-                  border: '1px solid ' + (size === s ? 'var(--ink)' : 'var(--line)'),
-                  fontFamily: 'var(--mono)', fontSize: 12, height: 44, cursor: 'pointer',
-                  transition: 'all .25s var(--ease)',
-                }}>{s}</button>
-              ))}
+            <div className="size-grid" style={{ gridTemplateColumns: `repeat(${Math.min(sizeStock.length, 7)}, 1fr)` }}>
+              {sizeStock.map((row) => {
+                const out = row.quantity <= 0;
+                return (
+                  <button key={row.label} disabled={out} onClick={() => setSize(row.label)} style={{
+                    background: size === row.label ? 'var(--ink)' : 'transparent',
+                    color: out ? 'var(--pewter)' : size === row.label ? 'var(--bone)' : 'var(--ink)',
+                    border: '1px solid ' + (size === row.label ? 'var(--ink)' : 'var(--line)'),
+                    fontFamily: 'var(--mono)', fontSize: 12, height: 44,
+                    cursor: out ? 'not-allowed' : 'pointer',
+                    transition: 'all .25s var(--ease)', opacity: out ? 0.45 : 1,
+                  }}>{row.label}{out ? ' — sold out' : ''}</button>
+                );
+              })}
             </div>
           </div>
 
-          {/* Engraving */}
-          <div style={{ marginBottom: 32, padding: '20px 22px', border: '1px solid var(--line)', display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 16 }}>
+          <div className="pdp-buy__engrave">
             <div>
               <div className="eyebrow" style={{ marginBottom: 6 }}>Engraving</div>
               <div style={{ fontSize: 13, color: 'var(--ink-2)' }}>Complimentary, up to 12 characters</div>
             </div>
-            <button style={{ background: 'none', border: '1px solid var(--ink)', padding: '8px 14px', fontFamily: 'var(--mono)', fontSize: 11, letterSpacing: '0.16em', textTransform: 'uppercase', cursor: 'pointer' }}>Add →</button>
+            <button type="button" className="pdp-buy__engrave-btn">Add →</button>
           </div>
 
-          <button className="btn dark" style={{ width: '100%', marginBottom: 12 }} onClick={() => alert(`Reserved: ${product.name}, size ${size}, ${materials[material].label} (demo)`)}>
-            Place reservation <span className="arr">→</span>
-          </button>
-          <button className="btn ghost" style={{ width: '100%' }} onClick={() => alert('Saved (demo)')}>Save to bag</button>
+          {settings.reservationEnabled !== false ? (
+            <button
+              className="btn dark"
+              style={{ width: '100%', marginBottom: 12, opacity: canBuy ? 1 : 0.45 }}
+              disabled={!canBuy}
+              onClick={() => placeOrder('reservation')}
+            >
+              {reserveLabel} <span className="arr">→</span>
+            </button>
+          ) : null}
+          {settings.bagEnabled ? (
+            <button
+              className="btn ghost"
+              style={{ width: '100%', opacity: canBuy ? 1 : 0.45 }}
+              disabled={!canBuy}
+              onClick={() => placeOrder('order')}
+            >
+              Save to bag
+            </button>
+          ) : null}
 
-          {/* Trust strip */}
-          <div style={{ marginTop: 36, display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 18, paddingTop: 28, borderTop: '1px solid var(--line)' }}>
+          <div className="pdp-buy__trust">
             {[
               { h: 'Made to order',  s: '14 day lead time' },
               { h: 'Lifetime care',  s: 'Free repolishing' },
@@ -128,10 +208,11 @@ export default function Detail({ id }) {
         </aside>
       </section>
 
-      {/* Specifications */}
-      <section style={{ marginTop: 'clamp(120px, 14vw, 200px)', padding: '0 var(--gx)' }}>
+      <PdpDetailStack product={product} details={details} />
+
+      <section className="pdp-section">
         <div className="hr-strong" />
-        <div className="pdp-strip" style={{ padding: 'clamp(60px, 8vw, 80px) 0' }}>
+        <div className="pdp-strip">
           <div className="pdp-spec-grid">
             {[
               ['Material', product.mat + ', recycled'],
@@ -145,9 +226,9 @@ export default function Detail({ id }) {
               ['Edition', '240 numbered'],
             ].map(([k, v], i) => (
               <Reveal key={i} delay={i * 50}>
-                <div style={{ borderTop: '1px solid var(--line-soft)', paddingTop: 20 }}>
+                <div className="pdp-spec-item">
                   <div className="eyebrow" style={{ marginBottom: 8 }}>{k}</div>
-                  <div style={{ fontFamily: 'var(--serif)', fontSize: 'clamp(18px, 1.8vw, 22px)', lineHeight: 1.2 }}>{v}</div>
+                  <div className="pdp-spec-value">{v}</div>
                 </div>
               </Reveal>
             ))}
@@ -155,38 +236,40 @@ export default function Detail({ id }) {
         </div>
       </section>
 
-      {/* Field notes */}
-      <section style={{ padding: '0 var(--gx)' }}>
+      <section className="pdp-section">
         <div className="hr-strong" />
-        <div className="pdp-strip" style={{ padding: 'clamp(60px, 8vw, 80px) 0' }}>
+        <div className="pdp-strip">
           <div className="pdp-notes">
             <Reveal>
-              <h3 className="display" style={{ fontSize: 'clamp(28px, 4vw, 44px)', lineHeight: 1, marginBottom: 28 }}>
+              <h3 className="display pdp-notes__title">
                 On the hand of the maker.
               </h3>
-              <p style={{ fontSize: 14, lineHeight: 1.75, color: 'var(--ink-2)' }}>
+              <p className="pdp-notes__text">
                 Each {product.name} is cast individually, then filed, brushed, and finished by Han at our atelier in Seongsu. The narrow profile sits flush against the finger, gathering a soft patina with wear. We do not polish to a mirror finish — we believe the small marks of process belong on the object.
               </p>
-              <p style={{ fontSize: 14, lineHeight: 1.75, color: 'var(--ink-2)', marginTop: 18 }}>
+              <p className="pdp-notes__text">
                 Returned annually for re-finishing, the {product.name} remains as it was made: handed, quiet, particular.
               </p>
             </Reveal>
             <Reveal delay={120}>
-              <ProductPhoto tone="warm" kind={product.kind} refLabel="ATELIER 037" topR="HAND-FINISH" botL="HAN · 8 YRS" botR="SEONGSU" ratio="4/5" />
+              {notesImage?.url ? (
+                <PdpImage image={notesImage} alt={product.name} caption="Atelier" className="pdp-figure--notes" />
+              ) : (
+                <ProductPhoto tone="warm" kind={product.kind} refLabel="ATELIER 037" topR="HAND-FINISH" botL="HAN · 8 YRS" botR="SEONGSU" ratio="4/5" />
+              )}
             </Reveal>
           </div>
         </div>
       </section>
 
-      {/* Pairs well */}
-      <section style={{ padding: '0 var(--gx)' }}>
+      <section className="pdp-section pdp-section--pairs">
         <div className="hr-strong" />
-        <div style={{ padding: 'clamp(60px, 8vw, 80px) 0 120px' }}>
+        <div className="pdp-pairs-wrap">
           <div className="pdp-pairs">
             {pairs.slice(0, 4).map((p, i) => (
               <Reveal key={p.id + i} delay={i * 70}>
-                <a className="product-card" onClick={() => navigate(`/shop/${p.id}`)}>
-                  <ProductPhoto tone={p.tone} kind={p.kind} refLabel={p.ref.split('-').pop()} ratio="4/5" />
+                <a className="product-card" onClick={() => navigate(`/shop/${p.idx}`)}>
+                  <ProductThumbnail product={p} tone={p.tone} kind={p.kind} ratio="4/5" />
                   <div className="product-info">
                     <div>
                       <div className="name">{p.name}</div>
@@ -203,38 +286,22 @@ export default function Detail({ id }) {
 
       <Footer />
 
-      {/* Mobile sticky CTA */}
       <div className="mobile-cta-bar">
         <div>
           <div className="eyebrow" style={{ fontSize: 9, marginBottom: 2 }}>{size} · {materials[material].label}</div>
           <div style={{ fontFamily: 'var(--serif)', fontSize: 18 }}>{fmtPrice(product.price)}</div>
         </div>
-        <button className="btn dark" style={{ flex: 1, height: 48 }} onClick={() => alert(`Reserved: ${product.name} (demo)`)}>
-          Reserve <span className="arr">→</span>
-        </button>
+        {settings.reservationEnabled !== false ? (
+          <button
+            className="btn dark"
+            style={{ flex: 1, height: 48, opacity: canBuy ? 1 : 0.45 }}
+            disabled={!canBuy}
+            onClick={() => placeOrder('reservation')}
+          >
+            {mobileReserveLabel} <span className="arr">→</span>
+          </button>
+        ) : null}
       </div>
-
-      <style>{`
-        .pdp-main { display: grid; grid-template-columns: 1fr 460px; gap: clamp(40px, 6vw, 80px); align-items: start; }
-        .pdp-gallery { display: flex; flex-direction: column; gap: 16px; }
-        .pdp-gallery-row { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
-        .pdp-buy { position: sticky; top: calc(var(--nav-h) + 28px); display: flex; flex-direction: column; }
-        .pdp-strip { display: grid; grid-template-columns: 280px 1fr; gap: clamp(40px, 6vw, 80px); align-items: start; }
-        .pdp-spec-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: clamp(28px, 4vw, 64px); }
-        .pdp-notes { display: grid; grid-template-columns: 1fr 1fr; gap: clamp(40px, 5vw, 64px); align-items: start; }
-        .pdp-pairs { display: grid; grid-template-columns: repeat(4, 1fr); gap: clamp(20px, 3vw, 32px); }
-        .size-grid { display: grid; gap: 6px; }
-
-        @media (max-width: 900px) {
-          .pdp-main { grid-template-columns: 1fr; }
-          .pdp-buy { position: static; padding-bottom: 80px; }
-          .pdp-strip { grid-template-columns: 1fr; }
-          .pdp-spec-grid { grid-template-columns: 1fr 1fr; gap: 24px; }
-          .pdp-notes { grid-template-columns: 1fr; }
-          .pdp-pairs { grid-template-columns: 1fr 1fr; gap: 20px; }
-          .pdp { padding-bottom: 90px; }
-        }
-      `}</style>
     </main>
   );
 }

@@ -24,8 +24,8 @@ public class ProductController {
         return catalogService.findAllProducts();
     }
 
-    @GetMapping("/{id}")
-    public Product get(@PathVariable String id) {
-        return catalogService.findProduct(id);
+    @GetMapping("/{idx}")
+    public Product get(@PathVariable long idx) {
+        return catalogService.findProduct(idx);
     }
 }

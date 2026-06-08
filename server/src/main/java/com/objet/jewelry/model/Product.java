@@ -1,8 +1,10 @@
 package com.objet.jewelry.model;
 
+import java.time.Instant;
 import java.util.List;
 
 public record Product(
+        Long idx,
         String id,
         String name,
         String ref,
@@ -13,5 +15,15 @@ public record Product(
         String mat,
         String edition,
         Boolean stockNew,
-        List<String> sizes
+        List<ProductSize> sizes,
+        List<ProductImage> images,
+        String imageUrl,
+        Boolean visible,
+        Instant publishAt,
+        Boolean published,
+        Boolean preOrder,
+        Instant preOrderStartAt,
+        Instant preOrderEndAt,
+        Boolean preOrderActive,
+        Boolean showBeforeOpen
 ) {}

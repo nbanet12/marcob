@@ -4,12 +4,22 @@ import {
 import EditablePhotoSlot from '../components/EditablePhotoSlot';
 import HomeStickyShowcase from '../components/HomeStickyShowcase';
 import { useHomeImageEdit, HOME_IMAGE_SLOTS } from '../context/HomeImageEdit';
-import { fmtPrice, PRODUCTS } from '../data';
+import { fmtPrice } from '../data';
+import { useCatalog } from '../context/CatalogContext';
 
-const STICKY_SHOWCASE_A = PRODUCTS.slice(0, 5);
-const STICKY_SHOWCASE_B = PRODUCTS.slice(5, 10);
+const FEATURED_IMAGE_SLOTS = [
+  HOME_IMAGE_SLOTS.cardA,
+  HOME_IMAGE_SLOTS.cardB,
+  HOME_IMAGE_SLOTS.cardC,
+  HOME_IMAGE_SLOTS.cardD,
+  HOME_IMAGE_SLOTS.cardE,
+];
 
 export default function Home() {
+  const { home, getProductsByIds, getProductEditionLabel } = useCatalog();
+  const featured = getProductsByIds(home.featuredProductIds);
+  const stickyA = getProductsByIds(home.stickyShowcaseA);
+  const stickyB = getProductsByIds(home.stickyShowcaseB);
   const { editMode, pickSlot, getImage } = useHomeImageEdit();
   const heroSrc = editMode ? getImage(HOME_IMAGE_SLOTS.hero) : null;
 
@@ -75,14 +85,14 @@ export default function Home() {
           <div className="hero-copy">
             <Reveal>
               <h1 className="display home-hero-title home-hero-headline" style={{ fontSize: 'clamp(72px, 13vw, 168px)', lineHeight: 0.86, letterSpacing: '-0.025em' }}>
-                Quiet<br/>
-                <span className="display-italic home-hero-italic">objects.</span>
+                {home.heroLine1}<br/>
+                <span className="display-italic home-hero-italic">{home.heroLine2}</span>
               </h1>
             </Reveal>
             <Reveal delay={120}>
               <div style={{ maxWidth: 380, marginLeft: 'auto' }}>
                 <p className="home-hero-lead" style={{ fontSize: 14, lineHeight: 1.65 }}>
-                  A study in restraint. Twelve sculptural pieces, cast in solid gold and matte silver, finished by hand in our Seoul atelier.
+                  {home.heroLead}
                 </p>
                 <button className="btn dark" style={{ marginTop: 28 }} onClick={() => navigate('/shop')}>
                   Enter the edition <span className="arr">→</span>
@@ -95,41 +105,46 @@ export default function Home() {
 
       {/* ===== Marquee ===== */}
       <div style={{ borderTop: '1px solid var(--line)', borderBottom: '1px solid var(--line)', padding: '22px 0', overflow: 'hidden' }}>
-        <Marquee items={[
-          'Edition 04 — now released', '·',
-          'Complimentary engraving on solid gold', '·',
-          'Atelier visits by appointment', '·',
-          'Hand-finished in Seoul, since 2018', '·',
-          'Worldwide shipping, signed delivery', '·',
-        ]} />
+        <Marquee items={(home.marqueeItems || []).flatMap((t) => [t, '·'])} />
       </div>
 
       {/* ===== Featured pieces — asymmetric editorial grid ===== */}
-      <section className="home-featured-section" style={{ padding: '120px var(--gx) 0' }}>
+      <section className="home-featured-section">
         <Reveal>
-          <div className="home-intro" style={{ marginBottom: 80 }}>
-            <h2 className="display" style={{ fontSize: 'clamp(28px, 4vw, 56px)', lineHeight: 0.95, maxWidth: 540, marginLeft: 'auto', textAlign: 'right' }}>
+          <div className="home-intro">
+            <h2 className="display">
               Twelve pieces, <span className="display-italic">made slowly,</span> meant to be worn for years.
             </h2>
           </div>
         </Reveal>
 
         <div className="featured-grid">
-          <Reveal className="card-a">
-            <a className="product-card" onClick={(e) => cardLink('/shop/halo-narrow', e)}>
-              <EditablePhotoSlot slotId={HOME_IMAGE_SLOTS.cardA} ratio="4/5">
-                <ProductPhoto tone="bone" kind="ring" refLabel="N° 01" topR="EDITION 04" botL="14K GOLD" botR="HAND-FINISHED" ratio="4/5" />
-              </EditablePhotoSlot>
-              <div className="product-info">
-                <div>
-                  <div className="name">Halo, narrow</div>
-                  <div className="ref">OBJ-R-014 · solid 14k</div>
-                </div>
-                <div className="price">{fmtPrice(1240000)}</div>
-              </div>
-            </a>
-          </Reveal>
-
+          {featured.slice(0, 5).map((p, i) => {
+            const layouts = [
+              { cls: 'card-a', ratio: '4/5', delay: 0 },
+              { cls: 'card-b', ratio: '3/4', delay: 200 },
+              { cls: 'card-c', ratio: '3/4', delay: 0 },
+              { cls: 'card-d', ratio: '4/5', delay: 100 },
+              { cls: 'card-e', ratio: '3/4', delay: 200 },
+            ];
+            const layout = layouts[i] || layouts[0];
+            return (
+              <Reveal key={p.id} delay={layout.delay} className={layout.cls}>
+                <a className="product-card" onClick={(e) => cardLink(`/shop/${p.idx}`, e)}>
+                  <EditablePhotoSlot slotId={FEATURED_IMAGE_SLOTS[i]} ratio={layout.ratio}>
+                    <ProductPhoto tone={p.tone} kind={p.kind} refLabel={`N° 0${i + 1}`} topR={getProductEditionLabel(p)?.toUpperCase()} botL={p.mat?.toUpperCase()} ratio={layout.ratio} />
+                  </EditablePhotoSlot>
+                  <div className="product-info">
+                    <div>
+                      <div className="name">{p.name}</div>
+                      <div className="ref">{p.ref} · {p.mat?.split(',')[0]?.toLowerCase()}</div>
+                    </div>
+                    <div className="price">{fmtPrice(p.price)}</div>
+                  </div>
+                </a>
+              </Reveal>
+            );
+          })}
           <Reveal delay={120} className="card-quote">
             <div className="eyebrow" style={{ marginBottom: 18 }}>N° 02</div>
             <p className="display" style={{ fontSize: 'clamp(20px, 1.9vw, 28px)', lineHeight: 1.2, color: 'var(--ink-2)' }}>
@@ -137,69 +152,9 @@ export default function Home() {
             </p>
             <div className="eyebrow" style={{ marginTop: 22 }}>— Atelier note</div>
           </Reveal>
-
-          <Reveal delay={200} className="card-b">
-            <a className="product-card" onClick={(e) => cardLink('/shop/drop-oblong', e)}>
-              <EditablePhotoSlot slotId={HOME_IMAGE_SLOTS.cardB} ratio="3/4">
-                <ProductPhoto tone="ink" kind="earring" refLabel="N° 02" topR="MATTE SILVER" botL="PAIR" botR="STERLING 925" ratio="3/4" />
-              </EditablePhotoSlot>
-              <div className="product-info">
-                <div>
-                  <div className="name">Drop, oblong</div>
-                  <div className="ref">OBJ-E-002 · sterling</div>
-                </div>
-                <div className="price">{fmtPrice(480000)}</div>
-              </div>
-            </a>
-          </Reveal>
-
-          <Reveal className="card-c">
-            <a className="product-card" onClick={(e) => cardLink('/shop/anchor-chain', e)}>
-              <EditablePhotoSlot slotId={HOME_IMAGE_SLOTS.cardC} ratio="3/4">
-                <ProductPhoto tone="stone" kind="chain" refLabel="N° 03" topR="WORN ON BODY" botL="45 CM" botR="14K GOLD" ratio="3/4" />
-              </EditablePhotoSlot>
-              <div className="product-info">
-                <div>
-                  <div className="name">Anchor chain</div>
-                  <div className="ref">OBJ-N-008 · 45 cm</div>
-                </div>
-                <div className="price">{fmtPrice(2180000)}</div>
-              </div>
-            </a>
-          </Reveal>
-
-          <Reveal delay={100} className="card-d">
-            <a className="product-card" onClick={(e) => cardLink('/shop/vessel-cuff', e)}>
-              <EditablePhotoSlot slotId={HOME_IMAGE_SLOTS.cardD} ratio="4/5">
-                <ProductPhoto tone="warm" kind="cuff" refLabel="N° 04" topR="ONE SIZE" botL="ATELIER 01" botR="BRASS / GOLD-PLATED" ratio="4/5" />
-              </EditablePhotoSlot>
-              <div className="product-info">
-                <div>
-                  <div className="name">Vessel cuff</div>
-                  <div className="ref">OBJ-B-021 · brass</div>
-                </div>
-                <div className="price">{fmtPrice(690000)}</div>
-              </div>
-            </a>
-          </Reveal>
-
-          <Reveal delay={200} className="card-e">
-            <a className="product-card" onClick={(e) => cardLink('/shop/talisman-small', e)}>
-              <EditablePhotoSlot slotId={HOME_IMAGE_SLOTS.cardE} ratio="3/4">
-                <ProductPhoto tone="blush" kind="pendant" refLabel="N° 05" botR="SOLID 18K" ratio="3/4" />
-              </EditablePhotoSlot>
-              <div className="product-info">
-                <div>
-                  <div className="name">Talisman, small</div>
-                  <div className="ref">OBJ-P-006 · 18k</div>
-                </div>
-                <div className="price">{fmtPrice(1840000)}</div>
-              </div>
-            </a>
-          </Reveal>
         </div>
 
-        <div style={{ display: 'flex', justifyContent: 'center', marginTop: 80 }}>
+        <div className="home-featured-section__cta">
           <button className="btn ghost" onClick={() => navigate('/shop')}>View all 12 pieces <span className="arr">→</span></button>
         </div>
       </section>
@@ -254,7 +209,7 @@ export default function Home() {
 
       {/* ===== Sticky showcase — image left ===== */}
       <HomeStickyShowcase
-        products={STICKY_SHOWCASE_A}
+        products={stickyA}
         visualKey="a"
         eyebrow="Edition 04 · Lookbook"
       />
@@ -262,7 +217,7 @@ export default function Home() {
       {/* ===== Sticky showcase — image right (mirrored) ===== */}
       <HomeStickyShowcase
         reversed
-        products={STICKY_SHOWCASE_B}
+        products={stickyB}
         visualKey="b"
         eyebrow="Archive · Selected"
       />
@@ -279,7 +234,7 @@ export default function Home() {
             { num: 'N° 14', date: 'May 2026', title: 'On the patina of solid gold', kind: 'pendant', tone: 'bone',  read: '6 min' },
             { num: 'N° 13', date: 'Apr 2026', title: 'A conversation with our caster', kind: 'cuff', tone: 'stone', read: '12 min' },
             { num: 'N° 12', date: 'Mar 2026', title: 'Why we cast in lost-wax, still', kind: 'ring', tone: 'warm',  read: '4 min' },
-          ].map((j, i) => (
+          ].slice(0, home.journalPreviewCount || 3).map((j, i) => (
             <Reveal key={i} delay={i * 90}>
               <article style={{ cursor: 'pointer' }} onClick={() => navigate('/story')}>
                 <ProductPhoto tone={j.tone} kind={j.kind} refLabel={j.num} topR="JOURNAL" botL={j.read} ratio="4/3" />
@@ -318,16 +273,6 @@ export default function Home() {
           grid-template-columns: 1fr;
           gap: 40px;
         }
-        .featured-grid {
-          display: grid; grid-template-columns: repeat(12, 1fr); gap: clamp(24px, 3vw, 40px);
-          align-items: start;
-        }
-        .featured-grid .card-a { grid-column: 1 / 6; }
-        .featured-grid .card-quote { grid-column: 6 / 9; padding-top: clamp(40px, 8vw, 100px); }
-        .featured-grid .card-b { grid-column: 9 / 13; }
-        .featured-grid .card-c { grid-column: 2 / 6; margin-top: clamp(40px, 5vw, 70px); }
-        .featured-grid .card-d { grid-column: 6 / 10; margin-top: clamp(40px, 5vw, 70px); }
-        .featured-grid .card-e { grid-column: 10 / 13; margin-top: clamp(80px, 11vw, 180px); }
         .category-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: clamp(20px, 3vw, 32px); }
         .journal-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: clamp(24px, 3vw, 40px); }
 
@@ -339,17 +284,12 @@ export default function Home() {
         }
 
         @media (max-width: 900px) {
-          html:not(.grid-layout-aligned) .featured-grid { grid-template-columns: 1fr; gap: 40px; }
-          html:not(.grid-layout-aligned) .featured-grid .card-a,
-          html:not(.grid-layout-aligned) .featured-grid .card-b,
-          html:not(.grid-layout-aligned) .featured-grid .card-c,
-          html:not(.grid-layout-aligned) .featured-grid .card-d,
-          html:not(.grid-layout-aligned) .featured-grid .card-e { grid-column: 1; margin-top: 0; }
-          html:not(.grid-layout-aligned) .featured-grid .card-quote { grid-column: 1; padding: 8px 0; }
-          html:not(.grid-layout-aligned) .featured-grid .card-e { padding: 0 18% 0 0; }
           .category-grid { grid-template-columns: 1fr 1fr; }
           .journal-grid { grid-template-columns: 1fr; gap: 48px; }
           .ate-meta { font-size: 9px; }
+        }
+        @media (max-width: 600px) {
+          .category-grid { grid-template-columns: 1fr; }
         }
       `}</style>
     </main>

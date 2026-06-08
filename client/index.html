@@ -10,18 +10,45 @@
       position: fixed; inset: 0; z-index: 9999;
       background: var(--bone, #ffffff);
       display: flex; align-items: center; justify-content: center;
-      transition: opacity .6s cubic-bezier(0.2, 0.7, 0.2, 1);
+      opacity: 0;
+      pointer-events: auto;
+      animation: splash-screen 4s cubic-bezier(0.4, 0, 0.2, 1) forwards;
     }
-    #splash.gone { opacity: 0; pointer-events: none; }
+    #splash.gone {
+      opacity: 0;
+      pointer-events: none;
+      animation: none;
+    }
     #splash .word {
       font-family: 'Cormorant Garamond', 'Georgia', 'Times New Roman', serif;
       font-weight: 400;
       font-size: clamp(36px, 10vw, 48px);
       letter-spacing: -0.045em;
       line-height: 1;
-      animation: pulse 2s ease-in-out infinite;
+      opacity: 0;
+      transform: translateY(10px);
+      animation: splash-word 4s cubic-bezier(0.4, 0, 0.2, 1) forwards;
     }
-    @keyframes pulse { 50% { opacity: 0.55; } }
+    @keyframes splash-screen {
+      0% { opacity: 0; }
+      18% { opacity: 1; }
+      72% { opacity: 1; }
+      100% { opacity: 0; pointer-events: none; }
+    }
+    @keyframes splash-word {
+      0% { opacity: 0; transform: translateY(10px); }
+      20% { opacity: 1; transform: translateY(0); }
+      70% { opacity: 1; transform: translateY(0); }
+      100% { opacity: 0; transform: translateY(-6px); }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      #splash, #splash .word {
+        animation-duration: 0.01ms;
+        animation-iteration-count: 1;
+        opacity: 1;
+        transform: none;
+      }
+    }
   </style>
 </head>
 <body>

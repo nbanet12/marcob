@@ -1,7 +1,8 @@
 import { Reveal, Footer, ProductPhoto, navigate } from '../components';
-import { COLLECTIONS } from '../data';
+import { useCatalog } from '../context/CatalogContext';
 
 export default function Collections() {
+  const { collections: COLLECTIONS } = useCatalog();
   return (
     <main className="page-enter">
       {/* Header */}

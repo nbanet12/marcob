@@ -55,6 +55,10 @@ public class AppUser {
         return role;
     }
 
+    public void setRole(UserRole role) {
+        this.role = role;
+    }
+
     public Instant getCreatedAt() {
         return createdAt;
     }

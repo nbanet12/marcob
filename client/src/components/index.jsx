@@ -1,6 +1,8 @@
 import { useState, useEffect, useRef } from 'react';
 import { navigate } from '../hooks/useRoute';
 import { useAuth } from '../context/Auth';
+import { useCatalog } from '../context/CatalogContext';
+import { updateAdminState } from '../admin/store';
 
 export { navigate } from '../hooks/useRoute';
 
@@ -124,7 +126,7 @@ export function Marquee({ items }) {
 }
 
 export function Nav({ tone = 'transparent' }) {
-  const { user, ready } = useAuth();
+  const { user, ready, isAdmin } = useAuth();
   const [scrolled, setScrolled] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
   const accountPath = user ? '/account' : '/login';
@@ -161,6 +163,9 @@ export function Nav({ tone = 'transparent' }) {
           <a className="desktop-only" onClick={() => go(accountPath)}>
             {ready && user ? user.name.split(' ')[0] : 'Account'}
           </a>
+          {isAdmin ? (
+            <a className="desktop-only" onClick={() => go('/test')} style={{ opacity: 0.85 }}>Admin</a>
+          ) : null}
           <a onClick={() => alert('Bag is empty (demo)')} style={{ fontFamily: 'var(--mono)', fontSize: 11, letterSpacing: '0.18em', textTransform: 'uppercase' }}>Bag (0)</a>
         </div>
       </nav>
@@ -185,28 +190,49 @@ export function Nav({ tone = 'transparent' }) {
 }
 
 export function Footer() {
+  const { settings } = useCatalog();
+  const [email, setEmail] = useState('');
+
+  const subscribe = (e) => {
+    e.preventDefault();
+    const val = email.trim();
+    if (!val) return;
+    updateAdminState((s) => ({
+      ...s,
+      newsletter: [
+        ...s.newsletter,
+        { id: `nl-${Date.now()}`, email: val, subscribedAt: new Date().toISOString().slice(0, 10) },
+      ],
+    }));
+    setEmail('');
+    alert('Subscribed — 관리자 뉴스레터 목록에 반영됩니다.');
+  };
+
   return (
     <section className="footer">
       <div className="hr-strong" style={{ marginBottom: 60 }} />
       <div className="cols">
         <div>
-          <div className="wordmark">Marcob.</div>
+          <div className="wordmark">{settings.siteName || 'Marcob.'}</div>
           <p className="display" style={{ fontSize: 'clamp(22px, 2.5vw, 30px)', lineHeight: 1.15, maxWidth: 380 }}>
             Letters from the atelier, four times a year. <span className="display-italic">No more.</span>
           </p>
-          <form
-            onSubmit={(e) => { e.preventDefault(); e.target.querySelector('input').value = ''; alert('Subscribed (demo)'); }}
-            style={{ marginTop: 32, display: 'flex', borderBottom: '1px solid var(--ink)', paddingBottom: 12, maxWidth: 380 }}
-          >
-            <input placeholder="your@email" style={{ flex: 1, fontSize: 14 }} />
-            <button type="submit" style={{ background: 'none', border: 'none', cursor: 'pointer', fontFamily: 'var(--mono)', fontSize: 11, letterSpacing: '0.18em', textTransform: 'uppercase' }}>Subscribe →</button>
-          </form>
+          {settings.footerNewsletterEnabled !== false ? (
+            <form
+              onSubmit={subscribe}
+              style={{ marginTop: 32, display: 'flex', borderBottom: '1px solid var(--ink)', paddingBottom: 12, maxWidth: 380 }}
+            >
+              <input
+                placeholder="your@email"
+                value={email}
+                onChange={(e) => setEmail(e.target.value)}
+                style={{ flex: 1, fontSize: 14 }}
+              />
+              <button type="submit" style={{ background: 'none', border: 'none', cursor: 'pointer', fontFamily: 'var(--mono)', fontSize: 11, letterSpacing: '0.18em', textTransform: 'uppercase' }}>Subscribe →</button>
+            </form>
+          ) : null}
         </div>
-        {[
-          { h: 'Shop', items: ['New edition', 'Rings', 'Necklaces', 'Earrings', 'Objects', 'Archive'] },
-          { h: 'Atelier', items: ['The studio', 'Casting', 'Care guide', 'Engraving', 'Repairs'] },
-          { h: 'House', items: ['Journal', 'Stockists', 'Press', 'Contact', '@marcob.studio'] },
-        ].map((col, i) => (
+        {(settings.footerCols || []).map((col, i) => (
           <div key={i}>
             <div className="eyebrow" style={{ marginBottom: 20 }}>{col.h}</div>
             <ul style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>

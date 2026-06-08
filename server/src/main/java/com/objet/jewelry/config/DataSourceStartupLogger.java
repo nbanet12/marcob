@@ -24,8 +24,10 @@ public class DataSourceStartupLogger {
     @EventListener(ApplicationReadyEvent.class)
     public void logReady() {
         var profiles = String.join(",", environment.getActiveProfiles());
+        var jdbcUrl = environment.getProperty("spring.datasource.url", "");
+        var dbKind = jdbcUrl.contains(":h2:") ? "H2 (in-memory)" : "PostgreSQL (Supabase)";
         try (var conn = dataSource.getConnection()) {
-            log.info("Database connected (profiles={})", profiles.isEmpty() ? "default" : profiles);
+            log.info("Database connected: {} (profiles={})", dbKind, profiles.isEmpty() ? "default" : profiles);
         } catch (Exception ex) {
             log.error(
                     "Database connection failed. Direct: SUPABASE_DB_USER=postgres, host db.<ref>.supabase.co:5432. "

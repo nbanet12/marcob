@@ -1,8 +1,12 @@
 import { useState } from 'react';
-import { Reveal, Footer, ProductPhoto, navigate } from '../components';
-import { PRODUCTS, fmtPrice } from '../data';
+import { Reveal, Footer, navigate } from '../components';
+import ProductThumbnail from '../components/ProductThumbnail';
+import { fmtPrice } from '../data';
+import { useCatalog } from '../context/CatalogContext';
+import { isComingSoon, isPreOrderActive, isPreOrderEnded, isPreOrderUpcoming } from '../lib/productAvailability';
 
 export default function Listing() {
+  const { products: PRODUCTS } = useCatalog();
   const [cat, setCat] = useState('All');
   const [sort, setSort] = useState('Newest');
   const cats = ['All', 'Rings', 'Necklaces', 'Earrings', 'Bracelets', 'Objects'];
@@ -68,12 +72,24 @@ export default function Listing() {
         <div className="listing-grid">
           {items.map((p, i) => (
             <Reveal key={p.id} delay={Math.min((i % 4) * 60, 300)} className={`listing-cell offset-${i % 4}`}>
-              <a className="product-card" onClick={() => navigate(`/shop/${p.id}`)}>
+              <a className="product-card" onClick={() => navigate(`/shop/${p.idx}`)}>
                 <div style={{ position: 'relative' }}>
-                  <ProductPhoto tone={p.tone} kind={p.kind} refLabel={p.ref.split('-').pop()} topR={p.cat.toUpperCase()} botL={p.stockNew ? 'NEW' : ''} ratio={heights[i % heights.length]} />
-                  {p.stockNew && (
-                    <div style={{ position: 'absolute', top: 16, right: 16, fontFamily: 'var(--mono)', fontSize: 9, letterSpacing: '0.2em', background: 'var(--ink)', color: 'var(--bone)', padding: '5px 10px', textTransform: 'uppercase' }}>Edition 04</div>
-                  )}
+                  <ProductThumbnail
+                    product={p}
+                    ratio={heights[i % heights.length]}
+                    refLabel={p.ref.split('-').pop()}
+                    topR={p.cat.toUpperCase()}
+                    botL={p.stockNew ? 'NEW' : ''}
+                  />
+                  {isComingSoon(p) ? (
+                    <div className="listing-badge listing-badge--soon">Coming soon</div>
+                  ) : null}
+                  {p.stockNew && !isComingSoon(p) ? (
+                    <div className="listing-badge listing-badge--new">NEW</div>
+                  ) : null}
+                  {p.preOrder && !isPreOrderEnded(p) && (isPreOrderActive(p) || isPreOrderUpcoming(p)) ? (
+                    <div className="listing-badge listing-badge--pre">Pre-order</div>
+                  ) : null}
                 </div>
                 <div className="product-info">
                   <div>

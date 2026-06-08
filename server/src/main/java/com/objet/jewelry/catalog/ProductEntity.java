@@ -1,0 +1,287 @@
+package com.objet.jewelry.catalog;
+
+import jakarta.persistence.CollectionTable;
+import jakarta.persistence.Column;
+import jakarta.persistence.ElementCollection;
+import jakarta.persistence.Entity;
+import jakarta.persistence.Id;
+import jakarta.persistence.JoinColumn;
+import jakarta.persistence.OrderColumn;
+import jakarta.persistence.Table;
+import java.time.Instant;
+import java.util.ArrayList;
+import java.util.List;
+import org.hibernate.annotations.Generated;
+import org.hibernate.generator.EventType;
+
+@Entity
+@Table(name = "products")
+public class ProductEntity {
+
+    @Id
+    @Column(length = 120)
+    private String id;
+
+    @Generated(event = EventType.INSERT)
+    @Column(nullable = false, unique = true, insertable = false, updatable = false)
+    private Long idx;
+
+    @Column(nullable = false)
+    private String name;
+
+    @Column(nullable = false, length = 32)
+    private String ref;
+
+    @Column(nullable = false)
+    private long price;
+
+    @Column(nullable = false, length = 20)
+    private String tone;
+
+    @Column(nullable = false, length = 20)
+    private String kind;
+
+    @Column(nullable = false, length = 40)
+    private String cat;
+
+    @Column(nullable = false, length = 255)
+    private String mat;
+
+    @Column(nullable = false, length = 40)
+    private String edition;
+
+    private Boolean stockNew;
+
+    @Column(nullable = false)
+    private boolean visible = true;
+
+    @Column(length = 1024)
+    private String imageUrl;
+
+    private Instant publishAt;
+
+    @Column(nullable = false)
+    private boolean preOrder = false;
+
+    @Column(nullable = false)
+    private boolean showBeforeOpen = false;
+
+    private Instant preOrderStartAt;
+
+    private Instant preOrderEndAt;
+
+    @ElementCollection
+    @CollectionTable(name = "product_images", joinColumns = @JoinColumn(name = "product_id"))
+    @OrderColumn(name = "sort_order")
+    private List<ProductImageEmbeddable> images = new ArrayList<>();
+
+    @ElementCollection
+    @CollectionTable(name = "product_sizes", joinColumns = @JoinColumn(name = "product_id"))
+    @OrderColumn(name = "sort_order")
+    private List<ProductSizeEmbeddable> sizes = new ArrayList<>();
+
+    @Column(nullable = false)
+    private Instant updatedAt = Instant.now();
+
+    public ProductEntity() {
+    }
+
+    public static ProductEntity create(String id) {
+        ProductEntity entity = new ProductEntity();
+        entity.setId(id);
+        return entity;
+    }
+
+    public String getId() {
+        return id;
+    }
+
+    public void setId(String id) {
+        this.id = id;
+    }
+
+    public Long getIdx() {
+        return idx;
+    }
+
+    public String getName() {
+        return name;
+    }
+
+    public void setName(String name) {
+        this.name = name;
+    }
+
+    public String getRef() {
+        return ref;
+    }
+
+    public void setRef(String ref) {
+        this.ref = ref;
+    }
+
+    public long getPrice() {
+        return price;
+    }
+
+    public void setPrice(long price) {
+        this.price = price;
+    }
+
+    public String getTone() {
+        return tone;
+    }
+
+    public void setTone(String tone) {
+        this.tone = tone;
+    }
+
+    public String getKind() {
+        return kind;
+    }
+
+    public void setKind(String kind) {
+        this.kind = kind;
+    }
+
+    public String getCat() {
+        return cat;
+    }
+
+    public void setCat(String cat) {
+        this.cat = cat;
+    }
+
+    public String getMat() {
+        return mat;
+    }
+
+    public void setMat(String mat) {
+        this.mat = mat;
+    }
+
+    public String getEdition() {
+        return edition;
+    }
+
+    public void setEdition(String edition) {
+        this.edition = edition;
+    }
+
+    public Boolean getStockNew() {
+        return stockNew;
+    }
+
+    public void setStockNew(Boolean stockNew) {
+        this.stockNew = stockNew;
+    }
+
+    public boolean isVisible() {
+        return visible;
+    }
+
+    public void setVisible(boolean visible) {
+        this.visible = visible;
+    }
+
+    public String getImageUrl() {
+        return imageUrl;
+    }
+
+    public void setImageUrl(String imageUrl) {
+        this.imageUrl = imageUrl;
+    }
+
+    public Instant getPublishAt() {
+        return publishAt;
+    }
+
+    public void setPublishAt(Instant publishAt) {
+        this.publishAt = publishAt;
+    }
+
+    public boolean isPreOrder() {
+        return preOrder;
+    }
+
+    public void setPreOrder(boolean preOrder) {
+        this.preOrder = preOrder;
+    }
+
+    public boolean isShowBeforeOpen() {
+        return showBeforeOpen;
+    }
+
+    public void setShowBeforeOpen(boolean showBeforeOpen) {
+        this.showBeforeOpen = showBeforeOpen;
+    }
+
+    public Instant getPreOrderStartAt() {
+        return preOrderStartAt;
+    }
+
+    public void setPreOrderStartAt(Instant preOrderStartAt) {
+        this.preOrderStartAt = preOrderStartAt;
+    }
+
+    public Instant getPreOrderEndAt() {
+        return preOrderEndAt;
+    }
+
+    public void setPreOrderEndAt(Instant preOrderEndAt) {
+        this.preOrderEndAt = preOrderEndAt;
+    }
+
+    public boolean isPreOrderWindowOpen() {
+        if (!preOrder || preOrderStartAt == null || preOrderEndAt == null) {
+            return false;
+        }
+        Instant now = Instant.now();
+        return !now.isBefore(preOrderStartAt) && !now.isAfter(preOrderEndAt);
+    }
+
+    public List<ProductImageEmbeddable> getImages() {
+        return images;
+    }
+
+    public void setImages(List<ProductImageEmbeddable> images) {
+        this.images = images == null ? new ArrayList<>() : new ArrayList<>(images);
+    }
+
+    public boolean isPublishedNow() {
+        return publishAt == null || !publishAt.isAfter(Instant.now());
+    }
+
+    public String primaryImageUrl() {
+        if (!images.isEmpty() && images.get(0).getUrl() != null && !images.get(0).getUrl().isBlank()) {
+            return images.get(0).getUrl();
+        }
+        return imageUrl;
+    }
+
+    public void upsertImageAt(int slot, String url, String ratio, String label) {
+        while (images.size() <= slot) {
+            images.add(new ProductImageEmbeddable("", "4/5", ""));
+        }
+        images.set(slot, new ProductImageEmbeddable(url, ratio, label));
+        if (slot == 0) {
+            imageUrl = url;
+        }
+    }
+
+    public List<ProductSizeEmbeddable> getSizes() {
+        return sizes;
+    }
+
+    public void setSizes(List<ProductSizeEmbeddable> sizes) {
+        this.sizes = sizes == null ? new ArrayList<>() : new ArrayList<>(sizes);
+    }
+
+    public Instant getUpdatedAt() {
+        return updatedAt;
+    }
+
+    public void touch() {
+        this.updatedAt = Instant.now();
+    }
+}

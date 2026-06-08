@@ -1,6 +1,8 @@
-import { useEffect } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { Reveal, Footer, navigate } from '../components';
 import { useAuth } from '../context/Auth';
+import { getAdminState } from '../admin/store';
+import { fmtPrice } from '../data';
 
 export default function Account() {
   const { user, ready, isAdmin, logout } = useAuth();
@@ -8,6 +10,18 @@ export default function Account() {
   useEffect(() => {
     if (ready && !user) navigate('/login');
   }, [ready, user]);
+
+  const [, setOrderTick] = useState(0);
+  useEffect(() => {
+    const refresh = () => setOrderTick((t) => t + 1);
+    window.addEventListener('marcob-admin-update', refresh);
+    return () => window.removeEventListener('marcob-admin-update', refresh);
+  }, []);
+
+  const myOrders = useMemo(() => {
+    if (!user) return [];
+    return getAdminState().orders.filter((o) => o.customerEmail === user.email);
+  }, [user, ready]);
 
   if (!ready || !user) {
     return (
@@ -30,7 +44,12 @@ export default function Account() {
             </h1>
             <p className="auth-page__lead">{user.email}</p>
             {isAdmin ? (
-              <p className="eyebrow" style={{ marginTop: 16 }}>관리자 (ADMIN)</p>
+              <div style={{ marginTop: 20, display: 'flex', flexDirection: 'column', gap: 12, alignItems: 'flex-start' }}>
+                <p className="eyebrow">관리자 (ADMIN)</p>
+                <button type="button" className="btn dark" onClick={() => navigate('/test')}>
+                  Admin console <span className="arr">→</span>
+                </button>
+              </div>
             ) : null}
           </Reveal>
         </div>
@@ -39,17 +58,31 @@ export default function Account() {
           <div className="auth-account">
             <div className="auth-account__block">
               <div className="eyebrow" style={{ marginBottom: 12 }}>Orders</div>
-              <p style={{ fontSize: 14, lineHeight: 1.7, color: 'var(--ink-2)' }}>
-                아직 주문 내역이 없습니다. 컬렉션을 둘러보세요.
-              </p>
-              <button
-                type="button"
-                className="btn ghost"
-                style={{ marginTop: 20 }}
-                onClick={() => navigate('/shop')}
-              >
-                Shop the collection <span className="arr">→</span>
-              </button>
+              {myOrders.length === 0 ? (
+                <>
+                  <p style={{ fontSize: 14, lineHeight: 1.7, color: 'var(--ink-2)' }}>
+                    아직 주문 내역이 없습니다. 컬렉션을 둘러보세요.
+                  </p>
+                  <button
+                    type="button"
+                    className="btn ghost"
+                    style={{ marginTop: 20 }}
+                    onClick={() => navigate('/shop')}
+                  >
+                    Shop the collection <span className="arr">→</span>
+                  </button>
+                </>
+              ) : (
+                <ul style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
+                  {myOrders.map((o) => (
+                    <li key={o.id} style={{ fontSize: 14, lineHeight: 1.6, borderBottom: '1px solid var(--line)', paddingBottom: 12 }}>
+                      <div style={{ fontFamily: 'var(--mono)', fontSize: 11, color: 'var(--pewter)', marginBottom: 4 }}>{o.ref}</div>
+                      <strong>{o.productName}</strong> · {o.size}<br />
+                      {fmtPrice(o.amount)} · {o.status}
+                    </li>
+                  ))}
+                </ul>
+              )}
             </div>
             <div className="auth-account__block">
               <div className="eyebrow" style={{ marginBottom: 12 }}>Atelier letters</div>

@@ -1,5 +1,6 @@
 package com.objet.jewelry;
 
+import com.objet.jewelry.config.AuthProperties;
 import com.objet.jewelry.config.CorsProperties;
 import com.objet.jewelry.config.SupabaseProperties;
 import org.springframework.boot.SpringApplication;
@@ -7,7 +8,7 @@ import org.springframework.boot.autoconfigure.SpringBootApplication;
 import org.springframework.boot.context.properties.EnableConfigurationProperties;
 
 @SpringBootApplication
-@EnableConfigurationProperties({SupabaseProperties.class, CorsProperties.class})
+@EnableConfigurationProperties({AuthProperties.class, SupabaseProperties.class, CorsProperties.class})
 public class JewelryServerApplication {
 
     public static void main(String[] args) {

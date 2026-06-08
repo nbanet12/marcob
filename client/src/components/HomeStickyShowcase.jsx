@@ -1,9 +1,11 @@
 import { navigate } from './index';
 import { fmtPrice } from '../data';
+import { useCatalog } from '../context/CatalogContext';
 import { STICKY_BANNERS } from '../assets/homeImages';
 import HomeProductPhoto from './HomeProductPhoto';
 
 export default function HomeStickyShowcase({ reversed = false, products, visualKey = 'a', eyebrow }) {
+  const { getProductEditionLabel } = useCatalog();
   const bannerSrc = STICKY_BANNERS[visualKey] ?? STICKY_BANNERS.a;
 
   return (
@@ -20,7 +22,7 @@ export default function HomeStickyShowcase({ reversed = false, products, visualK
             <article key={p.id} className="home-sticky-row__item">
               <a
                 className="home-sticky-row__card"
-                onClick={() => navigate(`/shop/${p.id}`)}
+                onClick={() => navigate(`/shop/${p.idx}`)}
               >
                 <div className="home-sticky-row__card-photo">
                   <HomeProductPhoto
@@ -29,7 +31,7 @@ export default function HomeStickyShowcase({ reversed = false, products, visualK
                     tone={p.tone}
                     kind={p.kind}
                     refLabel={String(i + 1).padStart(2, '0')}
-                    topR={p.edition?.toUpperCase()}
+                    topR={getProductEditionLabel(p)?.toUpperCase()}
                   />
                 </div>
                 <div className="home-sticky-row__card-copy">

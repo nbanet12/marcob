@@ -1,18 +1,18 @@
 // Shared product data — single source of truth across pages.
 
 export const PRODUCTS = [
-  { id: 'halo-narrow',   name: 'Halo, narrow',    ref: 'OBJ-R-014', price: 1240000, tone: 'bone',  kind: 'ring',    cat: 'Rings',     mat: '14k yellow gold',     edition: 'Edition 04', stockNew: true,  sizes: ['8','9','10','11','12','13','14'] },
-  { id: 'drop-oblong',   name: 'Drop, oblong',    ref: 'OBJ-E-002', price: 480000,  tone: 'ink',   kind: 'earring', cat: 'Earrings',  mat: 'Sterling 925',        edition: 'Edition 03', sizes: ['Pair'] },
-  { id: 'anchor-chain',  name: 'Anchor chain',    ref: 'OBJ-N-008', price: 2180000, tone: 'stone', kind: 'chain',   cat: 'Necklaces', mat: '14k yellow gold',     edition: 'Edition 04', sizes: ['42 cm','45 cm','48 cm'] },
-  { id: 'vessel-cuff',   name: 'Vessel cuff',     ref: 'OBJ-B-021', price: 690000,  tone: 'warm',  kind: 'cuff',    cat: 'Bracelets', mat: 'Brass, gold-plated',  edition: 'Edition 04', stockNew: true, sizes: ['S','M','L'] },
-  { id: 'talisman-small',name: 'Talisman, small', ref: 'OBJ-P-006', price: 1840000, tone: 'blush', kind: 'pendant', cat: 'Necklaces', mat: '18k yellow gold',     edition: 'Edition 03', sizes: ['One'] },
-  { id: 'vellum-signet', name: 'Vellum signet',   ref: 'OBJ-R-019', price: 1520000, tone: 'bone',  kind: 'ring',    cat: 'Rings',     mat: '14k yellow gold',     edition: 'Edition 04', sizes: ['9','10','11','12'] },
-  { id: 'hour-ii',       name: 'Hour, II',        ref: 'OBJ-O-003', price: 3250000, tone: 'ash',   kind: 'bag',     cat: 'Objects',   mat: 'Solid bronze',        edition: 'Edition 02', sizes: ['One'] },
-  { id: 'comma-stud',    name: 'Comma stud',      ref: 'OBJ-E-011', price: 320000,  tone: 'stone', kind: 'earring', cat: 'Earrings',  mat: 'Sterling 925',        edition: 'Edition 04', sizes: ['Pair'] },
-  { id: 'bone-broad',    name: 'Bone, broad',     ref: 'OBJ-R-022', price: 980000,  tone: 'warm',  kind: 'ring',    cat: 'Rings',     mat: 'Sterling 925',        edition: 'Edition 03', sizes: ['9','10','11','12','13'] },
-  { id: 'marin-mid',     name: 'Marin, mid',      ref: 'OBJ-N-015', price: 1680000, tone: 'ink',   kind: 'chain',   cat: 'Necklaces', mat: '14k yellow gold',     edition: 'Edition 04', sizes: ['45 cm','50 cm'] },
-  { id: 'vessel-wide',   name: 'Vessel, wide',    ref: 'OBJ-B-024', price: 880000,  tone: 'blush', kind: 'cuff',    cat: 'Bracelets', mat: 'Brass, gold-plated',  edition: 'Edition 03', sizes: ['S','M','L'] },
-  { id: 'iris-pendant',  name: 'Iris pendant',    ref: 'OBJ-P-009', price: 1140000, tone: 'bone',  kind: 'pendant', cat: 'Necklaces', mat: '14k yellow gold',     edition: 'Edition 04', sizes: ['One'] },
+  { idx: 1,  id: 'halo-narrow',   name: 'Halo, narrow',    ref: 'OBJ-R-014', price: 1240000, tone: 'bone',  kind: 'ring',    cat: 'Rings',     mat: '14k yellow gold',     stockNew: true,  sizes: ['8','9','10','11','12','13','14'] },
+  { idx: 2,  id: 'drop-oblong',   name: 'Drop, oblong',    ref: 'OBJ-E-002', price: 480000,  tone: 'ink',   kind: 'earring', cat: 'Earrings',  mat: 'Sterling 925',        sizes: ['Pair'] },
+  { idx: 3,  id: 'anchor-chain',  name: 'Anchor chain',    ref: 'OBJ-N-008', price: 2180000, tone: 'stone', kind: 'chain',   cat: 'Necklaces', mat: '14k yellow gold',     sizes: ['42 cm','45 cm','48 cm'] },
+  { idx: 4,  id: 'vessel-cuff',   name: 'Vessel cuff',     ref: 'OBJ-B-021', price: 690000,  tone: 'warm',  kind: 'cuff',    cat: 'Bracelets', mat: 'Brass, gold-plated',  stockNew: true, sizes: ['S','M','L'] },
+  { idx: 5,  id: 'talisman-small',name: 'Talisman, small', ref: 'OBJ-P-006', price: 1840000, tone: 'blush', kind: 'pendant', cat: 'Necklaces', mat: '18k yellow gold',     sizes: ['One'] },
+  { idx: 6,  id: 'vellum-signet', name: 'Vellum signet',   ref: 'OBJ-R-019', price: 1520000, tone: 'bone',  kind: 'ring',    cat: 'Rings',     mat: '14k yellow gold',     sizes: ['9','10','11','12'] },
+  { idx: 7,  id: 'hour-ii',       name: 'Hour, II',        ref: 'OBJ-O-003', price: 3250000, tone: 'ash',   kind: 'bag',     cat: 'Objects',   mat: 'Solid bronze',        sizes: ['One'] },
+  { idx: 8,  id: 'comma-stud',    name: 'Comma stud',      ref: 'OBJ-E-011', price: 320000,  tone: 'stone', kind: 'earring', cat: 'Earrings',  mat: 'Sterling 925',        sizes: ['Pair'] },
+  { idx: 9,  id: 'bone-broad',    name: 'Bone, broad',     ref: 'OBJ-R-022', price: 980000,  tone: 'warm',  kind: 'ring',    cat: 'Rings',     mat: 'Sterling 925',        sizes: ['9','10','11','12','13'] },
+  { idx: 10, id: 'marin-mid',     name: 'Marin, mid',      ref: 'OBJ-N-015', price: 1680000, tone: 'ink',   kind: 'chain',   cat: 'Necklaces', mat: '14k yellow gold',     sizes: ['45 cm','50 cm'] },
+  { idx: 11, id: 'vessel-wide',   name: 'Vessel, wide',    ref: 'OBJ-B-024', price: 880000,  tone: 'blush', kind: 'cuff',    cat: 'Bracelets', mat: 'Brass, gold-plated',  sizes: ['S','M','L'] },
+  { idx: 12, id: 'iris-pendant',  name: 'Iris pendant',    ref: 'OBJ-P-009', price: 1140000, tone: 'bone',  kind: 'pendant', cat: 'Necklaces', mat: '14k yellow gold',     sizes: ['One'] },
 ];
 
 export const fmtPrice = (n) => '₩ ' + n.toLocaleString('en-US');
@@ -38,7 +38,7 @@ export const COLLECTIONS = [
       { cap: 'Gold under north light', tone: 'warm', kind: 'ring', ratio: '4/5' },
       { cap: 'Wrapped for dispatch', tone: 'stone', kind: 'pendant', ratio: '3/4' },
     ],
-    products: ['halo-narrow', 'vellum-signet', 'vessel-cuff', 'anchor-chain', 'iris-pendant', 'comma-stud'],
+    products: [1, 3, 4, 6, 8, 12],
   },
   {
     id: 'ss26', n: '09', year: '26', season: 'SS', title: 'Object II', pieces: 12,
@@ -57,7 +57,7 @@ export const COLLECTIONS = [
       { cap: 'Wax under work light', tone: 'ink', kind: 'cuff', ratio: '4/5' },
       { cap: 'Cuff on linen', tone: 'warm', kind: 'cuff', ratio: '3/4' },
     ],
-    products: ['vessel-cuff', 'vessel-wide', 'marin-mid', 'comma-stud'],
+    products: [10, 11],
   },
   {
     id: 'fw25', n: '08', year: '25', season: 'FW', title: 'Bone', pieces: 10,
@@ -76,7 +76,7 @@ export const COLLECTIONS = [
       { cap: 'Signet, side light', tone: 'warm', kind: 'ring', ratio: '4/5' },
       { cap: 'Chain length test', tone: 'stone', kind: 'chain', ratio: '3/4' },
     ],
-    products: ['vellum-signet', 'talisman-small', 'iris-pendant', 'bone-broad'],
+    products: [5, 9],
   },
   {
     id: 'ss25', n: '07', year: '25', season: 'SS', title: 'Marin', pieces: 12,
@@ -95,7 +95,7 @@ export const COLLECTIONS = [
       { cap: 'Oxidised link detail', tone: 'ink', kind: 'chain', ratio: '4/5' },
       { cap: 'Wide cuff, dusk', tone: 'warm', kind: 'cuff', ratio: '3/4' },
     ],
-    products: ['anchor-chain', 'marin-mid', 'halo-narrow', 'bone-broad'],
+    products: [],
   },
   {
     id: 'fw24', n: '06', year: '24', season: 'FW', title: 'Halo', pieces: 12,
@@ -114,7 +114,7 @@ export const COLLECTIONS = [
       { cap: 'Stacked on linen', tone: 'bone', kind: 'ring', ratio: '4/5' },
       { cap: 'Signet in progress', tone: 'warm', kind: 'ring', ratio: '3/4' },
     ],
-    products: ['halo-narrow', 'vellum-signet', 'bone-broad', 'vessel-cuff'],
+    products: [],
   },
   {
     id: 'ss24', n: '05', year: '24', season: 'SS', title: 'Sand & stone', pieces: 10,
@@ -133,7 +133,7 @@ export const COLLECTIONS = [
       { cap: 'Bronze patina test', tone: 'warm', kind: 'bag', ratio: '4/5' },
       { cap: 'Paper-weight study', tone: 'stone', kind: 'ring', ratio: '3/4' },
     ],
-    products: ['hour-ii', 'vessel-wide', 'iris-pendant'],
+    products: [7],
   },
   {
     id: 'fw23', n: '04', year: '23', season: 'FW', title: 'Carbon', pieces: 11,
@@ -152,7 +152,7 @@ export const COLLECTIONS = [
       { cap: 'Oblong drop, profile', tone: 'ink', kind: 'earring', ratio: '4/5' },
       { cap: 'Chain on felt', tone: 'stone', kind: 'chain', ratio: '3/4' },
     ],
-    products: ['drop-oblong', 'comma-stud', 'marin-mid'],
+    products: [2],
   },
   {
     id: 'ss23', n: '03', year: '23', season: 'SS', title: 'Light study', pieces: 9,
@@ -171,7 +171,7 @@ export const COLLECTIONS = [
       { cap: 'Brush test strip', tone: 'bone', kind: 'pendant', ratio: '4/5' },
       { cap: 'Talisman on cloth', tone: 'warm', kind: 'pendant', ratio: '3/4' },
     ],
-    products: ['talisman-small', 'iris-pendant', 'halo-narrow'],
+    products: [],
   },
   {
     id: 'fw22', n: '02', year: '22', season: 'FW', title: 'Vessel', pieces: 10,
@@ -190,7 +190,7 @@ export const COLLECTIONS = [
       { cap: 'Plating bath', tone: 'warm', kind: 'cuff', ratio: '4/5' },
       { cap: 'Cuff on dark cloth', tone: 'ink', kind: 'cuff', ratio: '3/4' },
     ],
-    products: ['vessel-cuff', 'vessel-wide', 'anchor-chain'],
+    products: [],
   },
   {
     id: 'ss22', n: '01', year: '22', season: 'SS', title: 'Quiet I', pieces: 8,
@@ -209,7 +209,7 @@ export const COLLECTIONS = [
       { cap: 'First parcel, ready', tone: 'stone', kind: 'pendant', ratio: '4/5' },
       { cap: 'Archive shelf', tone: 'bone', kind: 'ring', ratio: '3/4' },
     ],
-    products: ['halo-narrow', 'vellum-signet', 'iris-pendant'],
+    products: [],
   },
 ];
 
@@ -220,7 +220,11 @@ export function getCollection(id) {
 export function getCollectionProducts(collection) {
   if (!collection?.products) return [];
   return collection.products
-    .map((pid) => PRODUCTS.find((p) => p.id === pid))
+    .map((ref) => {
+      const n = Number(ref);
+      if (!Number.isNaN(n)) return PRODUCTS.find((p) => p.idx === n);
+      return PRODUCTS.find((p) => p.id === ref);
+    })
     .filter(Boolean);
 }
 

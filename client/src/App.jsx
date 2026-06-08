@@ -16,9 +16,11 @@ import {
 import { copyTweaksToClipboard } from './tweaks/tweakCapture';
 import { STYLE_PRESETS, getPresetClearValues } from './tweaks/stylePresets';
 import { AuthProvider } from './context/Auth';
+import { CatalogProvider } from './context/CatalogContext';
 import { HomeImageEditProvider } from './context/HomeImageEdit';
+import { getCollectionById } from './admin/store';
+import AdminRouter from './admin/AdminRouter';
 import HomeImageEditToggle from './components/HomeImageEditToggle';
-import { getCollection } from './data';
 import Home from './pages/Home';
 import Listing from './pages/Listing';
 import Detail from './pages/Detail';
@@ -178,7 +180,8 @@ export default function App() {
   const meta = normalizeScale(t.metaScale, 100);
   const padding = normalizePagePadding(t.pagePadding);
   const line = normalizeLineWeight(t.lineWeight);
-  const activeCollection = parts[0] === 'collections' && parts[1] ? getCollection(parts[1]) : null;
+  const isAdminRoute = parts[0] === 'test';
+  const activeCollection = parts[0] === 'collections' && parts[1] ? getCollectionById(parts[1]) : null;
   const navTone = activeCollection?.tone === 'ink' ? 'dark' : t.navTone;
   const productCardMode = t.productCardMode === 'solid' ? 'solid' : 'tone';
   const tweakDefaults = window.TWEAK_DEFAULTS || TWEAK_DEFAULTS;
@@ -241,17 +244,20 @@ export default function App() {
     page = <Signup />;
   } else if (parts[0] === 'account') {
     page = <Account />;
+  } else if (parts[0] === 'test') {
+    page = <AdminRouter parts={parts.slice(1)} />;
   } else {
     page = <Home />;
   }
 
   return (
     <AuthProvider>
+    <CatalogProvider>
     <HomeImageEditProvider liveImages={!!t.liveImages}>
-      <Nav tone={navTone} />
+      {!isAdminRoute ? <Nav tone={navTone} /> : null}
       <div key={route.path}>{page}</div>
 
-      <TweaksPanel title="스타일 조정">
+      {!isAdminRoute ? <TweaksPanel title="스타일 조정">
         <TweakSection label="미리보기" />
         <HomeImageEditToggle />
         <TweakToggle
@@ -490,8 +496,9 @@ export default function App() {
           onCapture={copyTweaksToClipboard}
           onReset={resetTweaks}
         />
-      </TweaksPanel>
+      </TweaksPanel> : null}
     </HomeImageEditProvider>
+    </CatalogProvider>
     </AuthProvider>
   );
 }

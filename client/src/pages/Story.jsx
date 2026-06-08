@@ -1,6 +1,8 @@
 import { Reveal, Footer, ProductPhoto, navigate } from '../components';
+import { useCatalog } from '../context/CatalogContext';
 
 export default function Story() {
+  const { story } = useCatalog();
   return (
   <main className="page-enter">
     {/* Chapter opener */}
@@ -86,18 +88,12 @@ export default function Story() {
       <div className="hr-strong" style={{ marginBottom: 60 }} />
       <div className="chronology">
         <div style={{ display: 'flex', flexDirection: 'column' }}>
-          {[
-            { y: '2018', h: 'A single bench', body: 'Marcob. begins as a single bench in a converted print shop in Seongsu-dong, by Han, formerly of Damiani.' },
-            { y: '2020', h: 'Edition 01',     body: 'First numbered edition released. Sold from a typed list, by post.' },
-            { y: '2022', h: 'The atelier',    body: "The atelier moves to its present rooms, a former tailor's shop on Yeonmu-jang street." },
-            { y: '2024', h: 'House open',     body: 'House opens to visitors, by appointment. Eight makers, two casting weeks per month.' },
-            { y: '2026', h: 'Edition 04',     body: 'The current edition — twelve pieces, two hundred and forty of each.' },
-          ].map((t, i) => (
+          {(story.chronology || []).map((t, i) => (
             <Reveal key={i} delay={i * 80}>
-              <div className="chron-row" style={{ padding: '36px 0', borderBottom: i < 4 ? '1px solid var(--line-soft)' : 'none' }}>
-                <div style={{ fontFamily: 'var(--mono)', fontSize: 14, letterSpacing: '0.16em' }}>{t.y}</div>
+              <div className="chron-row" style={{ padding: '36px 0', borderBottom: i < (story.chronology?.length || 0) - 1 ? '1px solid var(--line-soft)' : 'none' }}>
+                <div style={{ fontFamily: 'var(--mono)', fontSize: 14, letterSpacing: '0.16em' }}>{t.year}</div>
                 <div>
-                  <h3 className="display" style={{ fontSize: 'clamp(22px, 2.5vw, 32px)', lineHeight: 1.1, marginBottom: 10 }}>{t.h}</h3>
+                  <h3 className="display" style={{ fontSize: 'clamp(22px, 2.5vw, 32px)', lineHeight: 1.1, marginBottom: 10 }}>{t.title}</h3>
                   <p style={{ fontSize: 14, lineHeight: 1.7, color: 'var(--ink-2)', maxWidth: 560 }}>{t.body}</p>
                 </div>
               </div>
@@ -141,13 +137,18 @@ export default function Story() {
       <Reveal>
         <div className="story-cta">
           <h2 className="display" style={{ fontSize: 'clamp(40px, 6vw, 64px)', lineHeight: 0.95, color: 'var(--bone)' }}>
-            Visit the <span className="display-italic" style={{ color: 'var(--champagne)' }}>atelier.</span>
+            {story.visitHeadline?.split(' ').slice(0, -1).join(' ') || 'Visit the'}{' '}
+            <span className="display-italic" style={{ color: 'var(--champagne)' }}>
+              {story.visitHeadline?.split(' ').slice(-1)[0] || 'atelier.'}
+            </span>
           </h2>
           <div>
             <p style={{ fontSize: 14, lineHeight: 1.7, color: 'rgba(243,239,231,0.75)', marginBottom: 32 }}>
-              Our rooms in Seongsu are open by appointment, Wednesday through Saturday. Tea is served. The casting bench is shown.
+              {story.visitBody}
             </p>
-            <button className="btn light" onClick={() => alert('Booking flow (demo)')}>Book your visit <span className="arr">→</span></button>
+            <button className="btn light" onClick={() => window.location.href = `mailto:${story.visitEmail}`}>
+              Book your visit <span className="arr">→</span>
+            </button>
           </div>
         </div>
       </Reveal>

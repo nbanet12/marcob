@@ -4,18 +4,15 @@ set -euo pipefail
 DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 REPO_ROOT="$(cd "$DIR/.." && pwd)"
 
-# 명령줄 USE_LOCAL_DB=true 가 .env 보다 우선
-USE_LOCAL_DB_CLI="${USE_LOCAL_DB:-}"
-
 if [[ -f "$REPO_ROOT/.env" ]]; then
   set -a
   # shellcheck disable=SC1091
   source "$REPO_ROOT/.env"
   set +a
-fi
-
-if [[ -n "$USE_LOCAL_DB_CLI" ]]; then
-  USE_LOCAL_DB="$USE_LOCAL_DB_CLI"
+  # .env에 없으면 셸 export 잔존값 무시 → Supabase Postgres 사용
+  if ! grep -qE '^[[:space:]]*USE_LOCAL_DB=' "$REPO_ROOT/.env"; then
+    unset USE_LOCAL_DB
+  fi
 fi
 
 if [[ "${USE_LOCAL_DB:-}" == "true" ]]; then
@@ -23,6 +20,7 @@ if [[ "${USE_LOCAL_DB:-}" == "true" ]]; then
   echo "▶ 로컬 H2 DB 사용 (USE_LOCAL_DB=true). Supabase Postgres는 쓰지 않습니다."
 else
   export SPRING_PROFILES_ACTIVE="${SPRING_PROFILES_ACTIVE:-dev}"
+  echo "▶ Supabase Postgres 사용 (profile=${SPRING_PROFILES_ACTIVE})"
   if [[ -z "${SUPABASE_DB_PASSWORD:-}" ]]; then
     echo "오류: .env에 SUPABASE_DB_PASSWORD가 필요합니다." >&2
     echo "  (Supabase Dashboard → Settings → Database → Database password)" >&2

@@ -1,16 +1,13 @@
 import { Reveal, Footer, ProductPhoto, ObjSilhouette, navigate } from '../components';
 import {
-  COLLECTIONS,
-  getCollection,
-  getCollectionProducts,
   splitCollectionTitle,
   seasonRelease,
   fmtPrice,
 } from '../data';
+import { useCatalog } from '../context/CatalogContext';
 
-const COLLECTIONS_LIST = COLLECTIONS;
-function collectionIndex(id) {
-  return COLLECTIONS_LIST.findIndex((col) => col.id === id);
+function collectionIndex(collections, id) {
+  return collections.findIndex((col) => col.id === id);
 }
 
 function heroMetaColor(c, light) {
@@ -19,6 +16,7 @@ function heroMetaColor(c, light) {
 }
 
 export default function CollectionDetail({ id }) {
+  const { collections, getCollection, getCollectionProducts } = useCatalog();
   const c = getCollection(id);
 
   if (!c) {
@@ -37,9 +35,9 @@ export default function CollectionDetail({ id }) {
     );
   }
 
-  const idx = collectionIndex(c.id);
-  const prev = idx >= 0 ? COLLECTIONS_LIST[idx + 1] : null;
-  const next = idx > 0 ? COLLECTIONS_LIST[idx - 1] : null;
+  const idx = collectionIndex(collections, c.id);
+  const prev = idx >= 0 ? collections[idx + 1] : null;
+  const next = idx > 0 ? collections[idx - 1] : null;
   const productsInColl = getCollectionProducts(c);
   const { lead, italic } = splitCollectionTitle(c.title);
   const darkHero = c.tone === 'ink';
@@ -169,7 +167,7 @@ export default function CollectionDetail({ id }) {
         <div className="coll-ed-pieces">
           {productsInColl.map((p, i) => (
             <Reveal key={p.id} delay={Math.min(i * 60, 240)}>
-              <a className="product-card" onClick={() => navigate(`/shop/${p.id}`)}>
+              <a className="product-card" onClick={() => navigate(`/shop/${p.idx}`)}>
                 <ProductPhoto
                   tone={p.tone}
                   kind={p.kind}
