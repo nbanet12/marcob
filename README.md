@@ -64,12 +64,39 @@ npm run build:server   # server/build/libs/*.jar
 
 ## Render 배포
 
-`render.yml` Blueprint — **marcob-api** (Gradle native) + **marcob-client** (static).
+`render.yml` Blueprint — **marcob-api** (Docker) + **marcob-client** (static).
+
+### marcob-api (Docker)
+
+| 항목 | 값 |
+|------|-----|
+| Runtime | Docker |
+| Root Directory | `server` |
+| Dockerfile | `server/Dockerfile` |
+| Health Check | `/api/health` |
+
+로컬에서 이미지 빌드·실행:
+
+```bash
+cd server
+docker build -t marcob-api .
+docker run --rm -p 8080:8080 --env-file ../.env marcob-api
+```
 
 Dashboard에서 시크릿 env 설정:
 
-- `SUPABASE_DB_PASSWORD`, `SUPABASE_DB_URL`
-- `VITE_SUPABASE_URL`, `VITE_SUPABASE_ANON_KEY`, `VITE_SUPABASE_SECRET_KEY`
-- `CORS_ALLOWED_ORIGINS` — 예: `https://marcob-client.onrender.com`
+| 변수 | 예시 |
+|------|------|
+| `SUPABASE_DB_URL` | `jdbc:postgresql://aws-1-ap-northeast-1.pooler.supabase.com:5432/postgres?sslmode=require` |
+| `SUPABASE_DB_USER` | `postgres.<project-ref>` |
+| `SUPABASE_DB_PASSWORD` | Supabase DB 비밀번호 |
+| `VITE_SUPABASE_URL` | `https://<project>.supabase.co` |
+| `VITE_SUPABASE_ANON_KEY` | anon key |
+| `VITE_SUPABASE_SECRET_KEY` | service_role key |
+| `CORS_ALLOWED_ORIGINS` | `https://marcob-client.onrender.com` |
+| `ADMIN_EMAILS` | (선택) `admin@marcob.studio` |
+| `AUTH_EMAIL_DOMAIN` | (선택) `marcob.studio` |
+
+배포 전 Supabase 마이그레이션: `./scripts/apply-supabase-migrations.sh`
 
 클라이언트 빌드 시 `VITE_API_BASE_URL`은 API 서비스 URL로 자동 연결됩니다.

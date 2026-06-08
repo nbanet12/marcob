@@ -3,20 +3,18 @@
 # Docs: https://render.com/docs/blueprint-spec
 
 services:
-  # Spring Boot API (Gradle)
+  # Spring Boot API (Docker)
   - type: web
     name: marcob-api
-    runtime: native
+    runtime: docker
     rootDir: server
-    buildCommand: chmod +x gradlew && ./gradlew bootJar -x test
-    startCommand: java -Dspring.profiles.active=prod -jar build/libs/jewelry-server-0.0.1-SNAPSHOT.jar
+    dockerfilePath: ./Dockerfile
+    dockerContext: .
     healthCheckPath: /api/health
     plan: free
     autoDeploy: true
     branch: main
     envVars:
-      - key: JAVA_VERSION
-        value: "17"
       - key: SPRING_PROFILES_ACTIVE
         value: prod
       - key: VITE_SUPABASE_URL
@@ -28,10 +26,16 @@ services:
       - key: SUPABASE_DB_URL
         sync: false
       - key: SUPABASE_DB_USER
-        value: postgres
+        sync: false
       - key: SUPABASE_DB_PASSWORD
         sync: false
+      - key: WEB_CLIENT_URL
+        sync: false
       - key: CORS_ALLOWED_ORIGINS
+        sync: false
+      - key: ADMIN_EMAILS
+        sync: false
+      - key: AUTH_EMAIL_DOMAIN
         sync: false
 
   # Vite + React static site

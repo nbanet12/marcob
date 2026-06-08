@@ -1,0 +1,12 @@
+build/
+.gradle/
+.idea/
+*.iml
+.mvn/
+out/
+bin/
+*.log
+.git/
+.gitignore
+run.sh
+scripts/
