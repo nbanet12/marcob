@@ -3,7 +3,7 @@ package com.objet.jewelry.controller;
 import com.objet.jewelry.catalog.ProductRepository;
 import com.objet.jewelry.model.Product;
 import com.objet.jewelry.service.CatalogService;
-import com.objet.jewelry.storage.SupabaseStorageService;
+import com.objet.jewelry.storage.ProductImageStorageService;
 import java.util.Map;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.access.prepost.PreAuthorize;
@@ -21,12 +21,12 @@ import org.springframework.web.multipart.MultipartFile;
 @PreAuthorize("hasRole('ADMIN')")
 public class AdminUploadController {
 
-    private final SupabaseStorageService storage;
+    private final ProductImageStorageService storage;
     private final CatalogService catalogService;
     private final ProductRepository products;
 
     public AdminUploadController(
-            SupabaseStorageService storage,
+            ProductImageStorageService storage,
             CatalogService catalogService,
             ProductRepository products
     ) {

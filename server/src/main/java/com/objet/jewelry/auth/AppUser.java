@@ -26,6 +26,9 @@ public class AppUser {
     @Column(nullable = false, length = 20)
     private UserRole role;
 
+    @Column(name = "password_hash", length = 100)
+    private String passwordHash;
+
     @Column(length = 40)
     private String phone;
 
@@ -161,5 +164,13 @@ public class AppUser {
 
     public void setEmail(String email) {
         this.email = email;
+    }
+
+    public String getPasswordHash() {
+        return passwordHash;
+    }
+
+    public void setPasswordHash(String passwordHash) {
+        this.passwordHash = passwordHash;
     }
 }

@@ -13,3 +13,5 @@ server/target
 # Legacy root artifacts (if any)
 node_modules
 dist
+.vercel
+.env*

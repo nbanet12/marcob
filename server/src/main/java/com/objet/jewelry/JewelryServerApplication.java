@@ -1,17 +1,18 @@
 package com.objet.jewelry;
 
 import com.objet.jewelry.config.AuthProperties;
+import com.objet.jewelry.config.BlobProperties;
 import com.objet.jewelry.config.CorsProperties;
-import com.objet.jewelry.config.SupabaseProperties;
 import com.objet.jewelry.config.TossProperties;
 import org.springframework.boot.SpringApplication;
 import org.springframework.boot.autoconfigure.SpringBootApplication;
+import org.springframework.boot.autoconfigure.security.servlet.UserDetailsServiceAutoConfiguration;
 import org.springframework.boot.context.properties.EnableConfigurationProperties;
 
-@SpringBootApplication
+@SpringBootApplication(exclude = UserDetailsServiceAutoConfiguration.class)
 @EnableConfigurationProperties({
         AuthProperties.class,
-        SupabaseProperties.class,
+        BlobProperties.class,
         CorsProperties.class,
         TossProperties.class
 })

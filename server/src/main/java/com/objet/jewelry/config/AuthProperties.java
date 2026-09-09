@@ -11,6 +11,10 @@ public class AuthProperties {
 
     private String emailDomain = "marcob.studio";
     private String adminEmails = "admin@marcob.studio";
+    private String jwtSecret = "local-dev-jwt-secret-change-me-32b";
+    private long jwtTtlSeconds = 60L * 60 * 24 * 7;
+    private String bootstrapAdminId = "admin";
+    private String bootstrapAdminPassword = "qwer1234";
 
     public String getEmailDomain() {
         return emailDomain;
@@ -26,6 +30,38 @@ public class AuthProperties {
 
     public void setAdminEmails(String adminEmails) {
         this.adminEmails = adminEmails;
+    }
+
+    public String getJwtSecret() {
+        return jwtSecret;
+    }
+
+    public void setJwtSecret(String jwtSecret) {
+        this.jwtSecret = jwtSecret;
+    }
+
+    public long getJwtTtlSeconds() {
+        return jwtTtlSeconds;
+    }
+
+    public void setJwtTtlSeconds(long jwtTtlSeconds) {
+        this.jwtTtlSeconds = jwtTtlSeconds;
+    }
+
+    public String getBootstrapAdminId() {
+        return bootstrapAdminId;
+    }
+
+    public void setBootstrapAdminId(String bootstrapAdminId) {
+        this.bootstrapAdminId = bootstrapAdminId;
+    }
+
+    public String getBootstrapAdminPassword() {
+        return bootstrapAdminPassword;
+    }
+
+    public void setBootstrapAdminPassword(String bootstrapAdminPassword) {
+        this.bootstrapAdminPassword = bootstrapAdminPassword;
     }
 
     public String normalizeEmail(String email) {

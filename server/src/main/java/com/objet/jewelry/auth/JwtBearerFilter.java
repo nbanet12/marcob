@@ -13,12 +13,14 @@ import org.springframework.stereotype.Component;
 import org.springframework.web.filter.OncePerRequestFilter;
 
 @Component
-public class SupabaseBearerFilter extends OncePerRequestFilter {
+public class JwtBearerFilter extends OncePerRequestFilter {
 
-    private final AuthService authService;
+    private final JwtService jwtService;
+    private final AppUserRepository users;
 
-    public SupabaseBearerFilter(AuthService authService) {
-        this.authService = authService;
+    public JwtBearerFilter(JwtService jwtService, AppUserRepository users) {
+        this.jwtService = jwtService;
+        this.users = users;
     }
 
     @Override
@@ -32,14 +34,16 @@ public class SupabaseBearerFilter extends OncePerRequestFilter {
             String token = header.substring(7).trim();
             if (!token.isEmpty() && SecurityContextHolder.getContext().getAuthentication() == null) {
                 try {
-                    UserDto user = authService.me(token);
-                    var principal = new AuthUserPrincipal(user, token);
-                    var auth = new UsernamePasswordAuthenticationToken(
-                            principal,
-                            token,
-                            principal.getAuthorities()
-                    );
-                    SecurityContextHolder.getContext().setAuthentication(auth);
+                    AppUser profile = users.findById(jwtService.parseUserId(token)).orElse(null);
+                    if (profile != null && !profile.isWithdrawn()) {
+                        var principal = new AuthUserPrincipal(UserDto.from(profile), token);
+                        var auth = new UsernamePasswordAuthenticationToken(
+                                principal,
+                                token,
+                                principal.getAuthorities()
+                        );
+                        SecurityContextHolder.getContext().setAuthentication(auth);
+                    }
                 } catch (AuthException ignored) {
                     SecurityContextHolder.clearContext();
                 }
