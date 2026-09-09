@@ -2,25 +2,26 @@ import { ProductPhoto } from '../../components';
 import OpenCountdown from '../../components/OpenCountdown';
 import { fmtPrice } from '../../data';
 import { getPurchasePhase, normalizeSizeStock } from '../../lib/productAvailability';
+import { splitProductImages } from '../../api/catalogApi';
 
-function GalleryImage({ form, slot, index, slotDef }) {
+function GalleryImage({ form, slot, index }) {
   const img = slot;
   if (img?.url) {
     return (
-      <div className="admin-pdp-preview__photo" style={{ aspectRatio: img.ratio || slotDef?.ratio || '4/5' }}>
-        <img src={img.url} alt="" />
+      <div className="admin-pdp-preview__photo" style={{ aspectRatio: 'auto' }}>
+        <img src={img.url} alt="" style={{ width: '100%', height: 'auto', objectFit: 'contain' }} />
       </div>
     );
   }
+  if (index !== 0) return null;
   return (
     <ProductPhoto
       tone={form.tone || 'bone'}
       kind={form.kind || 'ring'}
-      refLabel={slotDef?.refLabel || form.ref}
-      topR={index === 0 ? form.editionLabel?.toUpperCase() : slotDef?.topR}
-      botL={index === 0 ? form.mat?.toUpperCase() : slotDef?.botL}
-      botR={slotDef?.botR}
-      ratio={slotDef?.ratio || '4/5'}
+      refLabel={form.ref}
+      topR={form.editionLabel?.toUpperCase()}
+      botL={form.mat?.toUpperCase()}
+      ratio="4/5"
     />
   );
 }
@@ -32,7 +33,11 @@ function BuyPanel({ form }) {
 
   return (
     <aside className="admin-pdp-preview__buy">
-      <div className="admin-pdp-preview__eyebrow">N° 037 of 240 · {form.editionLabel || '—'}</div>
+      <div className="admin-pdp-preview__eyebrow">
+        {form.idx != null ? `N° ${String(form.idx).padStart(3, '0')}` : (form.ref || 'REF')}
+        {' · '}
+        {form.editionLabel || '—'}
+      </div>
       <h2 className="admin-pdp-preview__title">{form.name || '상품명'}</h2>
       <div className="admin-pdp-preview__ref">{form.ref || 'REF'} · {form.mat || '재질'}</div>
       <p className="admin-pdp-preview__lead">
@@ -72,54 +77,33 @@ function BuyPanel({ form }) {
   );
 }
 
-const GALLERY_META = [
-  { ratio: '4/5' },
-  { ratio: '1/1', refLabel: 'VIEW 02', botL: 'DETAIL' },
-  { ratio: '1/1', refLabel: 'VIEW 03', botL: 'WORN' },
-  { ratio: '16/9', refLabel: 'VIEW 04', botL: 'SCALE', botR: 'REF 16.5 MM' },
-];
-
 export function ProductAdminPreview({ form, device }) {
-  const images = (form.images || []).filter((i) => i?.url);
-  const hero = images[0] || (form.imageUrl ? { url: form.imageUrl, ratio: '4/5' } : null);
-  const galleryItems = GALLERY_META.map((meta, i) => images[i] || (i === 0 && hero ? hero : null));
-
-  if (device === 'web') {
-    return (
-      <div className="admin-pdp-preview admin-pdp-preview--web">
-        <div className="admin-pdp-preview__crumb">
-          <span>Shop</span><span>/</span><span>{form.cat || 'Category'}</span><span>/</span><span>{form.name || '상품명'}</span>
-        </div>
-        <div className="admin-pdp-preview__main">
-          <div className="admin-pdp-preview__gallery">
-            <GalleryImage form={form} slot={galleryItems[0]} index={0} slotDef={GALLERY_META[0]} />
-            <div className="admin-pdp-preview__gallery-row">
-              <GalleryImage form={form} slot={galleryItems[1]} index={1} slotDef={GALLERY_META[1]} />
-              <GalleryImage form={form} slot={galleryItems[2]} index={2} slotDef={GALLERY_META[2]} />
-            </div>
-            <GalleryImage form={form} slot={galleryItems[3]} index={3} slotDef={GALLERY_META[3]} />
-          </div>
-          <BuyPanel form={form} />
-        </div>
-        <div className="admin-pdp-preview__summary">
-          <div><strong>노출</strong> · {form.visible !== false ? '샵 표시' : '숨김'}</div>
-          <div><strong>오픈</strong> · {form.publishAt || '즉시'}</div>
-        </div>
-      </div>
-    );
-  }
+  const { gallery, details } = splitProductImages(form);
 
   return (
-    <div className="admin-pdp-preview admin-pdp-preview--mobile">
-      <div className="admin-pdp-preview__crumb admin-pdp-preview__crumb--compact">
-        <span>Shop</span><span>/</span><span>{form.name || '상품명'}</span>
+    <div className={`admin-pdp-preview admin-pdp-preview--${device === 'web' ? 'web' : 'mobile'}`}>
+      <div className="admin-pdp-preview__crumb">
+        <span>Shop</span><span>/</span><span>{form.cat || 'Category'}</span><span>/</span><span>{form.name || '상품명'}</span>
       </div>
-      <div className="admin-pdp-preview__gallery admin-pdp-preview__gallery--stack">
-        {galleryItems.slice(0, 3).map((slot, i) => (
-          <GalleryImage key={i} form={form} slot={slot} index={i} slotDef={GALLERY_META[i]} />
-        ))}
+      <div className={`admin-pdp-preview__main${device !== 'web' ? ' admin-pdp-preview__main--stack' : ''}`}>
+        <div className="admin-pdp-preview__gallery">
+          <GalleryImage form={form} slot={gallery[0]} index={0} />
+          {gallery.length > 1 ? (
+            <div className="admin-pdp-preview__eyebrow" style={{ marginTop: 8 }}>
+              스와이프 {gallery.length}장
+            </div>
+          ) : null}
+          {details.map((img, i) => (
+            <GalleryImage key={`${img.url}-${i}`} form={form} slot={img} index={i + 1} />
+          ))}
+        </div>
+        <BuyPanel form={form} />
       </div>
-      <BuyPanel form={form} />
+      <div className="admin-pdp-preview__summary">
+        <div><strong>노출</strong> · {form.visible !== false ? '샵 표시' : '숨김'}</div>
+        <div><strong>오픈</strong> · {form.publishAt || '즉시'}</div>
+        <div><strong>이미지</strong> · 스와이프 {gallery.length} · 상세 {details.length}</div>
+      </div>
     </div>
   );
 }

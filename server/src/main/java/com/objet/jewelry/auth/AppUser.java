@@ -26,6 +26,30 @@ public class AppUser {
     @Column(nullable = false, length = 20)
     private UserRole role;
 
+    @Column(length = 40)
+    private String phone;
+
+    @Column(name = "default_zip", length = 10)
+    private String defaultZip;
+
+    @Column(name = "default_address", length = 512)
+    private String defaultAddress;
+
+    @Column(name = "default_address_detail", length = 255)
+    private String defaultAddressDetail;
+
+    @Column(name = "agreed_terms_at")
+    private Instant agreedTermsAt;
+
+    @Column(name = "agreed_privacy_at")
+    private Instant agreedPrivacyAt;
+
+    @Column(name = "agreed_third_party_at")
+    private Instant agreedThirdPartyAt;
+
+    @Column(name = "withdrawn_at")
+    private Instant withdrawnAt;
+
     @Column(nullable = false)
     private Instant createdAt = Instant.now();
 
@@ -51,6 +75,66 @@ public class AppUser {
         return name;
     }
 
+    public void setName(String name) {
+        this.name = name;
+    }
+
+    public String getPhone() {
+        return phone;
+    }
+
+    public void setPhone(String phone) {
+        this.phone = phone;
+    }
+
+    public String getDefaultZip() {
+        return defaultZip;
+    }
+
+    public void setDefaultZip(String defaultZip) {
+        this.defaultZip = defaultZip;
+    }
+
+    public String getDefaultAddress() {
+        return defaultAddress;
+    }
+
+    public void setDefaultAddress(String defaultAddress) {
+        this.defaultAddress = defaultAddress;
+    }
+
+    public String getDefaultAddressDetail() {
+        return defaultAddressDetail;
+    }
+
+    public void setDefaultAddressDetail(String defaultAddressDetail) {
+        this.defaultAddressDetail = defaultAddressDetail;
+    }
+
+    public Instant getAgreedTermsAt() {
+        return agreedTermsAt;
+    }
+
+    public void setAgreedTermsAt(Instant agreedTermsAt) {
+        this.agreedTermsAt = agreedTermsAt;
+    }
+
+    public Instant getAgreedPrivacyAt() {
+        return agreedPrivacyAt;
+    }
+
+    public void setAgreedPrivacyAt(Instant agreedPrivacyAt) {
+        this.agreedPrivacyAt = agreedPrivacyAt;
+    }
+
+    public Instant getAgreedThirdPartyAt() {
+        return agreedThirdPartyAt;
+    }
+
+    public void setAgreedThirdPartyAt(Instant agreedThirdPartyAt) {
+        this.agreedThirdPartyAt = agreedThirdPartyAt;
+    }
+
     public UserRole getRole() {
         return role;
     }
@@ -59,7 +143,23 @@ public class AppUser {
         this.role = role;
     }
 
+    public Instant getWithdrawnAt() {
+        return withdrawnAt;
+    }
+
+    public void setWithdrawnAt(Instant withdrawnAt) {
+        this.withdrawnAt = withdrawnAt;
+    }
+
+    public boolean isWithdrawn() {
+        return withdrawnAt != null;
+    }
+
     public Instant getCreatedAt() {
         return createdAt;
+    }
+
+    public void setEmail(String email) {
+        this.email = email;
     }
 }

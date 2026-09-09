@@ -13,7 +13,7 @@ public final class ProductMapper {
     public static Product toDto(ProductEntity entity) {
         List<ProductImage> images = entity.getImages().stream()
                 .filter(img -> img.getUrl() != null && !img.getUrl().isBlank())
-                .map(img -> new ProductImage(img.getUrl(), img.getRatio(), img.getLabel()))
+                .map(img -> new ProductImage(img.getUrl(), img.getRatio(), img.getLabel(), img.getRole()))
                 .toList();
 
         List<ProductSize> sizes = entity.getSizes().stream()
@@ -45,7 +45,8 @@ public final class ProductMapper {
                 entity.getPreOrderStartAt(),
                 entity.getPreOrderEndAt(),
                 entity.isPreOrderWindowOpen(),
-                entity.isShowBeforeOpen()
+                entity.isShowBeforeOpen(),
+                entity.getSortOrder()
         );
     }
 
@@ -65,14 +66,23 @@ public final class ProductMapper {
         entity.setPreOrderStartAt(request.preOrderStartAt());
         entity.setPreOrderEndAt(request.preOrderEndAt());
         entity.setShowBeforeOpen(request.showBeforeOpen() != null && request.showBeforeOpen());
+        if (request.sortOrder() != null) {
+            entity.setSortOrder(request.sortOrder());
+        }
 
         if (request.images() != null) {
-            entity.setImages(request.images().stream()
+            List<ProductImageEmbeddable> mapped = request.images().stream()
                     .filter(img -> img.url() != null && !img.url().isBlank())
-                    .map(img -> new ProductImageEmbeddable(img.url(), img.ratio(), img.label()))
-                    .toList());
-            if (!entity.getImages().isEmpty()) {
-                entity.setImageUrl(entity.getImages().get(0).getUrl());
+                    .map(img -> new ProductImageEmbeddable(img.url(), img.ratio(), img.label(), img.role()))
+                    .toList();
+            List<ProductImageEmbeddable> gallery = mapped.stream().filter(img -> !img.isDetail()).toList();
+            List<ProductImageEmbeddable> details = mapped.stream().filter(ProductImageEmbeddable::isDetail).toList();
+            List<ProductImageEmbeddable> ordered = new java.util.ArrayList<>(gallery.size() + details.size());
+            ordered.addAll(gallery);
+            ordered.addAll(details);
+            entity.setImages(ordered);
+            if (!gallery.isEmpty()) {
+                entity.setImageUrl(gallery.get(0).getUrl());
             } else if (request.imageUrl() != null) {
                 entity.setImageUrl(request.imageUrl());
             }

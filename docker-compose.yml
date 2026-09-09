@@ -1,0 +1,25 @@
+# AWS EC2 — Spring Boot API. DB는 AWS RDS MySQL.
+#   cp .env.example .env && docker compose up -d --build
+# Vercel(HTTPS)에서 호출하려면 API도 HTTPS 여야 합니다. HTTP IP:8080 은 브라우저가 차단합니다.
+
+services:
+  api:
+    build:
+      context: ./server
+      dockerfile: Dockerfile
+    image: marcob-api:latest
+    container_name: marcob-api
+    restart: unless-stopped
+    ports:
+      - "${API_PORT:-8080}:8080"
+    env_file:
+      - .env
+    environment:
+      SPRING_PROFILES_ACTIVE: prod
+      PORT: "8080"
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "http://localhost:8080/api/health"]
+      interval: 30s
+      timeout: 5s
+      retries: 5
+      start_period: 75s

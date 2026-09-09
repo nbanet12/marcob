@@ -1,11 +1,12 @@
 import {
-  Reveal, Footer, ProductPhoto, Marquee, navigate,
+  Reveal, Footer, ProductPhoto, Marquee, Link,
 } from '../components';
 import EditablePhotoSlot from '../components/EditablePhotoSlot';
 import HomeStickyShowcase from '../components/HomeStickyShowcase';
 import { useHomeImageEdit, HOME_IMAGE_SLOTS } from '../context/HomeImageEdit';
 import { fmtPrice } from '../data';
 import { useCatalog } from '../context/CatalogContext';
+import { shopProductPath } from '../lib/productRoutes';
 
 const FEATURED_IMAGE_SLOTS = [
   HOME_IMAGE_SLOTS.cardA,
@@ -23,14 +24,6 @@ export default function Home() {
   const { editMode, pickSlot, getImage } = useHomeImageEdit();
   const heroSrc = editMode ? getImage(HOME_IMAGE_SLOTS.hero) : null;
 
-  const cardLink = (path, e) => {
-    if (editMode) {
-      e.preventDefault();
-      return;
-    }
-    navigate(path);
-  };
-
   return (
     <main className="page-enter">
       {/* ===== HERO ===== */}
@@ -39,7 +32,7 @@ export default function Home() {
           className={`home-hero-visual${editMode ? ' home-hero-visual--edit' : ''}`}
           style={{
             background: heroSrc
-              ? '#0c0b09'
+              ? '#1A1A1A'
               : 'linear-gradient(180deg, var(--hero-bg-top) 0%, color-mix(in srgb, var(--hero-bg-top) 42%, var(--hero-bg-bottom)) 55%, var(--hero-bg-bottom) 100%)',
           }}
           onClick={editMode ? (e) => { e.preventDefault(); pickSlot(HOME_IMAGE_SLOTS.hero); } : undefined}
@@ -94,9 +87,9 @@ export default function Home() {
                 <p className="home-hero-lead" style={{ fontSize: 14, lineHeight: 1.65 }}>
                   {home.heroLead}
                 </p>
-                <button className="btn dark" style={{ marginTop: 28 }} onClick={() => navigate('/shop')}>
+                <Link className="btn dark" to="/shop" style={{ marginTop: 28 }}>
                   Enter the edition <span className="arr">→</span>
-                </button>
+                </Link>
               </div>
             </Reveal>
           </div>
@@ -130,7 +123,7 @@ export default function Home() {
             const layout = layouts[i] || layouts[0];
             return (
               <Reveal key={p.id} delay={layout.delay} className={layout.cls}>
-                <a className="product-card" onClick={(e) => cardLink(`/shop/${p.idx}`, e)}>
+                <Link className="product-card" to={shopProductPath(p)} onClick={(e) => { if (editMode) e.preventDefault(); }}>
                   <EditablePhotoSlot slotId={FEATURED_IMAGE_SLOTS[i]} ratio={layout.ratio}>
                     <ProductPhoto tone={p.tone} kind={p.kind} refLabel={`N° 0${i + 1}`} topR={getProductEditionLabel(p)?.toUpperCase()} botL={p.mat?.toUpperCase()} ratio={layout.ratio} />
                   </EditablePhotoSlot>
@@ -141,7 +134,7 @@ export default function Home() {
                     </div>
                     <div className="price">{fmtPrice(p.price)}</div>
                   </div>
-                </a>
+                </Link>
               </Reveal>
             );
           })}
@@ -155,26 +148,27 @@ export default function Home() {
         </div>
 
         <div className="home-featured-section__cta">
-          <button className="btn ghost" onClick={() => navigate('/shop')}>View all 12 pieces <span className="arr">→</span></button>
+          <Link className="btn ghost" to="/shop">View all 12 pieces <span className="arr">→</span></Link>
         </div>
       </section>
 
-      {/* ===== Dark editorial banner ===== */}
+      {/* ===== Atelier banner ===== */}
       <section style={{ marginTop: 160, padding: '0 var(--gx)' }}>
         <Reveal>
           <div style={{
             position: 'relative', height: 'clamp(440px, 56vw, 720px)',
-            background: 'linear-gradient(180deg, #2a2724 0%, #14120f 100%)',
-            overflow: 'hidden', color: 'var(--bone)'
+            background: 'color-mix(in srgb, var(--bone) 90%, var(--ink))',
+            overflow: 'hidden', color: 'var(--ink)',
+            border: '1px solid var(--line)',
           }}>
-            <div style={{ position: 'absolute', inset: 0, backgroundImage: 'radial-gradient(rgba(255,255,255,0.04) 1px, transparent 1px), radial-gradient(rgba(0,0,0,0.1) 1px, transparent 1px)', backgroundSize: '3px 3px, 5px 5px', mixBlendMode: 'overlay', opacity: 0.6 }} />
+            <div style={{ position: 'absolute', inset: 0, backgroundImage: 'radial-gradient(rgba(26,26,26,0.04) 1px, transparent 1px), radial-gradient(rgba(26,26,26,0.06) 1px, transparent 1px)', backgroundSize: '3px 3px, 5px 5px', mixBlendMode: 'multiply', opacity: 0.55 }} />
             <div style={{ position: 'absolute', left: 0, right: 0, top: '50%', transform: 'translateY(-50%)', textAlign: 'center', padding: '0 24px' }}>
-              <div className="eyebrow" style={{ color: 'rgba(217,209,191,0.6)', marginBottom: 32 }}>02 — The atelier</div>
-              <h2 className="display" style={{ fontSize: 'clamp(40px, 8vw, 96px)', lineHeight: 0.95, color: 'var(--bone)' }}>
-                Made in <span className="display-italic" style={{ color: 'var(--champagne)' }}>quiet rooms,</span><br/>
+              <div className="eyebrow" style={{ marginBottom: 32 }}>02 — The atelier</div>
+              <h2 className="display" style={{ fontSize: 'clamp(40px, 8vw, 96px)', lineHeight: 0.95, color: 'var(--ink)' }}>
+                Made in <span className="display-italic">quiet rooms,</span><br/>
                 in a small studio in Seongsu.
               </h2>
-              <button className="btn light" style={{ marginTop: 40 }} onClick={() => navigate('/story')}>Visit the atelier <span className="arr">→</span></button>
+              <Link className="btn ghost" to="/story" style={{ marginTop: 40 }}>Visit the atelier <span className="arr">→</span></Link>
             </div>
             <div className="ate-meta">
               <span>37°32'47.4"N 127°03'21.6"E</span>
@@ -195,13 +189,13 @@ export default function Home() {
             { name: 'Objects',    count: '7 pieces',  kind: 'cuff',    tone: 'warm' },
           ].map((c, i) => (
             <Reveal key={i} delay={i * 90}>
-              <a className="product-card" onClick={() => navigate('/shop')}>
+              <Link className="product-card" to="/shop">
                 <ProductPhoto tone={c.tone} kind={c.kind} refLabel={`0${i+1}`} topR="CATEGORY" ratio="3/4" />
                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', marginTop: 18 }}>
                   <h3 className="display" style={{ fontSize: 'clamp(22px, 2.5vw, 32px)' }}>{c.name}</h3>
                   <span className="eyebrow">{c.count} →</span>
                 </div>
-              </a>
+              </Link>
             </Reveal>
           ))}
         </div>
@@ -226,7 +220,7 @@ export default function Home() {
       <section style={{ padding: '160px var(--gx) 0' }}>
         <Reveal>
           <div style={{ display: 'flex', justifyContent: 'flex-end', marginBottom: 64 }}>
-            <a className="eyebrow" style={{ textDecoration: 'underline', textUnderlineOffset: 6, cursor: 'pointer' }} onClick={() => navigate('/story')}>All dispatches →</a>
+            <Link className="eyebrow" to="/story" style={{ textDecoration: 'underline', textUnderlineOffset: 6 }}>All dispatches →</Link>
           </div>
         </Reveal>
         <div className="journal-grid">
@@ -236,11 +230,11 @@ export default function Home() {
             { num: 'N° 12', date: 'Mar 2026', title: 'Why we cast in lost-wax, still', kind: 'ring', tone: 'warm',  read: '4 min' },
           ].slice(0, home.journalPreviewCount || 3).map((j, i) => (
             <Reveal key={i} delay={i * 90}>
-              <article style={{ cursor: 'pointer' }} onClick={() => navigate('/story')}>
+              <Link to="/story" style={{ display: 'block', color: 'inherit', textDecoration: 'none' }}>
                 <ProductPhoto tone={j.tone} kind={j.kind} refLabel={j.num} topR="JOURNAL" botL={j.read} ratio="4/3" />
                 <div className="eyebrow" style={{ marginTop: 18, marginBottom: 12 }}>{j.date} · {j.read} read</div>
                 <h3 className="display" style={{ fontSize: 'clamp(22px, 2.4vw, 30px)', lineHeight: 1.1 }}>{j.title}</h3>
-              </article>
+              </Link>
             </Reveal>
           ))}
         </div>
@@ -280,7 +274,7 @@ export default function Home() {
           position: absolute; bottom: 24px; left: 32px; right: 32px;
           display: flex; justify-content: space-between;
           font-family: var(--mono); font-size: 10px; letter-spacing: 0.18em;
-          color: rgba(217,209,191,0.55); text-transform: uppercase;
+          color: var(--pewter); text-transform: uppercase;
         }
 
         @media (max-width: 900px) {

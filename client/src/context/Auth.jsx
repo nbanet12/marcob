@@ -1,5 +1,5 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
-import { apiLogin, apiMe, apiRegister, getToken, setToken } from '../api/authApi';
+import { apiChangePassword, apiLogin, apiMe, apiRegister, apiUpdateMe, apiAgreeConsents, getToken, setToken } from '../api/authApi';
 
 const AuthContext = createContext(null);
 
@@ -16,7 +16,14 @@ export function AuthProvider({ children }) {
       }
       try {
         const me = await apiMe();
-        if (!cancelled) setUser(me);
+        if (!cancelled) {
+          if (!me) {
+            setToken(null);
+            setUser(null);
+          } else {
+            setUser(me);
+          }
+        }
       } catch {
         setToken(null);
         if (!cancelled) setUser(null);
@@ -27,9 +34,16 @@ export function AuthProvider({ children }) {
     return () => { cancelled = true; };
   }, []);
 
-  const register = useCallback(async ({ name, email, password }) => {
+  const register = useCallback(async ({ name, email, password, agreedTerms, agreedPrivacy, agreedThirdParty }) => {
     try {
-      const data = await apiRegister({ name, email, password });
+      const data = await apiRegister({
+        name,
+        email,
+        password,
+        agreedTerms,
+        agreedPrivacy,
+        agreedThirdParty,
+      });
       setToken(data.token);
       setUser(data.user);
       return { ok: true };
@@ -43,7 +57,7 @@ export function AuthProvider({ children }) {
       const data = await apiLogin({ email, password });
       setToken(data.token);
       setUser(data.user);
-      return { ok: true };
+      return { ok: true, user: data.user };
     } catch (e) {
       return { ok: false, error: e.message || '로그인에 실패했습니다.' };
     }
@@ -54,11 +68,54 @@ export function AuthProvider({ children }) {
     setUser(null);
   }, []);
 
+  const refreshUser = useCallback(async () => {
+    if (!getToken()) {
+      setUser(null);
+      return null;
+    }
+    const me = await apiMe();
+    setUser(me);
+    return me;
+  }, []);
+
+  const updateProfile = useCallback(async (body) => {
+    const me = await apiUpdateMe(body);
+    setUser(me);
+    return me;
+  }, []);
+
+  const changePassword = useCallback(async ({ currentPassword, newPassword }) => {
+    const data = await apiChangePassword({ currentPassword, newPassword });
+    if (data.user) setUser(data.user);
+    return data;
+  }, []);
+
+  const applySession = useCallback(async (token) => {
+    setToken(token);
+    const me = await apiMe();
+    if (!me) {
+      setToken(null);
+      setUser(null);
+      throw new Error('세션이 만료되었습니다.');
+    }
+    setUser(me);
+    return me;
+  }, []);
+
+  const agreeConsents = useCallback(async (body) => {
+    const me = await apiAgreeConsents(body);
+    setUser(me);
+    return me;
+  }, []);
+
   const isAdmin = user?.role === 'ADMIN';
 
   const value = useMemo(
-    () => ({ user, ready, isAdmin, register, login, logout }),
-    [user, ready, isAdmin, register, login, logout],
+    () => ({
+      user, ready, isAdmin, register, login, logout, refreshUser,
+      updateProfile, changePassword, applySession, agreeConsents,
+    }),
+    [user, ready, isAdmin, register, login, logout, refreshUser, updateProfile, changePassword, applySession, agreeConsents],
   );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;

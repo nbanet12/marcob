@@ -1,89 +1,212 @@
-import { useMemo } from 'react';
+import { useEffect, useState } from 'react';
 import { navigate } from '../../hooks/useRoute';
-import { getAdminState } from '../store';
-import { ADMIN_FEATURES, ADMIN_BASE } from '../features';
-import { AdminStat, FeLink } from '../components';
+import { ADMIN_BASE } from '../features';
+import { AdminLoading, AdminPill } from '../components';
+import { useAdminHeader } from '../chrome';
 import { fmtPrice } from '../../data';
+import {
+  apiAdminDashboard,
+  apiAdminOrders,
+  apiAdminInquiries,
+  apiAdminCustomRequests,
+  ORDER_STATUS_LABEL,
+} from '../../api/commerceApi';
+
+function formatWhen(iso) {
+  if (!iso) return '';
+  try {
+    return new Date(iso).toLocaleString('ko-KR', { dateStyle: 'medium', timeStyle: 'short' });
+  } catch {
+    return iso;
+  }
+}
+
+function statusKind(status) {
+  if (status === 'PLACED' || status === 'ACCEPTED') return 'warn';
+  if (status === 'DELIVERED') return 'ok';
+  if (status === 'CANCELLED' || status === 'REFUNDED') return 'quiet';
+  return 'plain';
+}
 
 export default function Dashboard() {
-  const state = getAdminState();
+  const [stats, setStats] = useState(null);
+  const [orders, setOrders] = useState([]);
+  const [queue, setQueue] = useState([]);
+  const [error, setError] = useState('');
 
-  const stats = useMemo(() => {
-    const pendingOrders = state.orders.filter((o) => o.status === 'pending').length;
-    const revenue = state.orders
-      .filter((o) => !['cancelled'].includes(o.status))
-      .reduce((s, o) => s + o.amount, 0);
-    const lowStock = Object.values(state.inventory).filter((i) => i.total <= 2).length;
-    return {
-      products: state.products.length,
-      collections: state.collections.length,
-      orders: state.orders.length,
-      pendingOrders,
-      revenue,
-      customers: state.customers.length,
-      newsletter: state.newsletter.length,
-      lowStock,
-    };
-  }, [state]);
+  useAdminHeader({ count: '' });
+
+  useEffect(() => {
+    let cancelled = false;
+    Promise.all([
+      apiAdminDashboard(),
+      apiAdminOrders().catch(() => []),
+      apiAdminInquiries().catch(() => []),
+      apiAdminCustomRequests().catch(() => []),
+    ])
+      .then(([dash, orderList, inquiries, customs]) => {
+        if (cancelled) return;
+        setStats(dash);
+        setOrders(orderList || []);
+        setQueue([
+          ...(inquiries || []).map((it) => ({ ...it, kind: 'inquiry', subject: it.subject, who: it.userName || it.email || '' })),
+          ...(customs || []).map((it) => ({ ...it, kind: 'custom', subject: it.title, who: it.userName || it.email || '' })),
+        ]);
+      })
+      .catch((err) => {
+        if (!cancelled) setError(err.message || '대시보드를 불러오지 못했습니다.');
+      });
+    return () => { cancelled = true; };
+  }, []);
+
+  if (error) return <p className="admin-status-bar__warn">{error}</p>;
+  if (!stats) return <AdminLoading label="대시보드 불러오는 중…" />;
+
+  const shipping = stats.shippingOrders ?? orders.filter((o) => o.status === 'SHIPPING').length;
+  const unpaid = stats.unpaidOrders ?? orders.filter((o) => o.paymentStatus === 'PENDING').length;
+  const openQueue = (stats.openInquiries || 0) + (stats.openCustomRequests || 0)
+    || queue.filter((q) => ['OPEN', 'SUBMITTED', 'REVIEWING'].includes(q.status)).length;
+
+  const cards = [
+    {
+      label: '처리 대기 주문',
+      value: stats.pendingOrders,
+      unit: '건',
+      sub: `미결제 ${unpaid}건 포함`,
+      tag: stats.pendingOrders ? '확인 필요' : '없음',
+      kind: stats.pendingOrders ? 'warn' : 'ok',
+      go: `${ADMIN_BASE}/orders`,
+    },
+    {
+      label: '배송중',
+      value: shipping,
+      unit: '건',
+      sub: '운송장 등록 완료',
+      tag: '진행',
+      kind: 'plain',
+      go: `${ADMIN_BASE}/orders`,
+    },
+    {
+      label: '재고 주의',
+      value: stats.lowStock,
+      unit: '개',
+      sub: '품절 또는 2개 이하',
+      tag: stats.lowStock ? '보충' : '정상',
+      kind: stats.lowStock ? 'warn' : 'ok',
+      go: `${ADMIN_BASE}/inventory`,
+    },
+    {
+      label: '미처리 문의',
+      value: openQueue,
+      unit: '건',
+      sub: '문의 · 커스텀 합계',
+      tag: openQueue ? '답변 필요' : '없음',
+      kind: openQueue ? 'warn' : 'ok',
+      go: `${ADMIN_BASE}/queue`,
+    },
+    {
+      label: '결제 완료 매출',
+      value: String(stats.revenue || 0).replace(/\B(?=(\d{3})+(?!\d))/g, ','),
+      unit: '원',
+      sub: '누적',
+      tag: '누적',
+      kind: 'quiet',
+      go: `${ADMIN_BASE}/orders`,
+    },
+  ];
+
+  const inbox = [];
+  orders.filter((o) => o.status === 'PLACED').slice(0, 4).forEach((o) => {
+    inbox.push({
+      title: `${o.ref} · ${o.customerName || ''} 주문 접수 대기`,
+      meta: `${formatWhen(o.createdAt)} · ${fmtPrice(o.totalAmount)}`,
+      warn: true,
+      act: '접수 처리',
+      go: `${ADMIN_BASE}/orders/${o.id}`,
+    });
+  });
+  queue.filter((q) => q.status === 'OPEN' || q.status === 'SUBMITTED').slice(0, 4).forEach((q) => {
+    inbox.push({
+      title: q.subject,
+      meta: `${q.kind === 'custom' ? '커스텀' : '문의'} · ${q.who} · ${(q.createdAt || '').slice(0, 10)}`,
+      warn: false,
+      act: '답변',
+      go: `${ADMIN_BASE}/queue`,
+    });
+  });
 
   return (
     <>
-      <div className="admin-grid admin-grid--stats" style={{ marginBottom: 28 }}>
-        <AdminStat label="상품" value={stats.products} sub={`노출 ${state.products.filter((p) => state.inventory[p.id]?.visible !== false).length}`} />
-        <AdminStat label="컬렉션" value={stats.collections} />
-        <AdminStat label="주문·예약" value={stats.orders} sub={`대기 ${stats.pendingOrders}`} />
-        <AdminStat label="매출(누적)" value={fmtPrice(stats.revenue)} />
-        <AdminStat label="회원" value={stats.customers} />
-        <AdminStat label="뉴스레터" value={stats.newsletter} />
-        <AdminStat label="재고 부족" value={stats.lowStock} sub="2개 이하 SKU" />
-      </div>
-
-      <div className="admin-grid admin-grid--2" style={{ marginBottom: 28 }}>
-        <div className="admin-card">
-          <div className="admin-card__title">최근 주문</div>
-          {state.orders.slice(0, 5).map((o) => (
-            <div key={o.id} style={{ display: 'flex', justifyContent: 'space-between', padding: '10px 0', borderBottom: '1px solid var(--line)', fontSize: 13 }}>
-              <span>{o.ref} · {o.productName}</span>
-              <span style={{ color: 'var(--pewter)' }}>{o.status}</span>
+      <div className="admin-today-grid">
+        {cards.map((c) => (
+          <button key={c.label} type="button" className="admin-today-card" onClick={() => navigate(c.go)}>
+            <div className="admin-today-card__top">
+              <span>{c.label}</span>
+              <AdminPill kind={c.kind}>{c.tag}</AdminPill>
             </div>
-          ))}
-          <button type="button" className="admin-btn" style={{ marginTop: 16 }} onClick={() => navigate(`${ADMIN_BASE}/orders`)}>
-            전체 주문 →
+            <div className="admin-today-card__value">
+              <strong>{c.value}</strong>
+              <span>{c.unit}</span>
+            </div>
+            <div className="admin-today-card__sub">{c.sub}</div>
           </button>
-        </div>
-        <div className="admin-card">
-          <div className="admin-card__title">빠른 작업</div>
-          <div className="admin-actions" style={{ flexDirection: 'column', alignItems: 'stretch' }}>
-            <button type="button" className="admin-btn admin-btn--primary" onClick={() => navigate(`${ADMIN_BASE}/products`)}>상품 관리</button>
-            <button type="button" className="admin-btn" onClick={() => navigate(`${ADMIN_BASE}/home`)}>홈 콘텐츠 편집</button>
-            <button type="button" className="admin-btn" onClick={() => navigate(`${ADMIN_BASE}/inventory`)}>재고 확인</button>
-            <FeLink route="/" label="스토어프론트 열기" />
-          </div>
-        </div>
+        ))}
       </div>
 
-      <div className="admin-card">
-        <div className="admin-card__title">기능 ↔ FE 화면 매핑 (백엔드 검토용)</div>
-        <div className="admin-feature-map">
-          <div className="admin-feature-row">
-            <span>관리 기능</span>
-            <span>설명</span>
-            <span>FE 화면</span>
-            <span>API (제안)</span>
+      <div className="admin-dash-grid">
+        <section className="admin-panel">
+          <div className="admin-panel__head">
+            <span className="admin-panel__title">지금 처리해야 할 일</span>
+            <span className="admin-panel__hint">우선순위 순</span>
           </div>
-          {ADMIN_FEATURES.map((f) => (
-            <div key={f.id} className="admin-feature-row">
-              <button type="button" className="admin-btn admin-btn--ghost" style={{ padding: 0, justifyContent: 'flex-start' }} onClick={() => navigate(f.path)}>
-                {f.label}
+          {inbox.length === 0 ? (
+            <div className="admin-empty">처리할 항목이 없습니다.</div>
+          ) : inbox.slice(0, 8).map((t, i) => (
+            <div key={`${t.title}-${i}`} className="admin-inbox-row">
+              <span className={`admin-inbox-dot${t.warn ? ' is-warn' : ''}`} />
+              <div style={{ minWidth: 0, flex: 1 }}>
+                <div className="admin-inbox-row__title">{t.title}</div>
+                <div className="admin-inbox-row__meta">{t.meta}</div>
+              </div>
+              <button type="button" className="admin-btn admin-btn--sm" onClick={() => navigate(t.go)}>
+                {t.act}
               </button>
-              <span style={{ color: 'var(--ink-2)' }}>{f.description}</span>
-              <span>
-                {f.feRoute ? <FeLink route={f.feRoute} /> : '—'}
-                {f.feDetail ? <span style={{ display: 'block', marginTop: 4, fontSize: 11, color: 'var(--pewter)' }}>{f.feDetail}</span> : null}
-              </span>
-              <span className="admin-feature-row__api">{f.api}</span>
             </div>
           ))}
+        </section>
+
+        <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
+          <section className="admin-panel">
+            <div className="admin-panel__head">
+              <span className="admin-panel__title">최근 주문</span>
+            </div>
+            {(stats.recentOrders || []).length === 0 ? (
+              <div className="admin-empty">아직 주문이 없습니다.</div>
+            ) : (stats.recentOrders || []).map((o) => (
+              <button
+                key={o.id}
+                type="button"
+                className="admin-recent-order"
+                onClick={() => navigate(`${ADMIN_BASE}/orders/${o.id}`)}
+              >
+                <span className="admin-recent-order__ref">{o.ref}</span>
+                <span className="admin-recent-order__who">{o.productName}</span>
+                <AdminPill kind={statusKind(o.status)}>{ORDER_STATUS_LABEL[o.status] || o.status}</AdminPill>
+              </button>
+            ))}
+          </section>
+
+          <section className="admin-panel">
+            <div className="admin-panel__head">
+              <span className="admin-panel__title">빠른 작업</span>
+            </div>
+            <div className="admin-quick-grid">
+              <button type="button" onClick={() => navigate(`${ADMIN_BASE}/inventory`)}>재고 일괄 수정</button>
+              <button type="button" onClick={() => navigate(`${ADMIN_BASE}/products`)}>오픈 예약 상품 확인</button>
+              <button type="button" onClick={() => navigate(`${ADMIN_BASE}/content`)}>홈 콘텐츠 편집</button>
+              <button type="button" onClick={() => navigate(`${ADMIN_BASE}/placements`)}>진열 순서 변경</button>
+            </div>
+          </section>
         </div>
       </div>
     </>

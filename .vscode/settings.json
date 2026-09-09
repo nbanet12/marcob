@@ -2,10 +2,17 @@
   "java.configuration.updateBuildConfiguration": "automatic",
   "java.import.gradle.enabled": true,
   "java.import.gradle.wrapper.enabled": true,
+  "java.import.gradle.version": "8.14",
   "java.jdt.ls.lombokSupport": true,
+  "java.compile.nullAnalysis.mode": "automatic",
+  "java.project.importOnFirstTimeStartup": "automatic",
   "files.exclude": {
     "**/.gradle": true,
     "**/server/build": true
   },
-  "java.compile.nullAnalysis.mode": "automatic"
+  "files.watcherExclude": {
+    "**/.gradle/**": true,
+    "**/server/build/**": true,
+    "**/node_modules/**": true
+  }
 }

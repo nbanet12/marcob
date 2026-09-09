@@ -7,10 +7,12 @@ export default function AuthField({
   autoComplete,
   placeholder,
   error,
+  hint,
   required = true,
+  readOnly = false,
 }) {
   return (
-    <div className={`auth-field${error ? ' auth-field--error' : ''}`}>
+    <div className={`auth-field${error ? ' auth-field--error' : ''}${readOnly ? ' auth-field--readonly' : ''}`}>
       <label htmlFor={id} className="eyebrow auth-field__label">
         {label}
       </label>
@@ -23,8 +25,10 @@ export default function AuthField({
         autoComplete={autoComplete}
         placeholder={placeholder}
         required={required}
+        readOnly={readOnly}
         className="auth-field__input"
       />
+      {hint ? <p className="auth-field__hint">{hint}</p> : null}
       {error ? <p className="auth-field__error">{error}</p> : null}
     </div>
   );

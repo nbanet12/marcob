@@ -1,4 +1,4 @@
-import { Reveal, Footer, ProductPhoto, navigate } from '../components';
+import { Reveal, Footer, ProductPhoto, Link } from '../components';
 import { useCatalog } from '../context/CatalogContext';
 
 export default function Collections() {
@@ -42,7 +42,7 @@ export default function Collections() {
         <div className="coll-list">
           {COLLECTIONS.map((c, i) => (
             <Reveal key={c.id} delay={Math.min(i * 50, 250)}>
-              <a className={`coll-card ${i % 2 === 1 ? 'reverse' : ''}`} onClick={() => navigate(`/collections/${c.id}`)}>
+              <Link className={`coll-card ${i % 2 === 1 ? 'reverse' : ''}`} to={`/collections/${c.id}`}>
                 <div className="coll-meta">
                   <div className="coll-yr">
                     <span className="yr">{c.year}</span>
@@ -79,7 +79,7 @@ export default function Collections() {
                   <ProductPhoto tone={c.tone} kind={c.kind} refLabel={`N° ${c.n}`} topR={`${c.season} ${c.year}`} botL={c.title.toUpperCase()} botR={`${c.pieces} PIECES`} ratio="3/2" />
                   <div className="coll-arrow"><span className="arr">→</span></div>
                 </div>
-              </a>
+              </Link>
             </Reveal>
           ))}
         </div>

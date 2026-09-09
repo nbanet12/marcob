@@ -9,7 +9,7 @@ export function shopProductPath(product) {
   return idx != null ? `/shop/${idx}` : '/shop';
 }
 
-export function adminProductEditPath(product, base = '/test') {
+export function adminProductEditPath(product, base = '/admin') {
   const idx = productIdx(product);
   return idx != null ? `${base}/products/${idx}` : `${base}/products`;
 }

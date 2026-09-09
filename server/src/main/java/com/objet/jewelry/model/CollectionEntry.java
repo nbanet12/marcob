@@ -1,5 +1,7 @@
 package com.objet.jewelry.model;
 
+import com.objet.jewelry.catalog.CollectionHighlight;
+import com.objet.jewelry.catalog.CollectionMood;
 import java.util.List;
 
 public record CollectionEntry(
@@ -14,5 +16,10 @@ public record CollectionEntry(
         List<String> palette,
         String status,
         String sub,
-        List<String> products
+        List<String> products,
+        String tagline,
+        String note,
+        String focus,
+        List<CollectionHighlight> highlights,
+        List<CollectionMood> mood
 ) {}

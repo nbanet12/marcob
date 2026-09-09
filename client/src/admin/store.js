@@ -38,7 +38,7 @@ const DEFAULT_STORY = {
 
 const DEFAULT_SETTINGS = {
   siteName: 'Marcob.',
-  bagEnabled: false,
+  bagEnabled: true,
   reservationEnabled: true,
   footerNewsletterEnabled: true,
   contactEmail: 'hello@marcob.studio',

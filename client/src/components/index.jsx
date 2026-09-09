@@ -3,8 +3,9 @@ import { navigate } from '../hooks/useRoute';
 import { useAuth } from '../context/Auth';
 import { useCatalog } from '../context/CatalogContext';
 import { updateAdminState } from '../admin/store';
+import { apiGetCart, apiSubscribeNewsletter } from '../api/commerceApi';
 
-export { navigate } from '../hooks/useRoute';
+export { navigate, Link, loginPath, goLogin } from '../hooks/useRoute';
 
 /* ===== Reveal on scroll ===== */
 export function Reveal({ children, delay = 0, as = 'div', style, className = '' }) {
@@ -129,6 +130,7 @@ export function Nav({ tone = 'transparent' }) {
   const { user, ready, isAdmin } = useAuth();
   const [scrolled, setScrolled] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
+  const [cartCount, setCartCount] = useState(0);
   const accountPath = user ? '/account' : '/login';
   useEffect(() => {
     const onScroll = () => setScrolled(window.scrollY > 30);
@@ -136,6 +138,29 @@ export function Nav({ tone = 'transparent' }) {
     window.addEventListener('scroll', onScroll, { passive: true });
     return () => window.removeEventListener('scroll', onScroll);
   }, []);
+
+  useEffect(() => {
+    if (!user) {
+      setCartCount(0);
+      return undefined;
+    }
+    let cancelled = false;
+    const refresh = () => {
+      apiGetCart()
+        .then((data) => {
+          if (!cancelled) {
+            setCartCount((data.items || []).reduce((sum, it) => sum + (it.quantity || 0), 0));
+          }
+        })
+        .catch(() => { if (!cancelled) setCartCount(0); });
+    };
+    refresh();
+    window.addEventListener('marcob-cart-refresh', refresh);
+    return () => {
+      cancelled = true;
+      window.removeEventListener('marcob-cart-refresh', refresh);
+    };
+  }, [user]);
 
   const darkHeader = tone === 'darkHeader';
   const solid =
@@ -152,33 +177,38 @@ export function Nav({ tone = 'transparent' }) {
         className={`nav ${solid ? 'solid' : 'transparent'} ${dark ? 'dark' : ''}${darkHeader ? ' dark-header' : ''}`}
       >
         <div className="left">
-          <a className="desktop-only" onClick={() => go('/shop')}>Shop</a>
-          <a className="desktop-only" onClick={() => go('/collections')}>Collections</a>
-          <a className="desktop-only" onClick={() => go('/story')}>Atelier</a>
+          <a className="desktop-only" href="/shop" onClick={(e) => { e.preventDefault(); go('/shop'); }}>Shop</a>
+          <a className="desktop-only" href="/collections" onClick={(e) => { e.preventDefault(); go('/collections'); }}>Collections</a>
+          <a className="desktop-only" href="/story" onClick={(e) => { e.preventDefault(); go('/story'); }}>Atelier</a>
           <button type="button" className="mobile-only" onClick={() => setMenuOpen(true)} style={{ fontFamily: 'var(--mono)', fontSize: 11, letterSpacing: '0.18em', textTransform: 'uppercase' }}>Menu</button>
         </div>
-        <div className="wordmark" onClick={() => go('/')}>Marcob.</div>
+        <div className="wordmark" onClick={() => go('/')} role="link" tabIndex={0}>Marcob.</div>
         <div className="right">
-          <a className="desktop-only" onClick={() => go('/story')}>Journal</a>
-          <a className="desktop-only" onClick={() => go(accountPath)}>
+          <a className="desktop-only" href="/recommend" onClick={(e) => { e.preventDefault(); go('/recommend'); }}>Recommend</a>
+          <a className="desktop-only" href="/story" onClick={(e) => { e.preventDefault(); go('/story'); }}>Journal</a>
+          {user ? <a className="desktop-only" href="/wishlist" onClick={(e) => { e.preventDefault(); go('/wishlist'); }}>Wishlist</a> : null}
+          <a className="desktop-only" href={accountPath} onClick={(e) => { e.preventDefault(); go(accountPath); }}>
             {ready && user ? user.name.split(' ')[0] : 'Account'}
           </a>
           {isAdmin ? (
-            <a className="desktop-only" onClick={() => go('/test')} style={{ opacity: 0.85 }}>Admin</a>
+            <a className="desktop-only" href="/admin" onClick={(e) => { e.preventDefault(); go('/admin'); }} style={{ opacity: 0.85 }}>Admin</a>
           ) : null}
-          <a onClick={() => alert('Bag is empty (demo)')} style={{ fontFamily: 'var(--mono)', fontSize: 11, letterSpacing: '0.18em', textTransform: 'uppercase' }}>Bag (0)</a>
+          <a href="/cart" onClick={(e) => { e.preventDefault(); go('/cart'); }} style={{ fontFamily: 'var(--mono)', fontSize: 11, letterSpacing: '0.18em', textTransform: 'uppercase' }}>Bag ({cartCount})</a>
         </div>
       </nav>
 
       <div className={`menu-drawer ${menuOpen ? 'open' : ''}`} aria-hidden={!menuOpen}>
         <button type="button" className="close" onClick={() => setMenuOpen(false)}>Close ×</button>
         <div style={{ marginTop: 24 }}>
-          <a className="item" onClick={() => go('/')}>Home <span className="it">— overview</span></a>
-          <a className="item" onClick={() => go('/shop')}>Shop <span className="it">— the collection</span></a>
-          <a className="item" onClick={() => go('/collections')}>Collections <span className="it">— the archive</span></a>
-          <a className="item" onClick={() => go('/story')}>Atelier <span className="it">— our house</span></a>
-          <a className="item" onClick={() => go('/story')}>Journal <span className="it">— dispatches</span></a>
-          <a className="item" onClick={() => go(accountPath)}>Account <span className="it">— {user ? 'your profile' : 'sign in'}</span></a>
+          <a className="item" href="/" onClick={(e) => { e.preventDefault(); go('/'); }}>Home <span className="it">— overview</span></a>
+          <a className="item" href="/shop" onClick={(e) => { e.preventDefault(); go('/shop'); }}>Shop <span className="it">— the collection</span></a>
+          <a className="item" href="/collections" onClick={(e) => { e.preventDefault(); go('/collections'); }}>Collections <span className="it">— the archive</span></a>
+          <a className="item" href="/story" onClick={(e) => { e.preventDefault(); go('/story'); }}>Atelier <span className="it">— our house</span></a>
+          <a className="item" href="/recommend" onClick={(e) => { e.preventDefault(); go('/recommend'); }}>Recommend <span className="it">— curated</span></a>
+          <a className="item" href="/story" onClick={(e) => { e.preventDefault(); go('/story'); }}>Journal <span className="it">— dispatches</span></a>
+          {user ? <a className="item" href="/wishlist" onClick={(e) => { e.preventDefault(); go('/wishlist'); }}>Wishlist <span className="it">— saved</span></a> : null}
+          <a className="item" href="/cart" onClick={(e) => { e.preventDefault(); go('/cart'); }}>Bag <span className="it">— {cartCount} items</span></a>
+          <a className="item" href={accountPath} onClick={(e) => { e.preventDefault(); go(accountPath); }}>Account <span className="it">— {user ? 'your profile' : 'sign in'}</span></a>
         </div>
         <div style={{ marginTop: 'auto', display: 'flex', justifyContent: 'space-between', fontFamily: 'var(--mono)', fontSize: 10, letterSpacing: '0.16em', textTransform: 'uppercase', color: 'var(--pewter)' }}>
           <span>© Marcob. 2026</span>
@@ -192,20 +222,27 @@ export function Nav({ tone = 'transparent' }) {
 export function Footer() {
   const { settings } = useCatalog();
   const [email, setEmail] = useState('');
+  const [status, setStatus] = useState('');
 
-  const subscribe = (e) => {
+  const subscribe = async (e) => {
     e.preventDefault();
     const val = email.trim();
     if (!val) return;
-    updateAdminState((s) => ({
-      ...s,
-      newsletter: [
-        ...s.newsletter,
-        { id: `nl-${Date.now()}`, email: val, subscribedAt: new Date().toISOString().slice(0, 10) },
-      ],
-    }));
-    setEmail('');
-    alert('Subscribed — 관리자 뉴스레터 목록에 반영됩니다.');
+    setStatus('');
+    try {
+      await apiSubscribeNewsletter(val);
+      updateAdminState((s) => ({
+        ...s,
+        newsletter: [
+          ...s.newsletter,
+          { id: `nl-${Date.now()}`, email: val, subscribedAt: new Date().toISOString().slice(0, 10) },
+        ],
+      }));
+      setEmail('');
+      setStatus('구독해 주셔서 감사합니다.');
+    } catch (err) {
+      setStatus(err.message || '구독에 실패했습니다.');
+    }
   };
 
   return (
@@ -231,6 +268,7 @@ export function Footer() {
               <button type="submit" style={{ background: 'none', border: 'none', cursor: 'pointer', fontFamily: 'var(--mono)', fontSize: 11, letterSpacing: '0.18em', textTransform: 'uppercase' }}>Subscribe →</button>
             </form>
           ) : null}
+          {status ? <p className="eyebrow" style={{ marginTop: 12 }}>{status}</p> : null}
         </div>
         {(settings.footerCols || []).map((col, i) => (
           <div key={i}>

@@ -49,7 +49,7 @@ export default function TermsViewer({ open, term, onClose }) {
           {term.sections.map((section) => (
             <section key={section.heading} className="terms-viewer__section">
               <h3 className="terms-viewer__section-title">{section.heading}</h3>
-              <p className="terms-viewer__section-body">{section.body}</p>
+              <p className="terms-viewer__section-body" style={{ whiteSpace: 'pre-wrap' }}>{section.body}</p>
             </section>
           ))}
         </div>

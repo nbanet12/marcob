@@ -13,19 +13,25 @@ import {
   apiAdminUpdateProduct,
   apiAdminDeleteProduct,
   apiAdminUploadProductImage,
+  apiAdminDeleteProductImage,
   productToApiBody,
   apiFetchProducts,
   toDatetimeLocal,
   normalizeProductImages,
+  splitProductImages,
   normalizeSizeRows,
   sizeRowsFromProduct,
-  PRODUCT_IMAGE_SLOTS,
+  IMAGE_ROLE_DETAIL,
+  IMAGE_ROLE_GALLERY,
 } from '../../api/catalogApi';
 import { useAuth } from '../../context/Auth';
 import { shopProductPath } from '../../lib/productRoutes';
-import { AdminField, AdminLoading, FeLink, PriceCell } from '../components';
+import { AdminChip, AdminLoading, AdminPill, AdminSearch, AdminSwitch, CompactField, FeLink, PriceCell, ToggleRow } from '../components';
+import { fmtPrice } from '../../data';
 import { AdminSplit } from '../AdminSplit';
 import { ADMIN_BASE } from '../features';
+import { useAdminHeader } from '../chrome';
+import ProductImageLists from './ProductImageLists';
 
 function kindFromCategory(cat) {
   const map = {
@@ -56,6 +62,7 @@ const NEW_PRODUCT = {
   preOrderStartAt: '',
   preOrderEndAt: '',
   showBeforeOpen: false,
+  sortOrder: 0,
 };
 
 function initForm(product) {
@@ -71,6 +78,7 @@ function initForm(product) {
     preOrderStartAt: product?.preOrderStartAt ? toDatetimeLocal(product.preOrderStartAt) : '',
     preOrderEndAt: product?.preOrderEndAt ? toDatetimeLocal(product.preOrderEndAt) : '',
     showBeforeOpen: !!product?.showBeforeOpen,
+    sortOrder: Number(product?.sortOrder) || 0,
   };
 }
 
@@ -83,12 +91,23 @@ export default function ProductsAdmin({ editId }) {
   const [uploadingSlot, setUploadingSlot] = useState(null);
   const [togglingId, setTogglingId] = useState(null);
   const [listError, setListError] = useState('');
+  const [prodView, setProdView] = useState('all');
+  const [prodQuery, setProdQuery] = useState('');
+  const [prodCat, setProdCat] = useState('all');
   const localState = getAdminState();
   const editing = editId && editId !== 'new'
     ? products.find((p) => String(p.idx) === String(editId) || p.id === editId)
       || localState.products.find((p) => String(p.idx) === String(editId) || p.id === editId)
     : null;
   const [form, setForm] = useState(null);
+
+  useAdminHeader({
+    count: editId ? '' : `${products.length}개`,
+    primaryLabel: editId ? '저장' : '+ 새 상품',
+    primaryAction: editId
+      ? () => document.getElementById('admin-product-form')?.requestSubmit()
+      : () => navigate(`${ADMIN_BASE}/products/new`),
+  });
 
   const loadProducts = useCallback(async () => {
     setListLoading(true);
@@ -135,9 +154,34 @@ export default function ProductsAdmin({ editId }) {
     p.tone = p.tone || 'bone';
     p.sizeRows = normalizeSizeRows(raw.sizeRows);
     p.sizes = p.sizeRows;
-    p.images = (raw.images || []).filter((img) => img.url).map(({ url, ratio, label }) => ({ url, ratio, label }));
-    p.imageUrl = p.images[0]?.url || '';
+    p.images = (raw.images || []).filter((img) => img.url).map(({ url, ratio, label, role }) => ({
+      url, ratio: ratio || 'auto', label: label || '', role: role === IMAGE_ROLE_DETAIL ? IMAGE_ROLE_DETAIL : IMAGE_ROLE_GALLERY,
+    }));
+    p.imageUrl = p.images.find((img) => img.role !== IMAGE_ROLE_DETAIL)?.url || '';
     return p;
+  };
+
+  const persistImages = (nextForm) => {
+    if (!isAdmin || !apiStatus.startsWith('api') || nextForm.idx == null) return;
+    const p = buildPayload(nextForm);
+    apiAdminUpdateProduct(nextForm.idx, productToApiBody(p))
+      .then(() => window.dispatchEvent(new CustomEvent('marcob-catalog-refresh')))
+      .catch((err) => setSaveError(err.message));
+  };
+
+  const applyImageLists = (mutator, persist = true) => {
+    setForm((f) => {
+      const { gallery, details } = splitProductImages(f);
+      const changed = mutator(gallery, details);
+      if (changed === false) return f;
+      const next = {
+        ...f,
+        images: [...gallery, ...details],
+        imageUrl: gallery[0]?.url || '',
+      };
+      if (persist) persistImages(next);
+      return next;
+    });
   };
 
   const saveProduct = async (e) => {
@@ -279,7 +323,7 @@ export default function ProductsAdmin({ editId }) {
     }
   };
 
-  const onImagePick = async (slotDef, e) => {
+  const onImagePick = async (role, e) => {
     const file = e.target.files?.[0];
     e.target.value = '';
     if (!file || !form) return;
@@ -287,11 +331,11 @@ export default function ProductsAdmin({ editId }) {
       setSaveError('이미지 업로드는 ADMIN 로그인 후 사용할 수 있습니다.');
       return;
     }
-    setUploadingSlot(slotDef.slot);
+    setUploadingSlot(role);
     setSaveError('');
     try {
       const idx = await ensureProductForUpload();
-      const res = await apiAdminUploadProductImage(idx, file, slotDef);
+      const res = await apiAdminUploadProductImage(idx, file, { role });
       const images = normalizeProductImages(res.product);
       setForm((f) => ({ ...f, images, imageUrl: res.imageUrl || f.imageUrl }));
     } catch (err) {
@@ -327,82 +371,81 @@ export default function ProductsAdmin({ editId }) {
 
     const matKnown = PRODUCT_MATERIALS.some((m) => m.value === form.mat);
 
+    const bumpSize = (i, delta) => {
+      const next = [...(form.sizeRows || [])];
+      next[i] = { ...next[i], quantity: Math.max(0, (Number(next[i].quantity) || 0) + delta) };
+      set('sizeRows', next);
+    };
+    const imageCount = (form.images || []).filter((img) => img.url).length + (form.imageUrl ? 1 : 0);
+    const hasName = !!form.name?.trim();
+    const hasImage = !!(form.images?.find((i) => i.url) || form.imageUrl);
+    const hasSize = (form.sizeRows || []).some((r) => r.label?.trim());
+    const checks = [
+      { ok: hasName, text: hasName ? '상품명이 입력되었습니다' : '상품명을 입력하세요' },
+      { ok: hasImage, text: hasImage ? '이미지가 등록되었습니다' : '목록 대표 이미지가 필요합니다' },
+      { ok: hasSize, text: hasSize ? '사이즈가 준비되었습니다' : '사이즈를 한 개 이상 추가하세요' },
+    ];
+
     const formFields = (
-      <form className="admin-form admin-form--product" onSubmit={saveProduct}>
-        <div className="admin-form-head">
-          <div>
-            <h2 className="admin-form-head__title">{editing ? '상품 편집' : '새 상품'}</h2>
-            <p className="admin-form-head__sub">
-              {editing ? `${form.ref || form.id} · 저장 후 샵에 반영됩니다.` : '필수 항목을 입력한 뒤 저장하세요.'}
-            </p>
-          </div>
-          {editing ? (
-            <span className={`admin-visibility-pill ${form.visible !== false ? 'is-on' : 'is-off'}`}>
-              {form.visible !== false ? '샵 노출' : '숨김'}
-            </span>
-          ) : null}
+      <form id="admin-product-form" className="admin-form admin-form--product" onSubmit={saveProduct}>
+        <div className="admin-filter-row">
+          <button type="button" className="admin-btn" onClick={() => navigate(`${ADMIN_BASE}/products`)}>← 목록</button>
+          <span style={{ fontSize: 12, color: '#666' }}>{form.ref || (editing ? form.id : '새 상품')}</span>
         </div>
 
         {saveError ? <div className="admin-alert admin-alert--error">{saveError}</div> : null}
 
-        <section className="admin-form-section">
-          <h3 className="admin-form-section__title">기본 정보</h3>
-          <div className="admin-form-section__body">
-        <AdminField label="상품명">
-          <input className="admin-input" value={form.name} onChange={(e) => set('name', e.target.value)} required />
-        </AdminField>
-        <div className="admin-field--row">
-          {form.idx != null ? (
-            <AdminField label="상품 번호">
-              <input className="admin-input" value={form.idx} readOnly disabled />
-            </AdminField>
-          ) : null}
-          <AdminField label="REF">
-            <input className="admin-input" value={form.ref} onChange={(e) => set('ref', e.target.value)} placeholder="OBJ-R-014" />
-          </AdminField>
-        </div>
-        <div className="admin-field--row">
-          <AdminField label="가격 (KRW)">
-            <input className="admin-input" type="number" value={form.price} onChange={(e) => set('price', Number(e.target.value))} />
-          </AdminField>
-          <AdminField label="소속 에디션" hint="에디션 관리에서 이 상품을 추가하세요">
-            <input
-              className="admin-input"
-              value={linkedEdition || '미배정'}
-              readOnly
-              disabled
-            />
-          </AdminField>
-        </div>
-        <div className="admin-field--row">
-          <AdminField label="카테고리">
-            <select className="admin-input" value={form.cat} onChange={(e) => set('cat', e.target.value)}>
-              {PRODUCT_CATEGORIES.map((c) => <option key={c} value={c}>{c}</option>)}
-            </select>
-          </AdminField>
-          <AdminField label="재질">
-            <select className="admin-input" value={form.mat || ''} onChange={(e) => set('mat', e.target.value)} required>
-              {!form.mat ? <option value="">선택</option> : null}
-              {!matKnown && form.mat ? (
-                <option value={form.mat}>{form.mat} (기존)</option>
-              ) : null}
-              {PRODUCT_MATERIALS.map((m) => (
-                <option key={m.value} value={m.value}>{m.label}</option>
-              ))}
-            </select>
-          </AdminField>
-        </div>
+        <section className="admin-panel">
+          <div className="admin-panel__head">
+            <span className="admin-panel__title">기본 정보</span>
+            <span className="admin-panel__hint">샵 목록과 상세에 바로 반영됩니다</span>
+          </div>
+          <div className="admin-field-grid">
+            <CompactField label="상품명" span>
+              <input className="admin-input" value={form.name} onChange={(e) => set('name', e.target.value)} required />
+            </CompactField>
+            {form.idx != null ? (
+              <CompactField label="상품 번호" note="자동">
+                <input className="admin-input" value={form.idx} readOnly disabled />
+              </CompactField>
+            ) : null}
+            <CompactField label="REF">
+              <input className="admin-input" value={form.ref} onChange={(e) => set('ref', e.target.value)} placeholder="OBJ-R-014" />
+            </CompactField>
+            <CompactField label="가격 (KRW)">
+              <input className="admin-input" type="number" value={form.price} onChange={(e) => set('price', Number(e.target.value))} />
+            </CompactField>
+            <CompactField label="정렬" note="작을수록 앞">
+              <input className="admin-input" type="number" value={form.sortOrder ?? 0} onChange={(e) => set('sortOrder', Number(e.target.value) || 0)} />
+            </CompactField>
+            <CompactField label="소속 에디션" note="컬렉션에서 배정" hint="에디션 관리에서 이 상품을 추가하세요">
+              <input className="admin-input" value={linkedEdition || '미배정'} readOnly disabled />
+            </CompactField>
+            <CompactField label="카테고리">
+              <select className="admin-input" value={form.cat} onChange={(e) => set('cat', e.target.value)}>
+                {PRODUCT_CATEGORIES.map((c) => <option key={c} value={c}>{c}</option>)}
+              </select>
+            </CompactField>
+            <CompactField label="재질">
+              <select className="admin-input" value={form.mat || ''} onChange={(e) => set('mat', e.target.value)} required>
+                {!form.mat ? <option value="">선택</option> : null}
+                {!matKnown && form.mat ? <option value={form.mat}>{form.mat} (기존)</option> : null}
+                {PRODUCT_MATERIALS.map((m) => <option key={m.value} value={m.value}>{m.label}</option>)}
+              </select>
+            </CompactField>
           </div>
         </section>
 
-        <section className="admin-form-section">
-          <h3 className="admin-form-section__title">사이즈 · 재고</h3>
-          <div className="admin-form-section__body">
-        <AdminField label="사이즈 목록" hint="사이즈별 판매 가능 수량. 0이면 품절로 표시됩니다.">
-          <div className="admin-size-rows">
+        <section className="admin-panel">
+          <div className="admin-panel__head">
+            <span className="admin-panel__title">사이즈 · 재고</span>
+            <span className="admin-panel__hint">0이면 품절 표시</span>
+          </div>
+          <div className="admin-size-editor">
             {(form.sizeRows || []).map((row, i) => (
-              <div key={i} className="admin-size-row">
-                <input className="admin-input"
+              <div key={i} className="admin-size-editor__row">
+                <input
+                  className="admin-input"
                   value={row.label}
                   onChange={(e) => {
                     const next = [...form.sizeRows];
@@ -410,136 +453,129 @@ export default function ProductsAdmin({ editId }) {
                     set('sizeRows', next);
                   }}
                   placeholder="8 / M / One"
-                  aria-label={`사이즈 ${i + 1}`}
                 />
-                <input className="admin-input admin-input--qty"
-                  type="number"
-                  min={0}
-                  value={row.quantity}
-                  onChange={(e) => {
-                    const next = [...form.sizeRows];
-                    next[i] = { ...next[i], quantity: Math.max(0, Number(e.target.value) || 0) };
-                    set('sizeRows', next);
-                  }}
-                  aria-label={`수량 ${i + 1}`}
-                />
+                <div className="admin-size-editor__stepper">
+                  <button type="button" onClick={() => bumpSize(i, -1)}>−</button>
+                  <input
+                    value={row.quantity}
+                    onChange={(e) => {
+                      const next = [...form.sizeRows];
+                      next[i] = { ...next[i], quantity: Math.max(0, Number(e.target.value) || 0) };
+                      set('sizeRows', next);
+                    }}
+                  />
+                  <button type="button" onClick={() => bumpSize(i, 1)}>+</button>
+                </div>
                 <button
                   type="button"
-                  className="admin-btn admin-btn--ghost"
+                  className="admin-btn admin-btn--sm"
                   disabled={(form.sizeRows || []).length <= 1}
                   onClick={() => set('sizeRows', form.sizeRows.filter((_, j) => j !== i))}
+                  title="삭제"
                 >
-                  삭제
+                  ×
                 </button>
               </div>
             ))}
             <button
               type="button"
               className="admin-btn"
+              style={{ alignSelf: 'flex-start', borderStyle: 'dashed' }}
               onClick={() => set('sizeRows', [...(form.sizeRows || []), { label: '', quantity: 1 }])}
             >
               + 사이즈 추가
             </button>
           </div>
-          <div className="admin-preorder-block">
-            <label className="admin-option admin-option--inline">
-              <input
-                type="checkbox"
-                checked={!!form.preOrder}
-                onChange={(e) => set('preOrder', e.target.checked)}
-              />
-              <span>프리오더 상품</span>
-            </label>
-            {form.preOrder ? (
-              <div className="admin-preorder-period">
-                <div className="admin-field--row">
-                  <AdminField label="접수 시작">
-                    <input className="admin-input"
-                      type="datetime-local"
-                      value={form.preOrderStartAt || ''}
-                      onChange={(e) => set('preOrderStartAt', e.target.value)}
-                      required
-                    />
-                  </AdminField>
-                  <AdminField label="접수 종료">
-                    <input className="admin-input"
-                      type="datetime-local"
-                      value={form.preOrderEndAt || ''}
-                      onChange={(e) => set('preOrderEndAt', e.target.value)}
-                      required
-                    />
-                  </AdminField>
-                </div>
-                <p className="admin-field__hint">종료 시각 이후에는 구매·예약이 불가합니다.</p>
-              </div>
-            ) : null}
+        </section>
+
+        <section className="admin-panel">
+          <div className="admin-panel__head">
+            <span className="admin-panel__title">노출 · 오픈</span>
           </div>
-        </AdminField>
+          <div className="admin-panel__body" style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
+            <ToggleRow on={!!form.stockNew} onClick={() => set('stockNew', !form.stockNew)} label="NEW 배지" hint="샵 카드에 NEW를 표시합니다" />
+            <ToggleRow on={form.visible !== false} onClick={() => set('visible', form.visible === false)} label="샵 목록 노출" hint="끄면 샵에서 숨깁니다" />
+            <ToggleRow on={!!form.showBeforeOpen} onClick={() => set('showBeforeOpen', !form.showBeforeOpen)} label="오픈 전 미리보기" hint="오픈 전에도 카운트다운과 함께 노출합니다" />
+            <CompactField label="오픈 예약" note="비우면 즉시 판매" hint="오픈 시각까지 구매 불가. 오픈 전 미리보기를 켜면 카운트다운과 함께 노출됩니다.">
+              <input type="datetime-local" value={form.publishAt || ''} onChange={(e) => set('publishAt', e.target.value)} />
+            </CompactField>
+            <div className="admin-panel" style={{ borderStyle: form.preOrder ? 'solid' : 'dashed' }}>
+              <div className="admin-panel__body">
+                <ToggleRow on={!!form.preOrder} onClick={() => set('preOrder', !form.preOrder)} label="프리오더 상품" hint="접수 기간에만 예약 구매를 받습니다" />
+                {form.preOrder ? (
+                  <div className="admin-field-grid" style={{ padding: '12px 0 0' }}>
+                    <CompactField label="접수 시작">
+                      <input type="datetime-local" value={form.preOrderStartAt || ''} onChange={(e) => set('preOrderStartAt', e.target.value)} required />
+                    </CompactField>
+                    <CompactField label="접수 종료">
+                      <input type="datetime-local" value={form.preOrderEndAt || ''} onChange={(e) => set('preOrderEndAt', e.target.value)} required />
+                    </CompactField>
+                    <span className="admin-compact-field__hint" style={{ gridColumn: '1 / -1' }}>종료 시각 이후에는 구매·예약이 불가합니다.</span>
+                  </div>
+                ) : null}
+              </div>
+            </div>
           </div>
         </section>
 
-        <section className="admin-form-section">
-          <h3 className="admin-form-section__title">노출 · 오픈</h3>
-          <div className="admin-form-section__body">
-        <AdminField label="오픈 예약" hint="오픈 시각까지 구매 불가. 오픈 전 샵 노출을 켜면 카운트다운과 함께 미리보기됩니다.">
-          <input className="admin-input"
-            type="datetime-local"
-            value={form.publishAt || ''}
-            onChange={(e) => set('publishAt', e.target.value)}
+        <section className="admin-panel">
+          <div className="admin-panel__head">
+            <span className="admin-panel__title">상품 이미지</span>
+            <span className="admin-panel__hint">첫 번째가 목록 대표 · {imageCount}장</span>
+          </div>
+          <ProductImageLists
+            gallery={splitProductImages(form).gallery}
+            details={splitProductImages(form).details}
+            uploading={uploadingSlot}
+            disabled={!form.name?.trim()}
+            onBlocked={() => {
+              setSaveError('상품명을 먼저 입력한 뒤 이미지를 추가하세요.');
+              document.querySelector('#admin-product-form input.admin-input')?.focus();
+            }}
+            onAdd={onImagePick}
+            onRemove={async (role, index) => {
+              const { gallery, details } = splitProductImages(form);
+              const list = role === IMAGE_ROLE_DETAIL ? details : gallery;
+              const target = list[index];
+              if (isAdmin && form.idx != null && target?.url) {
+                try {
+                  const res = await apiAdminDeleteProductImage(form.idx, target.url);
+                  const images = normalizeProductImages(res.product);
+                  setForm((f) => ({
+                    ...f,
+                    images,
+                    imageUrl: images.find((img) => img.role !== IMAGE_ROLE_DETAIL)?.url || '',
+                  }));
+                  return;
+                } catch (err) {
+                  setSaveError(err.message || '이미지 삭제에 실패했습니다.');
+                  return;
+                }
+              }
+              applyImageLists((galleryList, detailList) => {
+                const rows = role === IMAGE_ROLE_DETAIL ? detailList : galleryList;
+                rows.splice(index, 1);
+              });
+            }}
+            onMove={(role, index, dir) => {
+              applyImageLists((gallery, details) => {
+                const list = role === IMAGE_ROLE_DETAIL ? details : gallery;
+                const next = index + dir;
+                if (next < 0 || next >= list.length) return false;
+                const tmp = list[index];
+                list[index] = list[next];
+                list[next] = tmp;
+                return true;
+              });
+            }}
+            onLabel={(role, index, label) => {
+              applyImageLists((gallery, details) => {
+                const list = role === IMAGE_ROLE_DETAIL ? details : gallery;
+                list[index] = { ...list[index], label };
+              }, false);
+            }}
+            onLabelCommit={() => persistImages(form)}
           />
-        </AdminField>
-
-        <AdminField label="표시 옵션">
-          <div className="admin-options-grid">
-            <label className="admin-option">
-              <input type="checkbox" checked={!!form.stockNew} onChange={(e) => set('stockNew', e.target.checked)} />
-              <span>NEW 배지</span>
-            </label>
-            <label className="admin-option">
-              <input type="checkbox" checked={form.visible !== false} onChange={(e) => set('visible', e.target.checked)} />
-              <span>샵 목록 노출</span>
-            </label>
-            <label className="admin-option">
-              <input type="checkbox" checked={!!form.showBeforeOpen} onChange={(e) => set('showBeforeOpen', e.target.checked)} />
-              <span>오픈 전 샵 미리보기</span>
-            </label>
-          </div>
-        </AdminField>
-          </div>
-        </section>
-
-        <section className="admin-form-section">
-          <h3 className="admin-form-section__title">상품 이미지</h3>
-          <div className="admin-form-section__body">
-        <AdminField
-          label="PDP 갤러리"
-          hint={form.id
-            ? 'HERO(슬롯 1)가 샵 썸네일로 사용됩니다. 업로드 시 상품 자동 저장 · ADMIN 로그인 필요.'
-            : 'ID를 먼저 입력하세요.'}
-        >
-          <div className="admin-image-slots">
-            {(form.images || PRODUCT_IMAGE_SLOTS).map((slot) => (
-              <div key={slot.slot} className="admin-image-slot">
-                <div className="admin-image-slot__head">
-                  <span>{slot.label || slot.hint}</span>
-                  <span style={{ color: 'var(--pewter)' }}>{slot.ratio}</span>
-                </div>
-                {slot.url ? (
-                  <img src={slot.url} alt="" className="admin-image-slot__preview" style={{ aspectRatio: slot.ratio.replace('/', ' / ') }} />
-                ) : (
-                  <div className="admin-image-slot__empty" style={{ aspectRatio: slot.ratio.replace('/', ' / ') }}>이미지 없음</div>
-                )}
-                <input
-                  type="file"
-                  accept="image/*"
-                  disabled={!form.name?.trim() || uploadingSlot === slot.slot}
-                  onChange={(e) => onImagePick(slot, e)}
-                />
-              </div>
-            ))}
-          </div>
-        </AdminField>
-          </div>
         </section>
 
         <div className="admin-form-actions">
@@ -553,111 +589,136 @@ export default function ProductsAdmin({ editId }) {
       </form>
     );
 
+    const previewExtras = (
+      <div className="admin-panel" style={{ marginTop: 12 }}>
+        <div className="admin-check-list">
+          <div style={{ fontSize: 12, fontWeight: 600, marginBottom: 8 }}>저장 전 확인</div>
+          {checks.map((c) => (
+            <div key={c.text} className="admin-check-item">
+              <span className={`admin-check-item__icon ${c.ok ? 'is-ok' : 'is-warn'}`}>{c.ok ? '✓' : '!'}</span>
+              <span>{c.text}</span>
+            </div>
+          ))}
+          <div className="admin-check-item">
+            <span className="admin-check-item__icon is-ok">₩</span>
+            <span>{fmtPrice(form.price || 0)}</span>
+          </div>
+        </div>
+      </div>
+    );
+
     return (
-      <AdminSplit data={previewForm} previewVariant="product" previewLabel="상품 상세 미리보기">
+      <AdminSplit data={previewForm} previewVariant="product" previewLabel="상세 페이지 미리보기" extra={previewExtras}>
         {formFields}
       </AdminSplit>
     );
   }
 
+  const stockOf = (p) => (p.sizes || []).reduce((a, s) => a + (Number(s.quantity) || 0), 0);
+  const visibleProducts = products.filter((p) => {
+    if (prodCat !== 'all' && p.cat !== prodCat) return false;
+    if (prodView === 'hidden' && p.visible !== false) return false;
+    if (prodView === 'visible' && p.visible === false) return false;
+    if (prodView === 'scheduled' && !p.publishAt) return false;
+    if (prodView === 'new' && !p.stockNew) return false;
+    const q = prodQuery.trim().toLowerCase();
+    if (q && !`${p.name} ${p.ref}`.toLowerCase().includes(q)) return false;
+    return true;
+  });
+  const viewCounts = {
+    all: products.length,
+    visible: products.filter((p) => p.visible !== false).length,
+    hidden: products.filter((p) => p.visible === false).length,
+    scheduled: products.filter((p) => p.publishAt).length,
+    new: products.filter((p) => p.stockNew).length,
+  };
+
   return (
     <div className="admin-product-workspace">
-      <div className="admin-page-head">
-        <div>
-          <h2 className="admin-page-head__title">상품 관리</h2>
-          <p className="admin-page-head__sub">총 {products.length}개 · 노출 {products.filter((p) => p.visible !== false).length}개</p>
-        </div>
-        <div className="admin-actions">
-          <button type="button" className="admin-btn admin-btn--primary" onClick={() => navigate(`${ADMIN_BASE}/products/new`)}>
-            + 새 상품
-          </button>
-          <FeLink route="/shop" label="FE 샵 목록" />
-          <button type="button" className="admin-btn" onClick={loadProducts} disabled={listLoading}>
-            {listLoading ? '불러오는 중…' : '새로고침'}
-          </button>
-        </div>
-      </div>
-
-      <div className="admin-status-bar">
-        <span className={apiStatus.startsWith('api') ? 'admin-status-bar__ok' : 'admin-status-bar__warn'}>
-          데이터: {apiStatus === 'api' ? 'API · Supabase' : apiStatus === 'api-readonly' ? 'API (읽기)' : 'localStorage'}
-        </span>
-        {!isAdmin ? <span className="admin-status-bar__warn">ADMIN 로그인 시 저장·노출 변경</span> : null}
+      <div className="admin-filter-row">
+        <AdminChip active={prodView === 'all'} count={viewCounts.all} onClick={() => setProdView('all')}>전체</AdminChip>
+        <AdminChip active={prodView === 'visible'} count={viewCounts.visible} onClick={() => setProdView('visible')}>노출</AdminChip>
+        <AdminChip active={prodView === 'hidden'} count={viewCounts.hidden} onClick={() => setProdView('hidden')}>숨김</AdminChip>
+        <AdminChip active={prodView === 'scheduled'} count={viewCounts.scheduled} onClick={() => setProdView('scheduled')}>오픈 예약</AdminChip>
+        <AdminChip active={prodView === 'new'} count={viewCounts.new} onClick={() => setProdView('new')}>NEW</AdminChip>
       </div>
 
       {listError ? <div className="admin-alert admin-alert--error">{listError}</div> : null}
 
-      <div className={`admin-table-wrap admin-table-wrap--products${listLoading ? ' is-loading' : ''}`}>
+      <div className={`admin-panel${listLoading ? ' is-loading' : ''}`} style={{ position: 'relative' }}>
+        <div className="admin-toolbar">
+          <AdminSearch value={prodQuery} onChange={setProdQuery} placeholder="상품명 · REF 검색" />
+          <select value={prodCat} onChange={(e) => setProdCat(e.target.value)} style={{ padding: '5px 8px', border: '1px solid rgba(0,0,0,.12)', borderRadius: 6, background: '#fff', fontSize: 12 }}>
+            <option value="all">전체 카테고리</option>
+            {PRODUCT_CATEGORIES.map((c) => <option key={c} value={c}>{c}</option>)}
+          </select>
+          <span style={{ fontSize: 11.5, color: '#666' }}>{prodQuery ? `"${prodQuery}" 결과 ${visibleProducts.length}개` : `${visibleProducts.length}개`}</span>
+        </div>
         {listLoading ? <AdminLoading label="상품 목록 불러오는 중…" overlay /> : null}
-        <table className="admin-table admin-table--products">
-          <colgroup>
-            <col className="admin-table__col-ref" />
-            <col className="admin-table__col-name" />
-            <col className="admin-table__col-price" />
-            <col className="admin-table__col-thumb" />
-            <col className="admin-table__col-open" />
-            <col className="admin-table__col-preorder" />
-            <col className="admin-table__col-visible" />
-            <col className="admin-table__col-actions" />
-          </colgroup>
-          <thead>
-            <tr>
-              <th>REF</th>
-              <th>상품명</th>
-              <th>가격</th>
-              <th>이미지</th>
-              <th>오픈</th>
-              <th>프리오더</th>
-              <th>노출</th>
-              <th className="admin-table__th-actions">편집</th>
-            </tr>
-          </thead>
-          <tbody>
-            {products.map((p) => (
-              <tr key={p.id} className={p.visible === false ? 'is-hidden' : ''}>
-                <td className="admin-table__mono">{p.ref}</td>
-                <td>
-                  <div className="admin-table__name">
-                    <span className="admin-table__name-text">{p.name}</span>
-                    {p.stockNew ? <span className="admin-badge">NEW</span> : null}
-                  </div>
-                </td>
-                <td className="admin-table__price"><PriceCell n={p.price} /></td>
-                <td className="admin-table__muted admin-table__center">
-                  {(p.images?.length || p.imageUrl) ? `${p.images?.length || 1}장` : '—'}
-                </td>
-                <td className="admin-table__status">
-                  {p.publishAt
-                    ? (p.published ? '공개됨' : `${p.showBeforeOpen ? '미리보기' : '대기'} ${toDatetimeLocal(p.publishAt)}`)
-                    : '즉시'}
-                </td>
-                <td className="admin-table__status">
-                  {p.preOrder
-                    ? (p.preOrderActive
-                      ? '접수중'
-                      : p.preOrderEndAt && new Date(p.preOrderEndAt) < new Date()
-                        ? '종료'
-                        : `예약 ${toDatetimeLocal(p.preOrderStartAt)}`)
-                    : '—'}
-                </td>
-                <td className="admin-table__center">
-                  <button
-                    type="button"
-                    className={`admin-visibility-btn ${p.visible !== false ? 'is-on' : 'is-off'}`}
-                    disabled={togglingId === p.idx || (!isAdmin && apiStatus.startsWith('api'))}
-                    onClick={() => toggleVisibility(p)}
-                    title={p.visible !== false ? '클릭하여 숨김' : '클릭하여 노출'}
-                  >
-                    {togglingId === p.idx ? '…' : p.visible !== false ? '노출' : '숨김'}
-                  </button>
-                </td>
-                <td className="admin-table__actions">
-                  <button type="button" className="admin-btn admin-btn--sm" onClick={() => navigate(`${ADMIN_BASE}/products/${p.idx}`)}>편집</button>
-                </td>
+        <div style={{ overflowX: 'auto' }}>
+          <table className="admin-table" style={{ minWidth: 980 }}>
+            <thead>
+              <tr>
+                <th>상품</th>
+                <th style={{ textAlign: 'right' }}>가격</th>
+                <th style={{ textAlign: 'right' }}>재고</th>
+                <th>이미지</th>
+                <th>오픈</th>
+                <th style={{ textAlign: 'center' }}>노출</th>
+                <th></th>
               </tr>
-            ))}
-          </tbody>
-        </table>
+            </thead>
+            <tbody>
+              {visibleProducts.map((p) => {
+                const stock = stockOf(p);
+                const thumb = p.imageUrl || p.images?.[0]?.url;
+                return (
+                  <tr key={p.id} className={p.visible === false ? 'is-hidden' : ''}>
+                    <td>
+                      <div className="admin-prod-cell">
+                        {thumb ? <img src={thumb} alt="" className="admin-prod-swatch" /> : <span className="admin-prod-swatch" />}
+                        <span>
+                          <span style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
+                            <span className="admin-prod-cell__name">{p.name}</span>
+                            {p.stockNew ? <AdminPill kind="ink">NEW</AdminPill> : null}
+                          </span>
+                          <span className="admin-prod-cell__meta">{p.ref} · {p.cat}</span>
+                        </span>
+                      </div>
+                    </td>
+                    <td style={{ textAlign: 'right', fontVariantNumeric: 'tabular-nums' }}><PriceCell n={p.price} /></td>
+                    <td style={{ textAlign: 'right', fontVariantNumeric: 'tabular-nums', fontWeight: stock <= 2 ? 700 : 500, color: stock <= 2 ? '#8A4B12' : undefined }}>{stock}</td>
+                    <td style={{ fontSize: 11.5, color: '#333' }}>{(p.images?.length || p.imageUrl) ? `${p.images?.length || 1}장` : '없음'}</td>
+                    <td style={{ fontSize: 11.5 }}>
+                      {p.publishAt
+                        ? <AdminPill kind="plain">{p.published ? '공개됨' : toDatetimeLocal(p.publishAt)}</AdminPill>
+                        : <span style={{ color: '#666' }}>즉시</span>}
+                    </td>
+                    <td style={{ textAlign: 'center' }}>
+                      <AdminSwitch
+                        on={p.visible !== false}
+                        onClick={() => toggleVisibility(p)}
+                        title="클릭하여 전환 · 되돌리기 가능"
+                      />
+                    </td>
+                    <td style={{ textAlign: 'right', whiteSpace: 'nowrap' }}>
+                      <button type="button" className="admin-btn admin-btn--sm" onClick={() => navigate(`${ADMIN_BASE}/products/${p.idx}`)}>편집</button>
+                      <a href={shopProductPath(p)} style={{ marginLeft: 8, fontSize: 11.5, color: '#666' }} onClick={(e) => { e.preventDefault(); navigate(shopProductPath(p)); }}>FE ↗</a>
+                    </td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
+        </div>
+        {visibleProducts.length === 0 && !listLoading ? <div className="admin-empty">조건에 맞는 상품이 없습니다.</div> : null}
+        <div className="admin-toolbar" style={{ borderBottom: 'none', borderTop: '1px solid rgba(0,0,0,.08)' }}>
+          <span style={{ fontSize: 11.5, color: '#666' }}>
+            데이터: {apiStatus === 'api' ? 'API · Supabase' : apiStatus === 'api-readonly' ? 'API (읽기)' : 'localStorage'}
+            {!isAdmin ? ' · ADMIN 로그인 시 저장·노출 변경' : ''}
+          </span>
+          <span style={{ marginLeft: 'auto', fontSize: 11.5, color: '#666' }}>노출 전환은 즉시 적용됩니다</span>
+        </div>
       </div>
     </div>
   );

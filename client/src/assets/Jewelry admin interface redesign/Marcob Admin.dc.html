@@ -1,0 +1,2746 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet data-dc-atomics>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css">
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#F4F4F4;-webkit-font-smoothing:antialiased}
+a{color:#111;text-decoration:none}
+a:hover{color:#666}
+button{font-family:inherit}
+input,select,textarea{font-family:inherit;color:#111}
+table{border-collapse:collapse}
+@keyframes mb-in{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+@keyframes mb-slide{from{transform:translateX(24px);opacity:0}to{transform:none;opacity:1}}
+::-webkit-scrollbar{width:10px;height:10px}
+::-webkit-scrollbar-thumb{background:rgba(0,0,0,.18);border-radius:10px;border:3px solid transparent;background-clip:content-box}
+</style>
+</helmet>
+
+<div style="display:flex;min-height:100vh;background:#F4F4F4;color:#111;font-family:Pretendard,-apple-system,'Apple SD Gothic Neo','Noto Sans KR',sans-serif;font-size:14px;line-height:1.5">
+
+  <aside style="width:224px;flex:0 0 224px;background:#FAFAFA;border-right:1px solid rgba(0,0,0,.1);display:flex;flex-direction:column;position:sticky;top:0;height:100vh;overflow:auto">
+    <div style="padding:20px 18px 14px;border-bottom:1px solid rgba(0,0,0,.08)">
+      <div style="display:flex;align-items:baseline;justify-content:space-between">
+        <span style="font-size:19px;font-weight:600;letter-spacing:-.02em">Marcob.</span>
+        <span style="font-size:9px;font-weight:700;letter-spacing:.14em;color:#666">ADMIN</span>
+      </div>
+      <button type="button" onClick="{{ openPalette }}" style="margin-top:14px;width:100%;display:flex;align-items:center;gap:8px;padding:7px 9px;border:1px solid rgba(0,0,0,.12);border-radius:6px;background:#fff;color:#666;font-size:12px;cursor:pointer;text-align:left" style-hover="border-color:#111;color:#111">
+        <span style="font-size:12px">⌕</span><span style="flex:1">검색 &amp; 이동</span><span style="font-size:10px;font-weight:600;padding:1px 5px;border:1px solid rgba(0,0,0,.14);border-radius:4px;color:#666">⌘K</span>
+      </button>
+    </div>
+
+    <nav style="flex:1;padding:12px 10px;display:flex;flex-direction:column;gap:2px">
+      <sc-for list="{{ nav }}" as="g" hint-placeholder-count="4">
+        <div style="padding:12px 8px 5px;font-size:10px;font-weight:700;letter-spacing:.1em;color:#888">{{ g.label }}</div>
+        <sc-for list="{{ g.items }}" as="it" hint-placeholder-count="3">
+          <button type="button" onClick="{{ it.go }}" style="{{ it.style }}" style-hover="background:rgba(0,0,0,.05)">
+            <span style="flex:1;text-align:left">{{ it.label }}</span>
+            <span style="{{ it.badgeStyle }}">{{ it.badge }}</span>
+          </button>
+        </sc-for>
+      </sc-for>
+    </nav>
+
+    <div style="padding:12px 16px 16px;border-top:1px solid rgba(0,0,0,.08);display:flex;flex-direction:column;gap:7px">
+      <div style="display:flex;align-items:center;gap:8px">
+        <span style="padding:2px 7px;border-radius:4px;background:#111;color:#fff;font-size:9px;font-weight:700;letter-spacing:.1em">ADMIN</span>
+        <span style="font-size:12px;color:#333">유진</span>
+      </div>
+      <button type="button" onClick="{{ toggleLog }}" style="display:flex;align-items:center;gap:6px;padding:0;border:none;background:none;font-size:11px;color:#666;cursor:pointer;text-align:left" style-hover="color:#111">활동 기록 <span style="font-size:10px">({{ logCount }})</span></button>
+      <a href="#" style="font-size:11px;color:#666">스토어프론트 ↗</a>
+    </div>
+  </aside>
+
+  <main style="flex:1;min-width:0;display:flex;flex-direction:column">
+    <header style="position:sticky;top:0;z-index:20;background:rgba(250,250,250,.94);backdrop-filter:blur(8px);border-bottom:1px solid rgba(0,0,0,.1);padding:14px 24px;display:flex;align-items:center;gap:16px">
+      <div style="min-width:0;flex:1">
+        <div style="display:flex;align-items:center;gap:8px">
+          <h1 style="margin:0;font-size:19px;font-weight:600;letter-spacing:-.02em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">{{ pageTitle }}</h1>
+          <span style="font-size:12px;color:#666;white-space:nowrap">{{ pageCount }}</span>
+        </div>
+        <p style="margin:2px 0 0;font-size:12px;color:#666;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">{{ pageSub }}</p>
+      </div>
+      <div style="display:flex;align-items:center;gap:8px;flex-shrink:0">
+        <button type="button" onClick="{{ toggleDensity }}" title="행 높이 전환" style="padding:6px 10px;border:1px solid rgba(0,0,0,.12);border-radius:6px;background:#fff;font-size:12px;color:#333;cursor:pointer" style-hover="border-color:#111">{{ densityLabel }}</button>
+        <a href="#" style="padding:6px 10px;border:1px solid rgba(0,0,0,.12);border-radius:6px;background:#fff;font-size:12px;color:#333">FE 미리보기 ↗</a>
+        <button type="button" onClick="{{ primaryAction }}" style="padding:6px 12px;border:1px solid #111;border-radius:6px;background:#111;color:#fff;font-size:12px;font-weight:500;cursor:pointer" style-hover="background:#000">{{ primaryLabel }}</button>
+      </div>
+    </header>
+
+    <div style="padding:20px 24px 96px;flex:1;min-width:0">
+
+      <!-- ── 대시보드 ── -->
+      <sc-if value="{{ isDash }}" hint-placeholder-val="{{ true }}">
+        <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:12px;margin-bottom:16px">
+          <sc-for list="{{ todayCards }}" as="c" hint-placeholder-count="4">
+            <button type="button" onClick="{{ c.go }}" style="{{ c.style }}" style-hover="border-color:#111">
+              <div style="display:flex;align-items:center;justify-content:space-between;gap:8px">
+                <span style="font-size:12px;font-weight:600;color:#333">{{ c.label }}</span>
+                <span style="{{ c.tagStyle }}">{{ c.tag }}</span>
+              </div>
+              <div style="display:flex;align-items:baseline;gap:6px;margin-top:8px">
+                <span style="font-size:30px;font-weight:600;letter-spacing:-.03em;line-height:1">{{ c.value }}</span>
+                <span style="font-size:12px;color:#666">{{ c.unit }}</span>
+              </div>
+              <div style="margin-top:6px;font-size:11px;color:#666">{{ c.sub }}</div>
+            </button>
+          </sc-for>
+        </div>
+
+        <div style="display:grid;grid-template-columns:minmax(0,1.45fr) minmax(0,1fr);gap:16px;align-items:start">
+          <section style="border:1px solid rgba(0,0,0,.1);border-radius:8px;background:#fff;overflow:hidden">
+            <div style="display:flex;align-items:center;justify-content:space-between;padding:11px 14px;border-bottom:1px solid rgba(0,0,0,.08);background:#FAFAFA">
+              <span style="font-size:13px;font-weight:600">지금 처리해야 할 일</span>
+              <span style="font-size:11px;color:#666">우선순위 순</span>
+            </div>
+            <sc-for list="{{ inbox }}" as="t" hint-placeholder-count="5">
+              <div style="display:flex;align-items:center;gap:12px;padding:10px 14px;border-bottom:1px solid rgba(0,0,0,.06)">
+                <span style="{{ t.dotStyle }}"></span>
+                <div style="min-width:0;flex:1">
+                  <div style="font-size:13px;font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">{{ t.title }}</div>
+                  <div style="font-size:11px;color:#666;margin-top:1px">{{ t.meta }}</div>
+                </div>
+                <button type="button" onClick="{{ t.act }}" style="flex-shrink:0;padding:5px 10px;border:1px solid rgba(0,0,0,.14);border-radius:5px;background:#fff;font-size:11px;font-weight:500;cursor:pointer" style-hover="border-color:#111;background:#111;color:#fff">{{ t.actLabel }}</button>
+              </div>
+            </sc-for>
+          </section>
+
+          <div style="display:flex;flex-direction:column;gap:16px">
+            <section style="border:1px solid rgba(0,0,0,.1);border-radius:8px;background:#fff;overflow:hidden">
+              <div style="padding:11px 14px;border-bottom:1px solid rgba(0,0,0,.08);background:#FAFAFA;font-size:13px;font-weight:600">최근 주문</div>
+              <sc-for list="{{ recentOrders }}" as="o" hint-placeholder-count="5">
+                <button type="button" onClick="{{ o.open }}" style="width:100%;display:flex;align-items:center;gap:10px;padding:9px 14px;border:none;border-bottom:1px solid rgba(0,0,0,.06);background:none;cursor:pointer;text-align:left" style-hover="background:rgba(0,0,0,.03)">
+                  <span style="font-size:11px;font-weight:600;color:#666;width:104px;flex-shrink:0">{{ o.ref }}</span>
+                  <span style="flex:1;min-width:0;font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">{{ o.who }}</span>
+                  <span style="{{ o.pillStyle }}">{{ o.statusLabel }}</span>
+                </button>
+              </sc-for>
+            </section>
+
+            <section style="border:1px solid rgba(0,0,0,.1);border-radius:8px;background:#fff;padding:14px">
+              <div style="font-size:13px;font-weight:600;margin-bottom:10px">빠른 작업</div>
+              <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">
+                <sc-for list="{{ quickActions }}" as="q" hint-placeholder-count="4">
+                  <button type="button" onClick="{{ q.go }}" style="padding:9px 10px;border:1px solid rgba(0,0,0,.12);border-radius:6px;background:#FAFAFA;font-size:12px;font-weight:500;cursor:pointer;text-align:left" style-hover="border-color:#111;background:#fff">{{ q.label }}</button>
+                </sc-for>
+              </div>
+            </section>
+          </div>
+        </div>
+      </sc-if>
+
+      <!-- ── 주문·예약 ── -->
+      <sc-if value="{{ isOrders }}">
+        <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-bottom:12px">
+          <sc-for list="{{ orderViews }}" as="v" hint-placeholder-count="6">
+            <button type="button" onClick="{{ v.pick }}" style="{{ v.style }}" style-hover="border-color:#111">
+              <span>{{ v.label }}</span><span style="{{ v.countStyle }}">{{ v.count }}</span>
+            </button>
+          </sc-for>
+        </div>
+
+        <div style="border:1px solid rgba(0,0,0,.1);border-radius:8px;background:#fff;overflow:hidden">
+          <div style="display:flex;align-items:center;gap:8px;padding:9px 12px;border-bottom:1px solid rgba(0,0,0,.08);background:#FAFAFA;flex-wrap:wrap">
+            <div style="display:flex;align-items:center;gap:6px;padding:5px 9px;border:1px solid rgba(0,0,0,.12);border-radius:6px;background:#fff;min-width:220px;flex:1;max-width:340px">
+              <span style="font-size:12px;color:#666">⌕</span>
+              <input value="{{ orderQuery }}" onInput="{{ setOrderQuery }}" placeholder="REF · 고객명 · 상품명 검색" style="flex:1;border:none;outline:none;background:none;font-size:12.5px;min-width:0">
+            </div>
+            <span style="font-size:11.5px;color:#666">{{ orderResultLabel }}</span>
+            <span style="flex:1"></span>
+            <button type="button" onClick="{{ toggleAllOrders }}" style="padding:5px 9px;border:1px solid rgba(0,0,0,.12);border-radius:5px;background:#fff;font-size:11.5px;cursor:pointer" style-hover="border-color:#111">전체 선택</button>
+          </div>
+
+          <sc-if value="{{ hasOrderSel }}">
+            <div style="display:flex;align-items:center;gap:8px;padding:9px 12px;background:#111;color:#fff;flex-wrap:wrap">
+              <span style="font-size:12px;font-weight:600">{{ orderSelCount }}건 선택</span>
+              <span style="width:1px;height:16px;background:rgba(255,255,255,.25)"></span>
+              <span style="font-size:11.5px;color:rgba(255,255,255,.7)">상태 일괄 변경</span>
+              <sc-for list="{{ bulkStatuses }}" as="b" hint-placeholder-count="4">
+                <button type="button" onClick="{{ b.apply }}" style="padding:4px 9px;border:1px solid rgba(255,255,255,.35);border-radius:5px;background:transparent;color:#fff;font-size:11.5px;cursor:pointer" style-hover="background:#fff;color:#111">{{ b.label }}</button>
+              </sc-for>
+              <span style="flex:1"></span>
+              <button type="button" onClick="{{ clearOrderSel }}" style="padding:4px 8px;border:none;background:none;color:rgba(255,255,255,.7);font-size:11.5px;cursor:pointer" style-hover="color:#fff">선택 해제</button>
+            </div>
+          </sc-if>
+
+          <div style="overflow-x:auto">
+            <table style="width:100%;font-size:13px;min-width:900px;--rp:{{ rowPad }}">
+              <thead>
+                <tr>
+                  <th style="width:34px;padding:8px 0 8px 12px;background:#FAFAFA;border-bottom:1px solid rgba(0,0,0,.1)"></th>
+                  <sc-for list="{{ orderCols }}" as="c" hint-placeholder-count="7">
+                    <th style="{{ c.style }}"><button type="button" onClick="{{ c.sort }}" style="border:none;background:none;padding:0;font:inherit;color:inherit;cursor:pointer">{{ c.label }}{{ c.arrow }}</button></th>
+                  </sc-for>
+                  <th style="width:76px;padding:8px 12px;background:#FAFAFA;border-bottom:1px solid rgba(0,0,0,.1)"></th>
+                </tr>
+              </thead>
+              <tbody>
+                <sc-for list="{{ orderRows }}" as="o" hint-placeholder-count="8">
+                  <tr style="{{ o.rowStyle }}">
+                    <td style="padding:var(--rp,7px) 0 var(--rp,7px) 12px;border-bottom:1px solid rgba(0,0,0,.06)">
+                      <input type="checkbox" checked="{{ o.selected }}" onChange="{{ o.toggle }}" style="width:14px;height:14px;accent-color:#111;cursor:pointer">
+                    </td>
+                    <td style="padding:var(--rp,7px) 12px;border-bottom:1px solid rgba(0,0,0,.06);font-size:11.5px;font-weight:600;color:#333;white-space:nowrap">{{ o.ref }}</td>
+                    <td style="padding:var(--rp,7px) 12px;border-bottom:1px solid rgba(0,0,0,.06);white-space:nowrap">{{ o.customer }}</td>
+                    <td style="padding:var(--rp,7px) 12px;border-bottom:1px solid rgba(0,0,0,.06);max-width:220px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:#333">{{ o.itemLabel }}</td>
+                    <td style="padding:var(--rp,7px) 12px;border-bottom:1px solid rgba(0,0,0,.06);text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap">{{ o.amount }}</td>
+                    <td style="padding:var(--rp,7px) 12px;border-bottom:1px solid rgba(0,0,0,.06);position:relative;white-space:nowrap">
+                      <button type="button" onClick="{{ o.openMenu }}" style="{{ o.pillBtnStyle }}" style-hover="filter:brightness(.96)">{{ o.statusLabel }} <span style="opacity:.5;font-size:9px">▾</span></button>
+                      <sc-if value="{{ o.menuOpen }}">
+                        <div style="position:absolute;z-index:30;top:calc(100% - 2px);left:12px;min-width:150px;background:#fff;border:1px solid rgba(0,0,0,.14);border-radius:7px;box-shadow:0 10px 26px rgba(0,0,0,.14);padding:4px;animation:mb-in .12s ease">
+                          <sc-for list="{{ o.statusOptions }}" as="s" hint-placeholder-count="5">
+                            <button type="button" onClick="{{ s.pick }}" style="{{ s.style }}" style-hover="background:rgba(0,0,0,.05)">{{ s.label }}{{ s.check }}</button>
+                          </sc-for>
+                        </div>
+                      </sc-if>
+                    </td>
+                    <td style="padding:var(--rp,7px) 12px;border-bottom:1px solid rgba(0,0,0,.06);white-space:nowrap"><span style="{{ o.payStyle }}">{{ o.payLabel }}</span></td>
+                    <td style="padding:var(--rp,7px) 12px;border-bottom:1px solid rgba(0,0,0,.06);font-size:11.5px;color:#666;white-space:nowrap">{{ o.date }}</td>
+                    <td style="padding:var(--rp,7px) 12px;border-bottom:1px solid rgba(0,0,0,.06);text-align:right">
+                      <button type="button" onClick="{{ o.open }}" style="padding:4px 9px;border:1px solid rgba(0,0,0,.14);border-radius:5px;background:#fff;font-size:11.5px;cursor:pointer;white-space:nowrap" style-hover="border-color:#111;background:#111;color:#fff">상세</button>
+                    </td>
+                  </tr>
+                </sc-for>
+              </tbody>
+            </table>
+          </div>
+          <sc-if value="{{ ordersEmpty }}">
+            <div style="padding:44px;text-align:center;color:#666;font-size:13px">조건에 맞는 주문이 없습니다.</div>
+          </sc-if>
+          <div style="display:flex;align-items:center;justify-content:space-between;padding:9px 12px;border-top:1px solid rgba(0,0,0,.08);background:#FAFAFA;font-size:11.5px;color:#666">
+            <span>{{ orderFootLabel }}</span>
+            <span>↑↓ 이동 · Enter 상세 · X 선택 · ⌘K 검색</span>
+          </div>
+        </div>
+      </sc-if>
+
+      <!-- ── 재고 ── -->
+      <sc-if value="{{ isInv }}">
+        <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-bottom:12px">
+          <sc-for list="{{ invViews }}" as="v" hint-placeholder-count="4">
+            <button type="button" onClick="{{ v.pick }}" style="{{ v.style }}" style-hover="border-color:#111">
+              <span>{{ v.label }}</span><span style="{{ v.countStyle }}">{{ v.count }}</span>
+            </button>
+          </sc-for>
+        </div>
+
+        <div style="border:1px solid rgba(0,0,0,.1);border-radius:8px;background:#fff;overflow:hidden">
+          <div style="display:flex;align-items:center;gap:8px;padding:9px 12px;border-bottom:1px solid rgba(0,0,0,.08);background:#FAFAFA;flex-wrap:wrap">
+            <div style="display:flex;align-items:center;gap:6px;padding:5px 9px;border:1px solid rgba(0,0,0,.12);border-radius:6px;background:#fff;min-width:220px;flex:1;max-width:340px">
+              <span style="font-size:12px;color:#666">⌕</span>
+              <input value="{{ invQuery }}" onInput="{{ setInvQuery }}" placeholder="상품명 · REF 검색" style="flex:1;border:none;outline:none;background:none;font-size:12.5px;min-width:0">
+            </div>
+            <span style="font-size:11.5px;color:#666">{{ invResultLabel }}</span>
+            <span style="flex:1"></span>
+            <span style="font-size:11.5px;color:#666">재고 0 = 품절 표시 · 2개 이하 = 부족</span>
+          </div>
+          <div style="overflow-x:auto">
+            <table style="width:100%;font-size:13px;min-width:820px;--rp:{{ rowPad }}">
+              <thead>
+                <tr>
+                  <th style="text-align:left;padding:8px 12px;font-size:11px;font-weight:700;color:#666;background:#FAFAFA;border-bottom:1px solid rgba(0,0,0,.1)">상품</th>
+                  <th style="text-align:left;padding:8px 12px;font-size:11px;font-weight:700;color:#666;background:#FAFAFA;border-bottom:1px solid rgba(0,0,0,.1)">사이즈별 재고</th>
+                  <th style="text-align:right;padding:8px 12px;font-size:11px;font-weight:700;color:#666;background:#FAFAFA;border-bottom:1px solid rgba(0,0,0,.1);width:70px">합계</th>
+                  <th style="text-align:left;padding:8px 12px;font-size:11px;font-weight:700;color:#666;background:#FAFAFA;border-bottom:1px solid rgba(0,0,0,.1);width:96px">재고 상태</th>
+                  <th style="text-align:center;padding:8px 12px;font-size:11px;font-weight:700;color:#666;background:#FAFAFA;border-bottom:1px solid rgba(0,0,0,.1);width:88px">샵 노출</th>
+                </tr>
+              </thead>
+              <tbody>
+                <sc-for list="{{ invRows }}" as="r" hint-placeholder-count="8">
+                  <tr style="{{ r.rowStyle }}">
+                    <td style="padding:var(--rp,7px) 12px;border-bottom:1px solid rgba(0,0,0,.06)">
+                      <div style="display:flex;align-items:center;gap:9px">
+                        <span style="{{ r.swatchStyle }}"></span>
+                        <span style="min-width:0">
+                          <span style="display:block;font-size:13px;font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">{{ r.name }}</span>
+                          <span style="display:block;font-size:10.5px;color:#666;font-weight:500">{{ r.ref }}</span>
+                        </span>
+                      </div>
+                    </td>
+                    <td style="padding:var(--rp,7px) 12px;border-bottom:1px solid rgba(0,0,0,.06)">
+                      <div style="display:flex;flex-wrap:wrap;gap:6px">
+                        <sc-for list="{{ r.sizes }}" as="s" hint-placeholder-count="3">
+                          <div style="{{ s.wrapStyle }}">
+                            <span style="font-size:10.5px;font-weight:600;color:#666;min-width:26px;text-align:center">{{ s.label }}</span>
+                            <button type="button" onClick="{{ s.dec }}" style="width:20px;height:22px;border:none;border-left:1px solid rgba(0,0,0,.1);background:none;color:#666;font-size:13px;line-height:1;cursor:pointer" style-hover="background:rgba(0,0,0,.06);color:#111">−</button>
+                            <input value="{{ s.qty }}" onInput="{{ s.set }}" inputMode="numeric" style="{{ s.inputStyle }}">
+                            <button type="button" onClick="{{ s.inc }}" style="width:20px;height:22px;border:none;border-left:1px solid rgba(0,0,0,.1);background:none;color:#666;font-size:13px;line-height:1;cursor:pointer" style-hover="background:rgba(0,0,0,.06);color:#111">+</button>
+                          </div>
+                        </sc-for>
+                      </div>
+                    </td>
+                    <td style="padding:var(--rp,7px) 12px;border-bottom:1px solid rgba(0,0,0,.06);text-align:right;font-variant-numeric:tabular-nums;font-weight:500">{{ r.total }}</td>
+                    <td style="padding:var(--rp,7px) 12px;border-bottom:1px solid rgba(0,0,0,.06)"><span style="{{ r.pillStyle }}">{{ r.stockLabel }}</span></td>
+                    <td style="padding:var(--rp,7px) 12px;border-bottom:1px solid rgba(0,0,0,.06);text-align:center">
+                      <button type="button" onClick="{{ r.toggleVisible }}" style="{{ r.switchStyle }}" title="클릭하여 전환"><span style="{{ r.knobStyle }}"></span></button>
+                    </td>
+                  </tr>
+                </sc-for>
+              </tbody>
+            </table>
+          </div>
+          <sc-if value="{{ invEmpty }}">
+            <div style="padding:44px;text-align:center;color:#666;font-size:13px">조건에 맞는 상품이 없습니다.</div>
+          </sc-if>
+        </div>
+      </sc-if>
+
+      <!-- ── 상품 관리 ── -->
+      <sc-if value="{{ isProducts }}">
+        <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-bottom:12px">
+          <sc-for list="{{ prodViews }}" as="v" hint-placeholder-count="5">
+            <button type="button" onClick="{{ v.pick }}" style="{{ v.style }}" style-hover="border-color:#111">
+              <span>{{ v.label }}</span><span style="{{ v.countStyle }}">{{ v.count }}</span>
+            </button>
+          </sc-for>
+        </div>
+
+        <div style="border:1px solid rgba(0,0,0,.1);border-radius:8px;background:#fff;overflow:hidden">
+          <div style="display:flex;align-items:center;gap:8px;padding:9px 12px;border-bottom:1px solid rgba(0,0,0,.08);background:#FAFAFA;flex-wrap:wrap">
+            <div style="display:flex;align-items:center;gap:6px;padding:5px 9px;border:1px solid rgba(0,0,0,.12);border-radius:6px;background:#fff;min-width:200px;flex:1;max-width:320px">
+              <span style="font-size:12px;color:#666">⌕</span>
+              <input value="{{ prodQuery }}" onInput="{{ setProdQuery }}" placeholder="상품명 · REF 검색" style="flex:1;border:none;outline:none;background:none;font-size:12.5px;min-width:0">
+            </div>
+            <select value="{{ prodCat }}" onChange="{{ setProdCat }}" style="padding:5px 8px;border:1px solid rgba(0,0,0,.12);border-radius:6px;background:#fff;font-size:12px">
+              <sc-for list="{{ catOptions }}" as="c" hint-placeholder-count="6">
+                <option value="{{ c.value }}">{{ c.label }}</option>
+              </sc-for>
+            </select>
+            <span style="font-size:11.5px;color:#666">{{ prodResultLabel }}</span>
+            <span style="flex:1"></span>
+            <button type="button" onClick="{{ toggleAllProds }}" style="padding:5px 9px;border:1px solid rgba(0,0,0,.12);border-radius:5px;background:#fff;font-size:11.5px;cursor:pointer" style-hover="border-color:#111">전체 선택</button>
+          </div>
+
+          <sc-if value="{{ hasProdSel }}">
+            <div style="display:flex;align-items:center;gap:8px;padding:9px 12px;background:#111;color:#fff;flex-wrap:wrap">
+              <span style="font-size:12px;font-weight:600">{{ prodSelCount }}개 선택</span>
+              <span style="width:1px;height:16px;background:rgba(255,255,255,.25)"></span>
+              <sc-for list="{{ prodBulk }}" as="b" hint-placeholder-count="4">
+                <button type="button" onClick="{{ b.apply }}" style="padding:4px 9px;border:1px solid rgba(255,255,255,.35);border-radius:5px;background:transparent;color:#fff;font-size:11.5px;cursor:pointer" style-hover="background:#fff;color:#111">{{ b.label }}</button>
+              </sc-for>
+              <span style="flex:1"></span>
+              <button type="button" onClick="{{ clearProdSel }}" style="padding:4px 8px;border:none;background:none;color:rgba(255,255,255,.7);font-size:11.5px;cursor:pointer" style-hover="color:#fff">선택 해제</button>
+            </div>
+          </sc-if>
+
+          <div style="overflow-x:auto">
+            <table style="width:100%;font-size:13px;min-width:980px;--rp:{{ rowPad }}">
+              <thead>
+                <tr>
+                  <th style="width:34px;padding:8px 0 8px 12px;background:#FAFAFA;border-bottom:1px solid rgba(0,0,0,.1)"></th>
+                  <sc-for list="{{ prodCols }}" as="c" hint-placeholder-count="7">
+                    <th style="{{ c.style }}"><button type="button" onClick="{{ c.sort }}" style="border:none;background:none;padding:0;font:inherit;color:inherit;cursor:pointer">{{ c.label }}{{ c.arrow }}</button></th>
+                  </sc-for>
+                  <th style="width:120px;padding:8px 12px;background:#FAFAFA;border-bottom:1px solid rgba(0,0,0,.1)"></th>
+                </tr>
+              </thead>
+              <tbody>
+                <sc-for list="{{ prodRows }}" as="p" hint-placeholder-count="8">
+                  <tr style="{{ p.rowStyle }}">
+                    <td style="padding:var(--rp,7px) 0 var(--rp,7px) 12px;border-bottom:1px solid rgba(0,0,0,.06)">
+                      <input type="checkbox" checked="{{ p.selected }}" onChange="{{ p.toggle }}" style="width:14px;height:14px;accent-color:#111;cursor:pointer">
+                    </td>
+                    <td style="padding:var(--rp,7px) 12px;border-bottom:1px solid rgba(0,0,0,.06)">
+                      <div style="display:flex;align-items:center;gap:9px;min-width:0">
+                        <span style="{{ p.swatchStyle }}"></span>
+                        <span style="min-width:0">
+                          <span style="display:flex;align-items:center;gap:6px">
+                            <span style="font-size:13px;font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">{{ p.name }}</span>
+                            <span style="{{ p.newStyle }}">NEW</span>
+                          </span>
+                          <span style="display:block;font-size:10.5px;color:#666;font-weight:500">{{ p.ref }} · {{ p.cat }}</span>
+                        </span>
+                      </div>
+                    </td>
+                    <td style="padding:var(--rp,7px) 12px;border-bottom:1px solid rgba(0,0,0,.06);text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap">{{ p.price }}</td>
+                    <td style="padding:var(--rp,7px) 12px;border-bottom:1px solid rgba(0,0,0,.06);text-align:right;font-variant-numeric:tabular-nums"><span style="{{ p.stockStyle }}">{{ p.stock }}</span></td>
+                    <td style="padding:var(--rp,7px) 12px;border-bottom:1px solid rgba(0,0,0,.06);font-size:11.5px;color:#333;white-space:nowrap">{{ p.images }}</td>
+                    <td style="padding:var(--rp,7px) 12px;border-bottom:1px solid rgba(0,0,0,.06);font-size:11.5px;white-space:nowrap"><span style="{{ p.openStyle }}">{{ p.openLabel }}</span></td>
+                    <td style="padding:var(--rp,7px) 12px;border-bottom:1px solid rgba(0,0,0,.06);text-align:center">
+                      <button type="button" onClick="{{ p.toggleVisible }}" style="{{ p.switchStyle }}" title="클릭하여 전환 · 되돌리기 가능"><span style="{{ p.knobStyle }}"></span></button>
+                    </td>
+                    <td style="padding:var(--rp,7px) 12px;border-bottom:1px solid rgba(0,0,0,.06);text-align:right;white-space:nowrap">
+                      <button type="button" onClick="{{ p.edit }}" style="padding:4px 9px;border:1px solid rgba(0,0,0,.14);border-radius:5px;background:#fff;font-size:11.5px;cursor:pointer" style-hover="border-color:#111;background:#111;color:#fff">편집</button>
+                      <a href="#" style="margin-left:8px;font-size:11.5px;color:#666">FE ↗</a>
+                    </td>
+                  </tr>
+                </sc-for>
+              </tbody>
+            </table>
+          </div>
+          <sc-if value="{{ prodsEmpty }}">
+            <div style="padding:44px;text-align:center;color:#666;font-size:13px">조건에 맞는 상품이 없습니다.</div>
+          </sc-if>
+          <div style="display:flex;align-items:center;justify-content:space-between;padding:9px 12px;border-top:1px solid rgba(0,0,0,.08);background:#FAFAFA;font-size:11.5px;color:#666">
+            <span>{{ prodFootLabel }}</span>
+            <span>노출 전환은 즉시 적용되고 되돌리기 토스트가 표시됩니다</span>
+          </div>
+        </div>
+      </sc-if>
+
+      <!-- ── 상품 편집 ── -->
+      <sc-if value="{{ isProductEdit }}">
+        <div style="display:grid;grid-template-columns:minmax(0,1fr) minmax(300px,380px);gap:20px;align-items:start">
+          <div style="display:flex;flex-direction:column;gap:14px;min-width:0">
+            <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
+              <button type="button" onClick="{{ backToProducts }}" style="padding:5px 10px;border:1px solid rgba(0,0,0,.12);border-radius:6px;background:#fff;font-size:12px;cursor:pointer" style-hover="border-color:#111">← 목록</button>
+              <span style="font-size:12px;color:#666">{{ editRefLabel }}</span>
+              <span style="flex:1"></span>
+              <sc-for list="{{ editTabs }}" as="t" hint-placeholder-count="4">
+                <button type="button" onClick="{{ t.pick }}" style="{{ t.style }}" style-hover="border-color:#111">{{ t.label }}</button>
+              </sc-for>
+            </div>
+
+            <sc-for list="{{ editSections }}" as="s" hint-placeholder-count="3">
+              <section style="{{ s.style }}">
+                <div style="display:flex;align-items:center;justify-content:space-between;padding:10px 14px;border-bottom:1px solid rgba(0,0,0,.08);background:#FAFAFA">
+                  <span style="font-size:13px;font-weight:600">{{ s.title }}</span>
+                  <span style="font-size:11px;color:#666">{{ s.hint }}</span>
+                </div>
+                <div style="padding:14px;display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:12px">
+                  <sc-for list="{{ s.fields }}" as="f" hint-placeholder-count="4">
+                    <label style="{{ f.wrapStyle }}">
+                      <span style="display:flex;align-items:baseline;gap:6px;margin-bottom:5px">
+                        <span style="font-size:11.5px;font-weight:600;color:#333">{{ f.label }}</span>
+                        <span style="font-size:10.5px;color:#666;font-weight:500">{{ f.note }}</span>
+                      </span>
+                      <sc-if value="{{ f.isSelect }}">
+                        <select value="{{ f.value }}" onChange="{{ f.set }}" style="{{ f.inputStyle }}">
+                          <sc-for list="{{ f.options }}" as="o" hint-placeholder-count="4">
+                            <option value="{{ o.value }}">{{ o.label }}</option>
+                          </sc-for>
+                        </select>
+                      </sc-if>
+                      <sc-if value="{{ f.isInput }}">
+                        <input value="{{ f.value }}" onInput="{{ f.set }}" placeholder="{{ f.placeholder }}" readOnly="{{ f.readOnly }}" disabled="{{ f.readOnly }}" style="{{ f.inputStyle }}">
+                      </sc-if>
+                      <span style="{{ f.hintStyle }}">{{ f.hint }}</span>
+                    </label>
+                  </sc-for>
+                </div>
+              </section>
+            </sc-for>
+
+            <section style="border:1px solid rgba(0,0,0,.1);border-radius:8px;background:#fff;overflow:hidden">
+              <div style="padding:10px 14px;border-bottom:1px solid rgba(0,0,0,.08);background:#FAFAFA;font-size:13px;font-weight:600">사이즈 · 재고</div>
+              <div style="padding:12px 14px;display:flex;flex-direction:column;gap:8px">
+                <sc-for list="{{ editSizes }}" as="s" hint-placeholder-count="3">
+                  <div style="display:grid;grid-template-columns:minmax(0,1fr) 110px 28px;gap:8px;align-items:center">
+                    <input value="{{ s.label }}" onInput="{{ s.setLabel }}" placeholder="8 / M / One" style="padding:7px 9px;border:1px solid rgba(0,0,0,.14);border-radius:6px;font-size:13px;outline:none">
+                    <div style="display:flex;align-items:center;border:1px solid rgba(0,0,0,.14);border-radius:6px;overflow:hidden">
+                      <button type="button" onClick="{{ s.dec }}" style="width:28px;height:30px;border:none;border-right:1px solid rgba(0,0,0,.1);background:#FAFAFA;cursor:pointer;color:#666" style-hover="background:rgba(0,0,0,.06)">−</button>
+                      <input value="{{ s.qty }}" onInput="{{ s.set }}" style="flex:1;min-width:0;border:none;outline:none;text-align:center;font-size:13px;font-variant-numeric:tabular-nums">
+                      <button type="button" onClick="{{ s.inc }}" style="width:28px;height:30px;border:none;border-left:1px solid rgba(0,0,0,.1);background:#FAFAFA;cursor:pointer;color:#666" style-hover="background:rgba(0,0,0,.06)">+</button>
+                    </div>
+                    <button type="button" onClick="{{ s.remove }}" title="삭제" style="width:28px;height:28px;border:1px solid rgba(0,0,0,.12);border-radius:6px;background:#fff;color:#666;cursor:pointer" style-hover="border-color:#8A4B12;color:#8A4B12">×</button>
+                  </div>
+                </sc-for>
+                <button type="button" onClick="{{ addSize }}" style="align-self:flex-start;padding:6px 10px;border:1px dashed rgba(0,0,0,.22);border-radius:6px;background:#fff;font-size:12px;cursor:pointer;color:#333" style-hover="border-color:#111">+ 사이즈 추가</button>
+              </div>
+            </section>
+
+            <section style="border:1px solid rgba(0,0,0,.1);border-radius:8px;background:#fff;overflow:hidden">
+              <div style="padding:10px 14px;border-bottom:1px solid rgba(0,0,0,.08);background:#FAFAFA;font-size:13px;font-weight:600">노출 · 오픈</div>
+              <div style="padding:12px 14px;display:flex;flex-direction:column;gap:8px">
+                <sc-for list="{{ editToggles }}" as="t" hint-placeholder-count="3">
+                  <button type="button" onClick="{{ t.toggle }}" style="{{ t.style }}" style-hover="border-color:#111">
+                    <span style="{{ t.switchStyle }}"><span style="{{ t.knobStyle }}"></span></span>
+                    <span style="min-width:0;text-align:left">
+                      <span style="display:block;font-size:13px;font-weight:500">{{ t.label }}</span>
+                      <span style="display:block;font-size:11px;color:#666">{{ t.hint }}</span>
+                    </span>
+                  </button>
+                </sc-for>
+
+                <label style="display:block;margin-top:4px">
+                  <span style="display:flex;align-items:baseline;gap:6px;margin-bottom:5px">
+                    <span style="font-size:11.5px;font-weight:600;color:#333">오픈 예약</span>
+                    <span style="font-size:10.5px;color:#666;font-weight:500">비우면 즉시 판매</span>
+                  </span>
+                  <input type="datetime-local" value="{{ publishAt }}" onInput="{{ setPublishAt }}" style="width:100%;padding:8px 10px;border:1px solid rgba(0,0,0,.14);border-radius:6px;font-size:13px;outline:none">
+                  <span style="display:block;margin-top:5px;font-size:11px;color:#666">오픈 시각까지 구매 불가. 오픈 전 미리보기를 켜면 카운트다운과 함께 노출됩니다.</span>
+                </label>
+
+                <div style="{{ preOrderBoxStyle }}">
+                  <button type="button" onClick="{{ togglePreOrder }}" style="display:flex;align-items:center;gap:11px;width:100%;padding:0;border:none;background:none;cursor:pointer;text-align:left">
+                    <span style="{{ preOrderSwitchStyle }}"><span style="{{ preOrderKnobStyle }}"></span></span>
+                    <span style="min-width:0">
+                      <span style="display:block;font-size:13px;font-weight:500">프리오더 상품</span>
+                      <span style="display:block;font-size:11px;color:#666">접수 기간에만 예약 구매를 받습니다</span>
+                    </span>
+                  </button>
+                  <sc-if value="{{ preOrderOn }}">
+                    <div style="margin-top:11px;display:grid;grid-template-columns:1fr 1fr;gap:10px">
+                      <label style="display:block">
+                        <span style="display:block;font-size:11.5px;font-weight:600;color:#333;margin-bottom:5px">접수 시작</span>
+                        <input type="datetime-local" value="{{ preOrderStart }}" onInput="{{ setPreOrderStart }}" style="{{ preStartStyle }}">
+                      </label>
+                      <label style="display:block">
+                        <span style="display:block;font-size:11.5px;font-weight:600;color:#333;margin-bottom:5px">접수 종료</span>
+                        <input type="datetime-local" value="{{ preOrderEnd }}" onInput="{{ setPreOrderEnd }}" style="{{ preEndStyle }}">
+                      </label>
+                    </div>
+                    <span style="{{ preErrorStyle }}">{{ preError }}</span>
+                    <span style="display:block;margin-top:6px;font-size:11px;color:#666">종료 시각 이후에는 구매·예약이 불가합니다.</span>
+                  </sc-if>
+                </div>
+              </div>
+            </section>
+
+            <section style="border:1px solid rgba(0,0,0,.1);border-radius:8px;background:#fff;overflow:hidden">
+              <div style="display:flex;align-items:center;justify-content:space-between;padding:10px 14px;border-bottom:1px solid rgba(0,0,0,.08);background:#FAFAFA">
+                <span style="font-size:13px;font-weight:600">상품 이미지</span>
+                <span style="font-size:11px;color:#666">첫 번째가 목록 대표 · 드래그 순서 변경</span>
+              </div>
+              <div style="padding:14px;display:grid;grid-template-columns:repeat(auto-fill,minmax(96px,1fr));gap:10px">
+                <sc-for list="{{ editImages }}" as="im" hint-placeholder-count="4">
+                  <div style="{{ im.style }}">
+                    <span style="{{ im.tagStyle }}">{{ im.tag }}</span>
+                  </div>
+                </sc-for>
+                <button type="button" style="aspect-ratio:4/5;border:1px dashed rgba(0,0,0,.22);border-radius:6px;background:#FAFAFA;color:#666;font-size:11.5px;cursor:pointer" style-hover="border-color:#111;color:#111">+ 추가</button>
+              </div>
+            </section>
+          </div>
+
+          <aside style="position:sticky;top:78px;display:flex;flex-direction:column;gap:12px">
+            <div style="border:1px solid rgba(0,0,0,.1);border-radius:8px;background:#fff;overflow:hidden">
+              <div style="display:flex;align-items:center;justify-content:space-between;padding:9px 12px;border-bottom:1px solid rgba(0,0,0,.08);background:#FAFAFA">
+                <span style="font-size:11.5px;font-weight:600;color:#333">상세 페이지 미리보기</span>
+                <span style="font-size:10.5px;color:#666;font-weight:500">{{ previewDevice }}</span>
+              </div>
+              <div style="padding:14px">
+                <div style="aspect-ratio:4/5;background:#DDD;border-radius:4px;margin-bottom:12px"></div>
+                <div style="font-size:10px;font-weight:700;letter-spacing:.12em;color:#666">{{ previewEdition }}</div>
+                <div style="font-family:Georgia,serif;font-size:26px;font-weight:300;line-height:1.05;margin:6px 0 4px">{{ previewName }}</div>
+                <div style="font-size:11px;color:#666;letter-spacing:.06em">{{ previewRef }}</div>
+                <div style="display:flex;justify-content:space-between;align-items:baseline;border-top:1px solid rgba(0,0,0,.1);margin-top:12px;padding-top:10px">
+                  <span style="font-family:Georgia,serif;font-size:20px">{{ previewPrice }}</span>
+                  <span style="font-size:11px;color:#666">{{ previewMat }}</span>
+                </div>
+                <div style="display:flex;gap:5px;flex-wrap:wrap;margin-top:10px">
+                  <sc-for list="{{ previewSizes }}" as="s" hint-placeholder-count="3">
+                    <span style="{{ s.style }}">{{ s.label }}</span>
+                  </sc-for>
+                </div>
+                <div style="margin-top:12px;padding:11px;background:#111;color:#fff;text-align:center;font-size:10.5px;font-weight:600;letter-spacing:.14em">{{ previewCta }}</div>
+              </div>
+            </div>
+            <div style="border:1px solid rgba(0,0,0,.1);border-radius:8px;background:#fff;padding:12px">
+              <div style="font-size:12px;font-weight:600;margin-bottom:8px">저장 전 확인</div>
+              <sc-for list="{{ editChecks }}" as="c" hint-placeholder-count="3">
+                <div style="display:flex;gap:8px;align-items:flex-start;padding:5px 0;font-size:11.5px;color:#333">
+                  <span style="{{ c.iconStyle }}">{{ c.icon }}</span><span>{{ c.text }}</span>
+                </div>
+              </sc-for>
+            </div>
+          </aside>
+        </div>
+      </sc-if>
+
+      <!-- ── 문의 · 커스텀 ── -->
+      <sc-if value="{{ isQueue }}">
+        <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-bottom:12px">
+          <sc-for list="{{ queueViews }}" as="v" hint-placeholder-count="5">
+            <button type="button" onClick="{{ v.pick }}" style="{{ v.style }}" style-hover="border-color:#111">
+              <span>{{ v.label }}</span><span style="{{ v.countStyle }}">{{ v.count }}</span>
+            </button>
+          </sc-for>
+        </div>
+        <div style="display:grid;grid-template-columns:minmax(0,1fr) minmax(320px,420px);gap:16px;align-items:start">
+          <div style="border:1px solid rgba(0,0,0,.1);border-radius:8px;background:#fff;overflow:hidden">
+            <sc-for list="{{ queueRows }}" as="q" hint-placeholder-count="6">
+              <button type="button" onClick="{{ q.open }}" style="{{ q.style }}" style-hover="background:rgba(0,0,0,.03)">
+                <span style="{{ q.dotStyle }}"></span>
+                <span style="min-width:0;flex:1">
+                  <span style="display:flex;align-items:center;gap:7px">
+                    <span style="{{ q.kindStyle }}">{{ q.kind }}</span>
+                    <span style="font-size:13px;font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">{{ q.subject }}</span>
+                  </span>
+                  <span style="display:block;font-size:11px;color:#666;margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">{{ q.meta }}</span>
+                </span>
+                <span style="{{ q.pillStyle }}">{{ q.statusLabel }}</span>
+              </button>
+            </sc-for>
+          </div>
+          <aside style="position:sticky;top:78px;border:1px solid rgba(0,0,0,.1);border-radius:8px;background:#fff;overflow:hidden">
+            <div style="display:flex;align-items:center;justify-content:space-between;padding:10px 14px;border-bottom:1px solid rgba(0,0,0,.08);background:#FAFAFA">
+              <span style="min-width:0;flex:1">
+                <span style="display:block;font-size:12.5px;font-weight:600">{{ activeQueueTitle }}</span>
+                <span style="display:block;font-size:11px;color:#666">{{ activeQueueMeta }}</span>
+              </span>
+              <button type="button" onClick="{{ editQueueItem }}" style="flex-shrink:0;padding:4px 9px;border:1px solid rgba(0,0,0,.14);border-radius:5px;background:#fff;font-size:11px;cursor:pointer" style-hover="border-color:#111;background:#111;color:#fff">내용 편집</button>
+            </div>
+            <div style="padding:14px">
+              <p style="margin:0 0 12px;font-size:13px;line-height:1.7;color:#333;white-space:pre-wrap">{{ activeQueueBody }}</p>
+              <div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px">
+                <sc-for list="{{ queueStatusBtns }}" as="s" hint-placeholder-count="3">
+                  <button type="button" onClick="{{ s.pick }}" style="{{ s.style }}" style-hover="border-color:#111">{{ s.label }}</button>
+                </sc-for>
+              </div>
+              <div style="font-size:11.5px;font-weight:600;color:#333;margin-bottom:6px">빠른 답변 템플릿</div>
+              <div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px">
+                <sc-for list="{{ cannedReplies }}" as="c" hint-placeholder-count="3">
+                  <button type="button" onClick="{{ c.use }}" style="padding:4px 9px;border:1px solid rgba(0,0,0,.14);border-radius:999px;background:#FAFAFA;font-size:11.5px;cursor:pointer" style-hover="border-color:#111;background:#fff">{{ c.label }}</button>
+                </sc-for>
+              </div>
+              <textarea value="{{ replyText }}" onInput="{{ setReply }}" placeholder="답변을 입력하세요" style="width:100%;min-height:110px;padding:10px;border:1px solid rgba(0,0,0,.14);border-radius:6px;font-size:13px;line-height:1.6;resize:vertical;outline:none"></textarea>
+              <div style="display:flex;gap:8px;margin-top:10px">
+                <button type="button" onClick="{{ sendReply }}" style="flex:1;padding:9px;border:1px solid #111;border-radius:6px;background:#111;color:#fff;font-size:12.5px;font-weight:500;cursor:pointer" style-hover="background:#000">답변 저장 · 완료 처리</button>
+                <button type="button" onClick="{{ nextQueue }}" style="padding:9px 11px;border:1px solid rgba(0,0,0,.14);border-radius:6px;background:#fff;font-size:12.5px;cursor:pointer" style-hover="border-color:#111">다음 →</button>
+              </div>
+            </div>
+          </aside>
+        </div>
+      </sc-if>
+
+      <!-- ── 컬렉션 ── -->
+      <sc-if value="{{ isCollections }}">
+        <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:14px">
+          <sc-for list="{{ collections }}" as="c" hint-placeholder-count="4">
+            <section style="{{ c.style }}">
+              <div style="display:flex;align-items:flex-start;justify-content:space-between;gap:10px">
+                <div>
+                  <div style="font-size:10.5px;font-weight:700;letter-spacing:.12em;color:#666">N° {{ c.n }} · {{ c.season }}</div>
+                  <div style="font-family:Georgia,serif;font-size:22px;font-weight:300;margin-top:4px">{{ c.title }}</div>
+                </div>
+                <span style="{{ c.pillStyle }}">{{ c.statusLabel }}</span>
+              </div>
+              <p style="margin:8px 0 0;font-size:12px;color:#666;line-height:1.6">{{ c.tagline }}</p>
+              <div style="display:flex;flex-wrap:wrap;gap:5px;margin-top:11px">
+                <sc-for list="{{ c.chips }}" as="p" hint-placeholder-count="3">
+                  <span style="padding:3px 8px;border:1px solid rgba(0,0,0,.12);border-radius:999px;background:#FAFAFA;font-size:11px">{{ p.label }}</span>
+                </sc-for>
+              </div>
+              <div style="display:flex;align-items:center;gap:8px;margin-top:12px;padding-top:11px;border-top:1px solid rgba(0,0,0,.08)">
+                <span style="font-size:11.5px;color:#666">{{ c.countLabel }}</span>
+                <span style="flex:1"></span>
+                <button type="button" onClick="{{ c.edit }}" style="padding:5px 10px;border:1px solid rgba(0,0,0,.14);border-radius:6px;background:#fff;font-size:11.5px;cursor:pointer" style-hover="border-color:#111;background:#111;color:#fff">편집</button>
+              </div>
+            </section>
+          </sc-for>
+        </div>
+      </sc-if>
+
+      <!-- ── 컬렉션 편집 ── -->
+      <sc-if value="{{ isColEdit }}">
+        <div style="display:flex;flex-direction:column;gap:14px;max-width:760px">
+          <div style="display:flex;align-items:center;gap:8px">
+            <button type="button" onClick="{{ colBack }}" style="padding:5px 10px;border:1px solid rgba(0,0,0,.12);border-radius:6px;background:#fff;font-size:12px;cursor:pointer" style-hover="border-color:#111">← 목록</button>
+            <span style="font-size:12px;color:#666">상품은 하나의 에디션에만 배정됩니다</span>
+          </div>
+
+          <section style="border:1px solid rgba(0,0,0,.1);border-radius:8px;background:#fff;overflow:hidden">
+            <div style="padding:10px 14px;border-bottom:1px solid rgba(0,0,0,.08);background:#FAFAFA;font-size:13px;font-weight:600">에디션 정보</div>
+            <div style="padding:14px;display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px">
+              <sc-for list="{{ colFields }}" as="f" hint-placeholder-count="6">
+                <label style="{{ f.wrapStyle }}">
+                  <span style="display:block;font-size:11.5px;font-weight:600;color:#333;margin-bottom:5px">{{ f.label }}</span>
+                  <sc-if value="{{ f.isSelect }}">
+                    <select value="{{ f.value }}" onChange="{{ f.set }}" style="{{ f.inputStyle }}">
+                      <sc-for list="{{ f.options }}" as="o" hint-placeholder-count="2">
+                        <option value="{{ o.value }}">{{ o.label }}</option>
+                      </sc-for>
+                    </select>
+                  </sc-if>
+                  <sc-if value="{{ f.isInput }}">
+                    <input value="{{ f.value }}" onInput="{{ f.set }}" placeholder="{{ f.placeholder }}" style="{{ f.inputStyle }}">
+                  </sc-if>
+                  <sc-if value="{{ f.isArea }}">
+                    <textarea value="{{ f.value }}" onInput="{{ f.set }}" style="width:100%;min-height:70px;padding:9px 10px;border:1px solid rgba(0,0,0,.14);border-radius:6px;font-size:13px;line-height:1.6;resize:vertical;outline:none"></textarea>
+                  </sc-if>
+                  <span style="{{ f.hintStyle }}">{{ f.hint }}</span>
+                </label>
+              </sc-for>
+            </div>
+          </section>
+
+          <section style="border:1px solid rgba(0,0,0,.1);border-radius:8px;background:#fff;overflow:hidden">
+            <div style="display:flex;align-items:center;justify-content:space-between;padding:10px 14px;border-bottom:1px solid rgba(0,0,0,.08);background:#FAFAFA">
+              <span style="font-size:13px;font-weight:600">포함 상품</span>
+              <span style="font-size:11px;color:#666">{{ colCountLabel }}</span>
+            </div>
+            <div style="padding:14px;display:flex;flex-wrap:wrap;gap:7px">
+              <sc-for list="{{ colProductChips }}" as="p" hint-placeholder-count="8">
+                <button type="button" onClick="{{ p.pick }}" style="{{ p.style }}">{{ p.label }}{{ p.meta }}</button>
+              </sc-for>
+            </div>
+          </section>
+
+          <div style="display:flex;align-items:center;gap:9px">
+            <button type="button" onClick="{{ colSave }}" style="padding:9px 18px;border:1px solid #111;border-radius:6px;background:#111;color:#fff;font-size:13px;font-weight:500;cursor:pointer" style-hover="background:#000">저장</button>
+            <button type="button" onClick="{{ colBack }}" style="padding:9px 14px;border:1px solid rgba(0,0,0,.14);border-radius:6px;background:#fff;font-size:13px;cursor:pointer" style-hover="border-color:#111">취소</button>
+            <span style="flex:1"></span>
+            <sc-if value="{{ colDeletable }}">
+              <button type="button" onClick="{{ colDelete }}" style="padding:9px 14px;border:1px solid rgba(0,0,0,.14);border-radius:6px;background:#fff;font-size:13px;color:#8A4B12;cursor:pointer" style-hover="border-color:#8A4B12">삭제</button>
+            </sc-if>
+          </div>
+        </div>
+      </sc-if>
+
+      <!-- ── 진열 ── -->
+      <sc-if value="{{ isPlacements }}">
+        <div style="display:flex;gap:6px;margin-bottom:12px">
+          <sc-for list="{{ placementTabs }}" as="t" hint-placeholder-count="3">
+            <button type="button" onClick="{{ t.pick }}" style="{{ t.style }}" style-hover="border-color:#111">{{ t.label }}</button>
+          </sc-for>
+        </div>
+        <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:14px">
+          <sc-for list="{{ placementLayers }}" as="l" hint-placeholder-count="3">
+            <section style="border:1px solid rgba(0,0,0,.1);border-radius:8px;background:#fff;overflow:hidden">
+              <div style="display:flex;align-items:center;justify-content:space-between;padding:10px 13px;border-bottom:1px solid rgba(0,0,0,.08);background:#FAFAFA">
+                <span style="font-size:12.5px;font-weight:600">{{ l.label }}</span>
+                <span style="font-size:11px;color:#666">{{ l.hint }}</span>
+              </div>
+              <div style="padding:10px 13px;display:flex;flex-direction:column;gap:7px">
+                <sc-for list="{{ l.rows }}" as="r" hint-placeholder-count="3">
+                  <div onClick="{{ r.edit }}" title="클릭하여 편집" style="display:flex;align-items:center;gap:9px;padding:7px 9px;border:1px solid rgba(0,0,0,.1);border-radius:6px;background:#FAFAFA;cursor:pointer">
+                    <span style="color:#666;font-size:12px;cursor:grab">⠿</span>
+                    <span style="width:26px;height:32px;border-radius:3px;background:#DDD;flex-shrink:0"></span>
+                    <span style="min-width:0;flex:1">
+                      <span style="display:block;font-size:12.5px;font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">{{ r.name }}</span>
+                      <span style="display:block;font-size:10.5px;color:#666;font-weight:500">{{ r.ref }}</span>
+                    </span>
+                    <span style="font-size:11px;color:#666">{{ r.pos }}</span>
+                  </div>
+                </sc-for>
+                <button type="button" onClick="{{ l.add }}" style="padding:7px;border:1px dashed rgba(0,0,0,.22);border-radius:6px;background:#fff;font-size:12px;color:#333;cursor:pointer" style-hover="border-color:#111">+ 상품 추가</button>
+              </div>
+            </section>
+          </sc-for>
+        </div>
+      </sc-if>
+
+      <!-- ── 회원 ── -->
+      <sc-if value="{{ isCustomers }}">
+        <div style="border:1px solid rgba(0,0,0,.1);border-radius:8px;background:#fff;overflow:hidden">
+          <div style="display:flex;align-items:center;gap:8px;padding:9px 12px;border-bottom:1px solid rgba(0,0,0,.08);background:#FAFAFA">
+            <div style="display:flex;align-items:center;gap:6px;padding:5px 9px;border:1px solid rgba(0,0,0,.12);border-radius:6px;background:#fff;flex:1;max-width:320px">
+              <span style="font-size:12px;color:#666">⌕</span>
+              <input value="{{ custQuery }}" onInput="{{ setCustQuery }}" placeholder="이름 · 이메일 검색" style="flex:1;border:none;outline:none;background:none;font-size:12.5px;min-width:0">
+            </div>
+            <span style="font-size:11.5px;color:#666">{{ custResultLabel }}</span>
+          </div>
+          <div style="overflow-x:auto">
+            <table style="width:100%;font-size:13px;min-width:900px;--rp:{{ rowPad }}">
+              <thead>
+                <tr>
+                  <th style="text-align:left;padding:8px 12px;font-size:11px;font-weight:700;color:#666;background:#FAFAFA;border-bottom:1px solid rgba(0,0,0,.1)">이름</th>
+                  <th style="text-align:left;padding:8px 12px;font-size:11px;font-weight:700;color:#666;background:#FAFAFA;border-bottom:1px solid rgba(0,0,0,.1)">이메일</th>
+                  <th style="text-align:right;padding:8px 12px;font-size:11px;font-weight:700;color:#666;background:#FAFAFA;border-bottom:1px solid rgba(0,0,0,.1)">주문</th>
+                  <th style="text-align:right;padding:8px 12px;font-size:11px;font-weight:700;color:#666;background:#FAFAFA;border-bottom:1px solid rgba(0,0,0,.1)">누적 구매</th>
+                  <th style="text-align:left;padding:8px 12px;font-size:11px;font-weight:700;color:#666;background:#FAFAFA;border-bottom:1px solid rgba(0,0,0,.1);width:96px">역할</th>
+                  <th style="text-align:left;padding:8px 12px;font-size:11px;font-weight:700;color:#666;background:#FAFAFA;border-bottom:1px solid rgba(0,0,0,.1);width:80px">상태</th>
+                  <th style="text-align:left;padding:8px 12px;font-size:11px;font-weight:700;color:#666;background:#FAFAFA;border-bottom:1px solid rgba(0,0,0,.1);width:100px">가입일</th>
+                  <th style="width:150px;padding:8px 12px;background:#FAFAFA;border-bottom:1px solid rgba(0,0,0,.1)"></th>
+                </tr>
+              </thead>
+              <tbody>
+                <sc-for list="{{ custRows }}" as="c" hint-placeholder-count="6">
+                  <tr onClick="{{ c.open }}" style="{{ c.rowStyle }}" title="클릭하여 상세 보기">
+                    <td style="padding:var(--rp,7px) 12px;border-bottom:1px solid rgba(0,0,0,.06);font-weight:500;white-space:nowrap">{{ c.name }}</td>
+                    <td style="padding:var(--rp,7px) 12px;border-bottom:1px solid rgba(0,0,0,.06);color:#333;white-space:nowrap">{{ c.email }}</td>
+                    <td style="padding:var(--rp,7px) 12px;border-bottom:1px solid rgba(0,0,0,.06);text-align:right;font-variant-numeric:tabular-nums">{{ c.orders }}</td>
+                    <td style="padding:var(--rp,7px) 12px;border-bottom:1px solid rgba(0,0,0,.06);text-align:right;font-variant-numeric:tabular-nums">{{ c.spend }}</td>
+                    <td style="padding:var(--rp,7px) 12px;border-bottom:1px solid rgba(0,0,0,.06)"><span style="{{ c.roleStyle }}">{{ c.role }}</span></td>
+                    <td style="padding:var(--rp,7px) 12px;border-bottom:1px solid rgba(0,0,0,.06)"><span style="{{ c.statusStyle }}">{{ c.statusLabel }}</span></td>
+                    <td style="padding:var(--rp,7px) 12px;border-bottom:1px solid rgba(0,0,0,.06);font-size:11.5px;color:#666">{{ c.joined }}</td>
+                    <td style="padding:var(--rp,7px) 12px;border-bottom:1px solid rgba(0,0,0,.06);text-align:right;white-space:nowrap">
+                      <button type="button" onClick="{{ c.edit }}" style="padding:4px 9px;border:1px solid rgba(0,0,0,.14);border-radius:5px;background:#fff;font-size:11.5px;cursor:pointer" style-hover="border-color:#111;background:#111;color:#fff">편집</button>
+                      <button type="button" onClick="{{ c.toggleRole }}" style="margin-left:6px;padding:4px 9px;border:1px solid rgba(0,0,0,.14);border-radius:5px;background:#fff;font-size:11.5px;cursor:pointer;white-space:nowrap" style-hover="border-color:#111">{{ c.roleAction }}</button>
+                    </td>
+                  </tr>
+                </sc-for>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </sc-if>
+
+      <!-- ── 뉴스레터 ── -->
+      <sc-if value="{{ isNewsletter }}">
+        <div style="display:grid;grid-template-columns:minmax(0,1fr) minmax(260px,320px);gap:16px;align-items:start">
+          <div style="border:1px solid rgba(0,0,0,.1);border-radius:8px;background:#fff;overflow:hidden">
+            <div style="display:flex;align-items:center;gap:8px;padding:9px 12px;border-bottom:1px solid rgba(0,0,0,.08);background:#FAFAFA">
+              <span style="font-size:12.5px;font-weight:600">구독자</span>
+              <span style="font-size:11.5px;color:#666">{{ newsCountLabel }}</span>
+            </div>
+            <div style="overflow-x:auto">
+              <table style="width:100%;font-size:13px;--rp:{{ rowPad }}">
+                <tbody>
+                  <sc-for list="{{ newsRows }}" as="n" hint-placeholder-count="8">
+                    <tr>
+                      <td style="padding:var(--rp,7px) 12px;border-bottom:1px solid rgba(0,0,0,.06)">{{ n.email }}</td>
+                      <td style="padding:var(--rp,7px) 12px;border-bottom:1px solid rgba(0,0,0,.06);font-size:11.5px;color:#666;white-space:nowrap">{{ n.date }}</td>
+                      <td style="padding:var(--rp,7px) 12px;border-bottom:1px solid rgba(0,0,0,.06);text-align:right;white-space:nowrap">
+                        <button type="button" onClick="{{ n.edit }}" style="padding:3px 8px;border:1px solid rgba(0,0,0,.12);border-radius:5px;background:#fff;font-size:11px;cursor:pointer" style-hover="border-color:#111;background:#111;color:#fff">편집</button>
+                        <button type="button" onClick="{{ n.remove }}" style="margin-left:6px;padding:3px 8px;border:1px solid rgba(0,0,0,.12);border-radius:5px;background:#fff;font-size:11px;color:#8A4B12;cursor:pointer" style-hover="border-color:#8A4B12">삭제</button>
+                      </td>
+                    </tr>
+                  </sc-for>
+                </tbody>
+              </table>
+            </div>
+          </div>
+          <div style="border:1px solid rgba(0,0,0,.1);border-radius:8px;background:#fff;padding:14px">
+            <div style="font-size:12.5px;font-weight:600;margin-bottom:8px">구독자 직접 추가</div>
+            <input value="{{ newsEmail }}" onInput="{{ setNewsEmail }}" placeholder="email@example.com" style="width:100%;padding:8px 10px;border:1px solid rgba(0,0,0,.14);border-radius:6px;font-size:13px;outline:none">
+            <button type="button" onClick="{{ addNews }}" style="width:100%;margin-top:8px;padding:9px;border:1px solid #111;border-radius:6px;background:#111;color:#fff;font-size:12.5px;font-weight:500;cursor:pointer">추가</button>
+            <p style="margin:10px 0 0;font-size:11.5px;color:#666;line-height:1.6">푸터 구독 폼과 동일한 목록입니다. 삭제는 되돌리기 토스트로 취소할 수 있습니다.</p>
+          </div>
+        </div>
+      </sc-if>
+
+      <!-- ── 콘텐츠 (홈 · 스토리) ── -->
+      <sc-if value="{{ isContent }}">
+        <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:14px">
+          <sc-for list="{{ contentBlocks }}" as="b" hint-placeholder-count="4">
+            <section style="border:1px solid rgba(0,0,0,.1);border-radius:8px;background:#fff;overflow:hidden">
+              <div style="display:flex;align-items:center;justify-content:space-between;padding:10px 13px;border-bottom:1px solid rgba(0,0,0,.08);background:#FAFAFA">
+                <span style="font-size:12.5px;font-weight:600">{{ b.title }}</span>
+                <span style="display:flex;align-items:center;gap:8px">
+                  <span style="{{ b.pillStyle }}">{{ b.statusLabel }}</span>
+                  <button type="button" onClick="{{ b.edit }}" style="padding:3px 9px;border:1px solid rgba(0,0,0,.14);border-radius:5px;background:#fff;font-size:11px;cursor:pointer" style-hover="border-color:#111;background:#111;color:#fff">편집</button>
+                </span>
+              </div>
+              <div style="padding:13px;display:flex;flex-direction:column;gap:10px">
+                <sc-for list="{{ b.fields }}" as="f" hint-placeholder-count="2">
+                  <label style="display:block">
+                    <span style="display:block;font-size:11.5px;font-weight:600;color:#333;margin-bottom:5px">{{ f.label }}</span>
+                    <input value="{{ f.value }}" onInput="{{ f.set }}" style="width:100%;padding:8px 10px;border:1px solid rgba(0,0,0,.14);border-radius:6px;font-size:13px;outline:none">
+                  </label>
+                </sc-for>
+                <span style="font-size:11px;color:#666">{{ b.hint }}</span>
+              </div>
+            </section>
+          </sc-for>
+        </div>
+      </sc-if>
+
+      <!-- ── 사이트 설정 ── -->
+      <sc-if value="{{ isSettings }}">
+        <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:14px;max-width:900px">
+          <section style="border:1px solid rgba(0,0,0,.1);border-radius:8px;background:#fff;overflow:hidden">
+            <div style="padding:10px 13px;border-bottom:1px solid rgba(0,0,0,.08);background:#FAFAFA;font-size:12.5px;font-weight:600">기본 정보</div>
+            <div style="padding:13px;display:flex;flex-direction:column;gap:11px">
+              <sc-for list="{{ settingFields }}" as="f" hint-placeholder-count="2">
+                <label style="display:block">
+                  <span style="display:block;font-size:11.5px;font-weight:600;color:#333;margin-bottom:5px">{{ f.label }}</span>
+                  <input value="{{ f.value }}" onInput="{{ f.set }}" style="width:100%;padding:8px 10px;border:1px solid rgba(0,0,0,.14);border-radius:6px;font-size:13px;outline:none">
+                </label>
+              </sc-for>
+            </div>
+          </section>
+          <section style="border:1px solid rgba(0,0,0,.1);border-radius:8px;background:#fff;overflow:hidden">
+            <div style="padding:10px 13px;border-bottom:1px solid rgba(0,0,0,.08);background:#FAFAFA;font-size:12.5px;font-weight:600">스토어프론트 기능</div>
+            <div style="padding:13px;display:flex;flex-direction:column;gap:8px">
+              <sc-for list="{{ settingToggles }}" as="t" hint-placeholder-count="3">
+                <button type="button" onClick="{{ t.toggle }}" style="{{ t.style }}" style-hover="border-color:#111">
+                  <span style="{{ t.switchStyle }}"><span style="{{ t.knobStyle }}"></span></span>
+                  <span style="min-width:0;text-align:left">
+                    <span style="display:block;font-size:13px;font-weight:500">{{ t.label }}</span>
+                    <span style="display:block;font-size:11px;color:#666">{{ t.hint }}</span>
+                  </span>
+                </button>
+              </sc-for>
+            </div>
+          </section>
+        </div>
+      </sc-if>
+
+    </div>
+
+    <!-- 저장 바 -->
+    <sc-if value="{{ dirty }}">
+      <div style="position:sticky;bottom:0;z-index:25;display:flex;align-items:center;gap:12px;padding:11px 24px;background:#111;color:#fff;box-shadow:0 -6px 20px rgba(0,0,0,.14);animation:mb-in .16s ease">
+        <span style="width:7px;height:7px;border-radius:50%;background:#D79A3A"></span>
+        <span style="font-size:12.5px;font-weight:500">{{ dirtyLabel }}</span>
+        <span style="font-size:11.5px;color:rgba(255,255,255,.6)">저장하지 않으면 반영되지 않습니다</span>
+        <span style="flex:1"></span>
+        <button type="button" onClick="{{ discard }}" style="padding:6px 11px;border:1px solid rgba(255,255,255,.3);border-radius:6px;background:transparent;color:#fff;font-size:12px;cursor:pointer" style-hover="background:rgba(255,255,255,.12)">되돌리기</button>
+        <button type="button" onClick="{{ saveAll }}" style="padding:6px 14px;border:none;border-radius:6px;background:#fff;color:#111;font-size:12px;font-weight:600;cursor:pointer" style-hover="background:#EEE">저장 (⌘S)</button>
+      </div>
+    </sc-if>
+  </main>
+
+  <!-- 주문 상세 패널 -->
+  <sc-if value="{{ orderPanelOpen }}">
+    <div style="position:fixed;inset:0;z-index:60;display:flex;justify-content:flex-end;background:rgba(0,0,0,.18)">
+      <div onClick="{{ closeOrder }}" style="flex:1"></div>
+      <aside style="width:min(460px,100%);background:#fff;border-left:1px solid rgba(0,0,0,.12);display:flex;flex-direction:column;box-shadow:-14px 0 40px rgba(0,0,0,.16);animation:mb-slide .18s ease">
+        <div style="display:flex;align-items:center;gap:10px;padding:13px 16px;border-bottom:1px solid rgba(0,0,0,.1);background:#FAFAFA">
+          <div style="min-width:0;flex:1">
+            <div style="font-size:14px;font-weight:600">{{ panelRef }}</div>
+            <div style="font-size:11.5px;color:#666">{{ panelWhen }}</div>
+          </div>
+          <button type="button" onClick="{{ prevOrder }}" title="이전 주문 (K)" style="width:26px;height:26px;border:1px solid rgba(0,0,0,.14);border-radius:6px;background:#fff;cursor:pointer;color:#666" style-hover="border-color:#111;color:#111">↑</button>
+          <button type="button" onClick="{{ nextOrder }}" title="다음 주문 (J)" style="width:26px;height:26px;border:1px solid rgba(0,0,0,.14);border-radius:6px;background:#fff;cursor:pointer;color:#666" style-hover="border-color:#111;color:#111">↓</button>
+          <button type="button" onClick="{{ closeOrder }}" title="닫기 (Esc)" style="width:26px;height:26px;border:1px solid rgba(0,0,0,.14);border-radius:6px;background:#fff;cursor:pointer;color:#666" style-hover="border-color:#111;color:#111">✕</button>
+        </div>
+
+        <div style="flex:1;overflow:auto;padding:16px">
+          <div style="display:flex;align-items:center;gap:4px;margin-bottom:14px">
+            <sc-for list="{{ panelSteps }}" as="s" hint-placeholder-count="5">
+              <div style="{{ s.style }}" title="{{ s.label }}">
+                <span style="font-size:10px;font-weight:700">{{ s.label }}</span>
+              </div>
+            </sc-for>
+          </div>
+
+          <div style="display:grid;grid-template-columns:1fr 1fr;gap:9px;margin-bottom:14px">
+            <sc-for list="{{ panelStatusBtns }}" as="b" hint-placeholder-count="4">
+              <button type="button" onClick="{{ b.pick }}" style="{{ b.style }}" style-hover="border-color:#111">{{ b.label }}</button>
+            </sc-for>
+          </div>
+
+          <div style="border:1px solid rgba(0,0,0,.1);border-radius:8px;overflow:hidden;margin-bottom:14px">
+            <div style="padding:9px 12px;background:#FAFAFA;border-bottom:1px solid rgba(0,0,0,.08);font-size:11.5px;font-weight:600;color:#333">주문 상품</div>
+            <sc-for list="{{ panelItems }}" as="it" hint-placeholder-count="2">
+              <div style="display:flex;align-items:center;gap:10px;padding:9px 12px;border-bottom:1px solid rgba(0,0,0,.06)">
+                <span style="width:34px;height:42px;border-radius:3px;background:#DDD;flex-shrink:0"></span>
+                <span style="min-width:0;flex:1">
+                  <span style="display:block;font-size:12.5px;font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">{{ it.name }}</span>
+                  <span style="display:block;font-size:11px;color:#666">{{ it.meta }}</span>
+                </span>
+                <span style="font-size:12.5px;font-variant-numeric:tabular-nums">{{ it.total }}</span>
+              </div>
+            </sc-for>
+            <div style="display:flex;justify-content:space-between;padding:10px 12px;font-size:13px;font-weight:600">
+              <span>합계</span><span style="font-variant-numeric:tabular-nums">{{ panelTotal }}</span>
+            </div>
+          </div>
+
+          <div style="border:1px solid rgba(0,0,0,.1);border-radius:8px;padding:12px;margin-bottom:14px;font-size:12.5px;line-height:1.8;color:#333">
+            <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:6px">
+              <span style="font-size:11.5px;font-weight:600;color:#333">고객 · 배송</span>
+              <button type="button" onClick="{{ panelCustomerOpen }}" style="border:none;background:none;padding:0;font-size:11.5px;color:#111;text-decoration:underline;text-underline-offset:3px;cursor:pointer">회원 상세 보기</button>
+            </div>
+            <div>{{ panelCustomer }}</div>
+            <div style="color:#666">{{ panelContact }}</div>
+            <div style="margin-top:6px">{{ panelAddress }}</div>
+            <div style="color:#666">{{ panelMemo }}</div>
+          </div>
+
+          <div style="display:grid;grid-template-columns:1fr 1fr;gap:9px;margin-bottom:12px">
+            <label style="display:block">
+              <span style="display:block;font-size:11.5px;font-weight:600;color:#333;margin-bottom:5px">택배사</span>
+              <input value="{{ panelCarrier }}" onInput="{{ setCarrier }}" placeholder="CJ대한통운" style="{{ carrierStyle }}">
+            </label>
+            <label style="display:block">
+              <span style="display:flex;align-items:baseline;gap:5px;margin-bottom:5px"><span style="font-size:11.5px;font-weight:600;color:#333">운송장 번호</span><span style="{{ trackReqStyle }}">{{ trackReqLabel }}</span></span>
+              <input value="{{ panelTracking }}" onInput="{{ setTracking }}" placeholder="숫자만 입력" style="{{ trackStyle }}">
+            </label>
+          </div>
+
+          <label style="display:block;margin-bottom:12px">
+            <span style="display:block;font-size:11.5px;font-weight:600;color:#333;margin-bottom:5px">관리자 메모</span>
+            <textarea value="{{ panelNote }}" onInput="{{ setNote }}" placeholder="내부 공유용 메모" style="width:100%;min-height:70px;padding:9px 10px;border:1px solid rgba(0,0,0,.14);border-radius:6px;font-size:12.5px;line-height:1.6;resize:vertical;outline:none"></textarea>
+          </label>
+
+          <div style="border:1px solid rgba(0,0,0,.08);border-radius:8px;background:#FAFAFA;padding:11px">
+            <div style="font-size:11.5px;font-weight:600;color:#333;margin-bottom:6px">이 주문의 기록</div>
+            <sc-for list="{{ panelHistory }}" as="h" hint-placeholder-count="3">
+              <div style="display:flex;gap:8px;font-size:11.5px;color:#666;padding:3px 0">
+                <span style="width:78px;flex-shrink:0">{{ h.when }}</span><span style="color:#333">{{ h.what }}</span>
+              </div>
+            </sc-for>
+          </div>
+        </div>
+
+        <div style="display:flex;align-items:center;gap:9px;padding:12px 16px;border-top:1px solid rgba(0,0,0,.1);background:#FAFAFA">
+          <span style="font-size:11.5px;color:#666;flex:1">{{ panelDirtyLabel }}</span>
+          <button type="button" onClick="{{ panelEdit }}" style="padding:8px 12px;border:1px solid rgba(0,0,0,.14);border-radius:6px;background:#fff;font-size:12.5px;cursor:pointer" style-hover="border-color:#111">주문 정보 편집</button>
+          <button type="button" onClick="{{ closeOrder }}" style="padding:8px 12px;border:1px solid rgba(0,0,0,.14);border-radius:6px;background:#fff;font-size:12.5px;cursor:pointer" style-hover="border-color:#111">닫기</button>
+          <button type="button" onClick="{{ savePanel }}" style="padding:8px 16px;border:1px solid #111;border-radius:6px;background:#111;color:#fff;font-size:12.5px;font-weight:500;cursor:pointer" style-hover="background:#000">저장</button>
+        </div>
+      </aside>
+    </div>
+  </sc-if>
+
+  <!-- 회원 상세 드로어 -->
+  <sc-if value="{{ custDrawerOpen }}">
+    <div style="position:fixed;inset:0;z-index:55;display:flex;justify-content:flex-end;background:rgba(0,0,0,.18)">
+      <div onClick="{{ closeCust }}" style="flex:1"></div>
+      <aside style="width:min(520px,100%);background:#fff;border-left:1px solid rgba(0,0,0,.12);display:flex;flex-direction:column;box-shadow:-14px 0 40px rgba(0,0,0,.16);animation:mb-slide .18s ease">
+        <div style="padding:14px 16px 0;border-bottom:1px solid rgba(0,0,0,.1);background:#FAFAFA">
+          <div style="display:flex;align-items:flex-start;gap:10px">
+            <div style="min-width:0;flex:1">
+              <div style="display:flex;align-items:center;gap:8px">
+                <span style="font-size:16px;font-weight:600">{{ custName }}</span>
+                <span style="{{ custRoleStyle }}">{{ custRoleLabel }}</span>
+                <span style="{{ custStatusStyle }}">{{ custStatusLabel }}</span>
+              </div>
+              <div style="font-size:12px;color:#666;margin-top:2px">{{ custEmailHead }}</div>
+            </div>
+            <button type="button" onClick="{{ custNewOrder }}" style="padding:5px 10px;border:1px solid rgba(0,0,0,.14);border-radius:6px;background:#fff;font-size:11.5px;cursor:pointer;white-space:nowrap" style-hover="border-color:#111">주문 생성</button>
+            <button type="button" onClick="{{ custEditOpen }}" style="padding:5px 10px;border:1px solid #111;border-radius:6px;background:#111;color:#fff;font-size:11.5px;cursor:pointer;white-space:nowrap">정보 수정</button>
+            <button type="button" onClick="{{ closeCust }}" style="width:26px;height:26px;border:1px solid rgba(0,0,0,.14);border-radius:6px;background:#fff;cursor:pointer;color:#666;flex-shrink:0" style-hover="border-color:#111;color:#111">✕</button>
+          </div>
+          <div style="display:flex;margin-top:12px">
+            <sc-for list="{{ custTabs }}" as="t" hint-placeholder-count="4">
+              <button type="button" onClick="{{ t.pick }}" style="{{ t.style }}">{{ t.label }}</button>
+            </sc-for>
+          </div>
+        </div>
+
+        <div style="flex:1;overflow:auto;padding:16px">
+          <sc-if value="{{ custTabOverview }}">
+            <div style="display:grid;grid-template-columns:1fr 1fr;gap:9px;margin-bottom:14px">
+              <sc-for list="{{ custKpis }}" as="k" hint-placeholder-count="4">
+                <div style="border:1px solid rgba(0,0,0,.1);border-radius:7px;background:#FAFAFA;padding:10px 12px">
+                  <div style="font-size:11px;color:#666">{{ k.label }}</div>
+                  <div style="font-size:17px;font-weight:600;letter-spacing:-.02em;margin-top:3px">{{ k.value }}<span style="font-size:11px;font-weight:400;color:#666"> {{ k.unit }}</span></div>
+                </div>
+              </sc-for>
+            </div>
+            <div style="border:1px solid rgba(0,0,0,.1);border-radius:8px;overflow:hidden;margin-bottom:14px">
+              <div style="padding:9px 12px;background:#FAFAFA;border-bottom:1px solid rgba(0,0,0,.08);font-size:11.5px;font-weight:600;color:#333">프로필 · 계정</div>
+              <sc-for list="{{ custProfile }}" as="p" hint-placeholder-count="6">
+                <div style="display:flex;gap:12px;padding:8px 12px;border-bottom:1px solid rgba(0,0,0,.06);font-size:12.5px">
+                  <span style="width:100px;flex-shrink:0;color:#666">{{ p.k }}</span>
+                  <span style="min-width:0;color:#111">{{ p.v }}</span>
+                </div>
+              </sc-for>
+            </div>
+            <div style="border:1px solid rgba(0,0,0,.1);border-radius:8px;background:#FAFAFA;padding:12px">
+              <div style="font-size:11.5px;font-weight:600;color:#333;margin-bottom:5px">관리자 메모</div>
+              <div style="font-size:12.5px;line-height:1.7;color:#333">{{ custMemo }}</div>
+            </div>
+          </sc-if>
+
+          <sc-if value="{{ custTabOrders }}">
+            <div style="display:flex;flex-direction:column;gap:8px">
+              <sc-for list="{{ custOrderRows }}" as="o" hint-placeholder-count="3">
+                <button type="button" onClick="{{ o.open }}" style="text-align:left;border:1px solid rgba(0,0,0,.1);border-radius:8px;background:#fff;padding:11px 12px;cursor:pointer" style-hover="border-color:#111">
+                  <span style="display:flex;align-items:center;gap:8px">
+                    <span style="font-size:11.5px;font-weight:600;color:#333">{{ o.ref }}</span>
+                    <span style="{{ o.pillStyle }}">{{ o.statusLabel }}</span>
+                    <span style="{{ o.payStyle }}">{{ o.payLabel }}</span>
+                    <span style="flex:1"></span>
+                    <span style="font-size:12.5px;font-variant-numeric:tabular-nums">{{ o.amount }}</span>
+                  </span>
+                  <span style="display:block;margin-top:4px;font-size:11.5px;color:#666;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">{{ o.items }} · {{ o.when }}</span>
+                </button>
+              </sc-for>
+              <sc-if value="{{ custOrdersEmpty }}">
+                <div style="padding:34px;text-align:center;font-size:12.5px;color:#666;border:1px dashed rgba(0,0,0,.16);border-radius:8px">주문 내역이 없습니다.</div>
+              </sc-if>
+            </div>
+          </sc-if>
+
+          <sc-if value="{{ custTabInquiries }}">
+            <div style="display:flex;flex-direction:column;gap:8px">
+              <sc-for list="{{ custQueueRows }}" as="q" hint-placeholder-count="2">
+                <button type="button" onClick="{{ q.open }}" style="text-align:left;border:1px solid rgba(0,0,0,.1);border-radius:8px;background:#fff;padding:11px 12px;cursor:pointer" style-hover="border-color:#111">
+                  <span style="display:flex;align-items:center;gap:8px">
+                    <span style="flex:1;min-width:0;font-size:12.5px;font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">{{ q.subject }}</span>
+                    <span style="{{ q.pillStyle }}">{{ q.statusLabel }}</span>
+                  </span>
+                  <span style="display:block;margin-top:3px;font-size:11.5px;color:#666">{{ q.meta }}</span>
+                </button>
+              </sc-for>
+              <sc-if value="{{ custQueueEmpty }}">
+                <div style="padding:34px;text-align:center;font-size:12.5px;color:#666;border:1px dashed rgba(0,0,0,.16);border-radius:8px">문의 내역이 없습니다.</div>
+              </sc-if>
+            </div>
+          </sc-if>
+
+          <sc-if value="{{ custTabActivity }}">
+            <div style="border-left:1px solid rgba(0,0,0,.1);padding-left:14px;margin-left:4px">
+              <sc-for list="{{ custActivity }}" as="a" hint-placeholder-count="4">
+                <div style="position:relative;padding:0 0 14px 4px">
+                  <span style="position:absolute;left:-19px;top:5px;width:7px;height:7px;border-radius:50%;background:#111"></span>
+                  <div style="font-size:11px;color:#666">{{ a.when }}</div>
+                  <div style="font-size:12.5px;color:#111;margin-top:2px">{{ a.what }}</div>
+                </div>
+              </sc-for>
+            </div>
+          </sc-if>
+        </div>
+      </aside>
+    </div>
+  </sc-if>
+
+  <!-- 문의 상세 (스택) -->
+  <sc-if value="{{ queueDetailOpen }}">
+    <div style="position:fixed;inset:0;z-index:65;display:flex;align-items:center;justify-content:center;background:rgba(0,0,0,.3);padding:24px">
+      <div onClick="{{ closeQueueDetail }}" style="position:absolute;inset:0"></div>
+      <div style="position:relative;width:min(520px,94vw);max-height:82vh;overflow:auto;background:#fff;border:1px solid rgba(0,0,0,.14);border-radius:10px;box-shadow:0 24px 60px rgba(0,0,0,.26);animation:mb-in .14s ease">
+        <div style="display:flex;align-items:flex-start;gap:10px;padding:13px 15px;border-bottom:1px solid rgba(0,0,0,.08);background:#FAFAFA">
+          <div style="min-width:0;flex:1">
+            <div style="font-size:13.5px;font-weight:600">{{ qdSubject }}</div>
+            <div style="font-size:11.5px;color:#666;margin-top:2px">{{ qdMeta }}</div>
+          </div>
+          <span style="{{ qdStatusStyle }}">{{ qdStatusLabel }}</span>
+          <button type="button" onClick="{{ closeQueueDetail }}" style="width:26px;height:26px;border:1px solid rgba(0,0,0,.14);border-radius:6px;background:#fff;cursor:pointer;color:#666;flex-shrink:0" style-hover="border-color:#111;color:#111">✕</button>
+        </div>
+        <div style="padding:15px">
+          <p style="margin:0 0 12px;font-size:13px;line-height:1.75;color:#333;white-space:pre-wrap">{{ qdBody }}</p>
+          <button type="button" onClick="{{ qdOpenOrder }}" style="{{ qdRelatedStyle }}">{{ qdRelatedOrder }}</button>
+          <div style="display:flex;gap:8px;margin-top:14px">
+            <button type="button" onClick="{{ qdGoQueue }}" style="flex:1;padding:9px;border:1px solid #111;border-radius:6px;background:#111;color:#fff;font-size:12.5px;font-weight:500;cursor:pointer">답변 화면에서 처리</button>
+            <button type="button" onClick="{{ qdEdit }}" style="padding:9px 12px;border:1px solid rgba(0,0,0,.14);border-radius:6px;background:#fff;font-size:12.5px;cursor:pointer" style-hover="border-color:#111">내용 편집</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </sc-if>
+
+  <!-- 생성 · 편집 시트 -->
+  <sc-if value="{{ sheetOpen }}">
+    <div style="position:fixed;inset:0;z-index:70;display:flex;justify-content:flex-end;background:rgba(0,0,0,.22)">
+      <div onClick="{{ closeSheet }}" style="flex:1"></div>
+      <aside style="width:min(480px,100%);background:#fff;border-left:1px solid rgba(0,0,0,.12);display:flex;flex-direction:column;box-shadow:-14px 0 44px rgba(0,0,0,.2);animation:mb-slide .18s ease">
+        <div style="display:flex;align-items:flex-start;gap:10px;padding:14px 16px;border-bottom:1px solid rgba(0,0,0,.1);background:#FAFAFA">
+          <div style="min-width:0;flex:1">
+            <div style="font-size:14.5px;font-weight:600">{{ sheetTitle }}</div>
+            <div style="font-size:11.5px;color:#666;margin-top:2px">{{ sheetSub }}</div>
+          </div>
+          <button type="button" onClick="{{ closeSheet }}" style="width:26px;height:26px;border:1px solid rgba(0,0,0,.14);border-radius:6px;background:#fff;cursor:pointer;color:#666" style-hover="border-color:#111;color:#111">✕</button>
+        </div>
+        <div style="flex:1;overflow:auto;padding:16px">
+          <span style="{{ sheetErrorStyle }}">{{ sheetError }}</span>
+          <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px">
+            <sc-for list="{{ sheetFields }}" as="f" hint-placeholder-count="6">
+              <label style="{{ f.wrapStyle }}">
+                <span style="display:flex;align-items:baseline;gap:6px;margin-bottom:5px">
+                  <span style="font-size:11.5px;font-weight:600;color:#333">{{ f.label }}</span>
+                  <span style="{{ f.reqStyle }}">{{ f.req }}</span>
+                </span>
+                <sc-if value="{{ f.isSelect }}">
+                  <select value="{{ f.value }}" onChange="{{ f.set }}" style="{{ f.inputStyle }}">
+                    <sc-for list="{{ f.options }}" as="o" hint-placeholder-count="3">
+                      <option value="{{ o.value }}">{{ o.label }}</option>
+                    </sc-for>
+                  </select>
+                </sc-if>
+                <sc-if value="{{ f.isInput }}">
+                  <input value="{{ f.value }}" onInput="{{ f.set }}" placeholder="{{ f.placeholder }}" style="{{ f.inputStyle }}">
+                </sc-if>
+                <sc-if value="{{ f.isArea }}">
+                  <textarea value="{{ f.value }}" onInput="{{ f.set }}" style="{{ f.areaStyle }}"></textarea>
+                </sc-if>
+                <sc-if value="{{ f.isToggle }}">
+                  <button type="button" onClick="{{ f.toggle }}" style="{{ f.toggleStyle }}">
+                    <span style="{{ f.switchStyle }}"><span style="{{ f.knobStyle }}"></span></span>
+                    <span style="font-size:12.5px;font-weight:500">{{ f.stateLabel }}</span>
+                  </button>
+                </sc-if>
+                <span style="{{ f.hintStyle }}">{{ f.hint }}</span>
+              </label>
+            </sc-for>
+          </div>
+        </div>
+        <div style="display:flex;align-items:center;gap:9px;padding:12px 16px;border-top:1px solid rgba(0,0,0,.1);background:#FAFAFA">
+          <button type="button" onClick="{{ sheetSave }}" style="padding:9px 18px;border:1px solid #111;border-radius:6px;background:#111;color:#fff;font-size:12.5px;font-weight:500;cursor:pointer" style-hover="background:#000">{{ sheetSaveLabel }}</button>
+          <button type="button" onClick="{{ closeSheet }}" style="padding:9px 13px;border:1px solid rgba(0,0,0,.14);border-radius:6px;background:#fff;font-size:12.5px;cursor:pointer" style-hover="border-color:#111">취소</button>
+          <span style="flex:1"></span>
+          <sc-if value="{{ sheetDeletable }}">
+            <button type="button" onClick="{{ sheetDelete }}" style="padding:9px 13px;border:1px solid rgba(0,0,0,.14);border-radius:6px;background:#fff;font-size:12.5px;color:#8A4B12;cursor:pointer" style-hover="border-color:#8A4B12">삭제</button>
+          </sc-if>
+        </div>
+      </aside>
+    </div>
+  </sc-if>
+
+  <!-- 명령 팔레트 -->
+  <sc-if value="{{ paletteOpen }}">
+    <div style="position:fixed;inset:0;z-index:80;background:rgba(0,0,0,.28);display:flex;align-items:flex-start;justify-content:center;padding-top:11vh">
+      <div onClick="{{ closePalette }}" style="position:absolute;inset:0"></div>
+      <div style="position:relative;width:min(560px,92vw);background:#fff;border:1px solid rgba(0,0,0,.14);border-radius:12px;box-shadow:0 26px 70px rgba(0,0,0,.28);overflow:hidden;animation:mb-in .14s ease">
+        <div style="display:flex;align-items:center;gap:9px;padding:13px 15px;border-bottom:1px solid rgba(0,0,0,.08)">
+          <span style="font-size:14px;color:#666">⌕</span>
+          <input value="{{ paletteQuery }}" onInput="{{ setPaletteQuery }}" placeholder="상품 · 주문 · 화면 이동 · 명령" style="flex:1;border:none;outline:none;font-size:15px;background:none">
+          <span style="font-size:10px;font-weight:600;color:#666;padding:2px 6px;border:1px solid rgba(0,0,0,.14);border-radius:4px">ESC</span>
+        </div>
+        <div style="max-height:min(52vh,420px);overflow:auto;padding:6px">
+          <sc-for list="{{ paletteResults }}" as="r" hint-placeholder-count="6">
+            <button type="button" onClick="{{ r.run }}" style="{{ r.style }}" style-hover="background:rgba(0,0,0,.05)">
+              <span style="{{ r.tagStyle }}">{{ r.tag }}</span>
+              <span style="flex:1;min-width:0;text-align:left;font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">{{ r.label }}</span>
+              <span style="font-size:11px;color:#666">{{ r.meta }}</span>
+            </button>
+          </sc-for>
+          <sc-if value="{{ paletteEmpty }}">
+            <div style="padding:28px;text-align:center;font-size:12.5px;color:#666">결과가 없습니다.</div>
+          </sc-if>
+        </div>
+      </div>
+    </div>
+  </sc-if>
+
+  <!-- 활동 기록 -->
+  <sc-if value="{{ logOpen }}">
+    <div style="position:fixed;inset:0;z-index:70;display:flex;justify-content:flex-end;background:rgba(0,0,0,.18)">
+      <div onClick="{{ toggleLog }}" style="flex:1"></div>
+      <aside style="width:min(360px,100%);background:#fff;border-left:1px solid rgba(0,0,0,.12);display:flex;flex-direction:column;animation:mb-slide .18s ease">
+        <div style="display:flex;align-items:center;justify-content:space-between;padding:13px 15px;border-bottom:1px solid rgba(0,0,0,.1);background:#FAFAFA">
+          <span style="font-size:13px;font-weight:600">활동 기록</span>
+          <button type="button" onClick="{{ toggleLog }}" style="width:26px;height:26px;border:1px solid rgba(0,0,0,.14);border-radius:6px;background:#fff;cursor:pointer;color:#666" style-hover="border-color:#111;color:#111">✕</button>
+        </div>
+        <div style="flex:1;overflow:auto;padding:6px 15px 15px">
+          <sc-for list="{{ logEntries }}" as="e" hint-placeholder-count="5">
+            <div style="display:flex;gap:10px;padding:9px 0;border-bottom:1px solid rgba(0,0,0,.06)">
+              <span style="font-size:11px;color:#666;width:46px;flex-shrink:0;padding-top:1px">{{ e.when }}</span>
+              <span style="min-width:0">
+                <span style="display:block;font-size:12.5px;color:#111">{{ e.what }}</span>
+                <span style="display:block;font-size:11px;color:#666">{{ e.who }}</span>
+              </span>
+            </div>
+          </sc-for>
+        </div>
+      </aside>
+    </div>
+  </sc-if>
+
+  <!-- 토스트 -->
+  <sc-if value="{{ toastOpen }}">
+    <div style="position:fixed;left:50%;bottom:26px;transform:translateX(-50%);z-index:90;display:flex;align-items:center;gap:12px;padding:11px 14px;background:#111;color:#fff;border-radius:9px;box-shadow:0 14px 36px rgba(0,0,0,.26);animation:mb-in .16s ease">
+      <span style="font-size:12.5px">{{ toastMsg }}</span>
+      <sc-if value="{{ toastUndoable }}">
+        <button type="button" onClick="{{ undo }}" style="padding:4px 10px;border:1px solid rgba(255,255,255,.35);border-radius:6px;background:transparent;color:#fff;font-size:12px;font-weight:600;cursor:pointer" style-hover="background:#fff;color:#111">되돌리기</button>
+      </sc-if>
+      <button type="button" onClick="{{ dismissToast }}" style="border:none;background:none;color:rgba(255,255,255,.6);font-size:13px;cursor:pointer" style-hover="color:#fff">✕</button>
+    </div>
+  </sc-if>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props="{&quot;$preview&quot;:{&quot;width&quot;:1440,&quot;height&quot;:940}}">
+const OK = '#14603F', OKBG = '#EAF1EC', WARN = '#8A4B12', WARNBG = '#F7EDE2';
+const LINE = 'rgba(0,0,0,.1)';
+
+const ORDER_STATUSES = ['PLACED', 'ACCEPTED', 'IN_PRODUCTION', 'SHIPPING', 'DELIVERED', 'CANCELLED', 'REFUNDED'];
+const ORDER_LABEL = { PLACED: '주문', ACCEPTED: '주문접수', IN_PRODUCTION: '제작', SHIPPING: '배송', DELIVERED: '배송완료', CANCELLED: '취소', REFUNDED: '환불' };
+const PAY_LABEL = { PENDING: '결제대기', PAID: '결제완료', FAILED: '결제실패', CANCELED: '결제취소', REFUNDED: '환불' };
+
+const PRODUCT_CATEGORIES = ['Rings', 'Necklaces', 'Earrings', 'Bracelets', 'Objects'];
+const PRODUCT_MATERIALS = [
+  ['Sterling silver', 'Sterling silver (925)'], ['Oxidised silver', 'Oxidised silver'],
+  ['14k yellow gold', '14k Yellow gold'], ['18k yellow gold', '18k Yellow gold'],
+  ['14k white gold', '14k White gold'], ['18k white gold', '18k White gold'],
+  ['14k rose gold', '14k Rose gold'], ['18k rose gold', '18k Rose gold'],
+  ['Platinum', 'Platinum'], ['Gold vermeil', 'Gold vermeil'], ['Mixed metal', 'Mixed metal'],
+];
+
+const SCHEDULE = {
+  5: { publishAt: '2026-09-12T20:00', showBeforeOpen: true },
+  12: { publishAt: '2026-09-20T20:00' },
+  11: { preOrder: true, preOrderStartAt: '2026-09-01T10:00', preOrderEndAt: '2026-09-30T23:59' },
+};
+
+const SEED_PRODUCTS = [
+  { idx: 1, name: 'Halo, narrow', ref: 'OBJ-R-014', price: 1240000, cat: 'Rings', mat: '14k yellow gold', stockNew: true, visible: true, images: 4, open: '즉시', sizes: [['8', 2], ['9', 4], ['10', 3], ['11', 0], ['12', 1]] },
+  { idx: 2, name: 'Drop, oblong', ref: 'OBJ-E-002', price: 480000, cat: 'Earrings', mat: 'Sterling silver', visible: true, images: 3, open: '즉시', sizes: [['Pair', 6]] },
+  { idx: 3, name: 'Anchor chain', ref: 'OBJ-N-008', price: 2180000, cat: 'Necklaces', mat: '14k yellow gold', visible: true, images: 5, open: '즉시', sizes: [['42 cm', 1], ['45 cm', 0], ['48 cm', 2]] },
+  { idx: 4, name: 'Vessel cuff', ref: 'OBJ-B-021', price: 690000, cat: 'Bracelets', mat: 'Gold vermeil', stockNew: true, visible: true, images: 4, open: '즉시', sizes: [['S', 3], ['M', 5], ['L', 2]] },
+  { idx: 5, name: 'Talisman, small', ref: 'OBJ-P-006', price: 1840000, cat: 'Necklaces', mat: '18k yellow gold', visible: true, images: 2, open: '09/12 20:00', sizes: [['One', 0]] },
+  { idx: 6, name: 'Vellum signet', ref: 'OBJ-R-019', price: 1520000, cat: 'Rings', mat: '14k yellow gold', visible: false, images: 3, open: '즉시', sizes: [['9', 1], ['10', 2], ['11', 1], ['12', 0]] },
+  { idx: 7, name: 'Hour, II', ref: 'OBJ-O-003', price: 3250000, cat: 'Objects', mat: 'Platinum', visible: true, images: 6, open: '즉시', sizes: [['One', 1]] },
+  { idx: 8, name: 'Comma stud', ref: 'OBJ-E-011', price: 320000, cat: 'Earrings', mat: 'Sterling silver', visible: true, images: 3, open: '즉시', sizes: [['Pair', 12]] },
+  { idx: 9, name: 'Bone, broad', ref: 'OBJ-R-022', price: 980000, cat: 'Rings', mat: 'Sterling silver', visible: true, images: 4, open: '즉시', sizes: [['9', 0], ['10', 0], ['11', 1], ['12', 2], ['13', 1]] },
+  { idx: 10, name: 'Marin, mid', ref: 'OBJ-N-015', price: 1680000, cat: 'Necklaces', mat: '14k yellow gold', visible: true, images: 4, open: '즉시', sizes: [['45 cm', 3], ['50 cm', 2]] },
+  { idx: 11, name: 'Vessel, wide', ref: 'OBJ-B-024', price: 880000, cat: 'Bracelets', mat: 'Gold vermeil', visible: true, images: 2, open: '프리오더 접수중', sizes: [['S', 4], ['M', 4], ['L', 3]] },
+  { idx: 12, name: 'Iris pendant', ref: 'OBJ-P-009', price: 1140000, cat: 'Necklaces', mat: '14k yellow gold', visible: false, images: 0, open: '09/20 20:00', sizes: [['One', 2]] },
+];
+
+const SEED_ORDERS = [
+  { id: 1, ref: 'MB-260906-0148', customer: '김서연', email: 'seoyeon.k@gmail.com', phone: '010-2841-7720', addr: '서울 성동구 왕십리로 100, 2103호', memo: '부재 시 문 앞', status: 'PLACED', pay: 'PAID', date: '2026-09-06', when: '09/06 09:12', items: [[1, '9', 1]], carrier: '', tracking: '', note: '' },
+  { id: 2, ref: 'MB-260906-0147', customer: '이도현', email: 'dohyun@naver.com', phone: '010-5512-3390', addr: '서울 마포구 연남로 27, 301호', memo: '', status: 'PLACED', pay: 'PENDING', date: '2026-09-06', when: '09/06 08:41', items: [[8, 'Pair', 2]], carrier: '', tracking: '', note: '' },
+  { id: 3, ref: 'MB-260905-0146', customer: '박지우', email: 'jiwoo.p@gmail.com', phone: '010-3388-1129', addr: '경기 성남시 분당구 판교로 255', memo: '선물 포장 요청', status: 'ACCEPTED', pay: 'PAID', date: '2026-09-05', when: '09/05 17:03', items: [[3, '45 cm', 1], [12, 'One', 1]], carrier: '', tracking: '', note: '각인 문의 답변 완료' },
+  { id: 4, ref: 'MB-260905-0145', customer: '최민준', email: 'minjun.c@daum.net', phone: '010-9021-4415', addr: '부산 해운대구 우동 1가 12', memo: '', status: 'IN_PRODUCTION', pay: 'PAID', date: '2026-09-05', when: '09/05 11:55', items: [[7, 'One', 1]], carrier: '', tracking: '', note: '' },
+  { id: 5, ref: 'MB-260904-0144', customer: '정하윤', email: 'hayoon@kakao.com', phone: '010-7734-6650', addr: '서울 용산구 한남대로 42, 1201호', memo: '평일 낮 수령', status: 'SHIPPING', pay: 'PAID', date: '2026-09-04', when: '09/04 15:20', items: [[4, 'M', 1]], carrier: 'CJ대한통운', tracking: '412885930021', note: '' },
+  { id: 6, ref: 'MB-260904-0143', customer: '한소율', email: 'soyul.h@gmail.com', phone: '010-2244-8891', addr: '대구 수성구 동대구로 55', memo: '', status: 'SHIPPING', pay: 'PAID', date: '2026-09-04', when: '09/04 10:02', items: [[2, 'Pair', 1]], carrier: '한진택배', tracking: '558102243311', note: '' },
+  { id: 7, ref: 'MB-260903-0142', customer: '오세훈', email: 'sehun.oh@gmail.com', phone: '010-8890-1123', addr: '서울 강남구 도산대로 88, 502호', memo: '', status: 'DELIVERED', pay: 'PAID', date: '2026-09-03', when: '09/03 13:44', items: [[10, '45 cm', 1]], carrier: 'CJ대한통운', tracking: '412885122740', note: '' },
+  { id: 8, ref: 'MB-260902-0141', customer: '윤채원', email: 'chaewon@naver.com', phone: '010-4412-2280', addr: '인천 연수구 송도과학로 30', memo: '', status: 'DELIVERED', pay: 'PAID', date: '2026-09-02', when: '09/02 19:30', items: [[9, '11', 1]], carrier: '롯데택배', tracking: '338291002144', note: '' },
+  { id: 9, ref: 'MB-260902-0140', customer: '강지호', email: 'jiho.kang@gmail.com', phone: '010-6612-7745', addr: '서울 서초구 반포대로 12, 907호', memo: '', status: 'CANCELLED', pay: 'CANCELED', date: '2026-09-02', when: '09/02 09:15', items: [[6, '10', 1]], carrier: '', tracking: '', note: '고객 요청 취소' },
+  { id: 10, ref: 'MB-260901-0139', customer: '문가온', email: 'gaon.m@daum.net', phone: '010-1123-9980', addr: '광주 서구 상무중앙로 7', memo: '', status: 'REFUNDED', pay: 'REFUNDED', date: '2026-09-01', when: '09/01 16:22', items: [[5, 'One', 1]], carrier: 'CJ대한통운', tracking: '412884001923', note: '사이즈 불일치 환불' },
+  { id: 11, ref: 'MB-260901-0138', customer: '배주원', email: 'juwon.b@gmail.com', phone: '010-3390-6621', addr: '서울 종로구 삼청로 20', memo: '', status: 'DELIVERED', pay: 'PAID', date: '2026-09-01', when: '09/01 11:08', items: [[11, 'M', 1], [8, 'Pair', 1]], carrier: '한진택배', tracking: '558100992213', note: '' },
+  { id: 12, ref: 'MB-260831-0137', customer: '신유나', email: 'yuna.s@kakao.com', phone: '010-7781-4409', addr: '경기 고양시 일산동구 중앙로 1275', memo: '', status: 'ACCEPTED', pay: 'PAID', date: '2026-08-31', when: '08/31 20:47', items: [[1, '10', 1]], carrier: '', tracking: '', note: '' },
+];
+
+const SEED_QUEUE = [
+  { id: 1, type: 'inquiry', kind: '환불', subject: '사이즈가 맞지 않아 환불 문의드립니다', who: '정하윤', ref: 'MB-260904-0144', status: 'OPEN', when: '09/06 08:20', body: '어제 받은 Vessel cuff M 사이즈가 손목에 조금 큽니다. 환불 또는 S 사이즈 교환이 가능한지 알고 싶습니다. 착용은 하지 않았고 포장은 그대로 있습니다.' },
+  { id: 2, type: 'custom', kind: '커스텀', subject: '결혼 반지 각인 · 내경 사이즈 조정', who: '박지우', ref: 'CR-2609-014', status: 'SUBMITTED', when: '09/05 22:11', body: 'Halo, narrow 두 점을 결혼 반지로 준비하고 있습니다. 안쪽에 날짜 각인(2026.11.14)과 내경 0.5호 조정이 가능한지, 제작 기간과 추가 비용이 궁금합니다.' },
+  { id: 3, type: 'inquiry', kind: '상품', subject: 'Anchor chain 45cm 재입고 문의', who: '오세훈', ref: 'OBJ-N-008', status: 'OPEN', when: '09/05 14:38', body: '45cm 품절 표시가 되어 있는데 재입고 예정이 있나요? 알림 신청이 가능하면 부탁드립니다.' },
+  { id: 4, type: 'inquiry', kind: 'AS', subject: '체인 잠금 부분 수리 요청', who: '윤채원', ref: 'MB-260902-0141', status: 'ANSWERED', when: '09/04 09:05', body: '작년에 구매한 Marin 체인 잠금장치가 헐거워졌습니다. 아틀리에 방문 수리가 가능한 날짜를 알려주세요.' },
+  { id: 5, type: 'custom', kind: '커스텀', subject: '기존 반지 리세팅 (보유 다이아 사용)', who: '한소율', ref: 'CR-2609-013', status: 'REVIEWING', when: '09/03 18:52', body: '어머니께 받은 반지의 스톤을 Vellum signet 형태로 리세팅하고 싶습니다. 실물 확인이 필요하면 방문하겠습니다.' },
+  { id: 6, type: 'inquiry', kind: '일반', subject: '아틀리에 방문 예약 문의', who: '강지호', ref: '', status: 'CLOSED', when: '09/02 10:31', body: '주말에도 방문 상담이 가능한지 궁금합니다.' },
+];
+
+const SEED_CUSTOMERS = [
+  { id: 1, name: '김서연', email: 'seoyeon.k@gmail.com', phone: '010-2841-7720', addr: '서울 성동구 왕십리로 100, 2103호', orders: 4, spend: 4820000, role: 'USER', status: 'ACTIVE', consent: true, joined: '2025.11.02', last: '2026.09.06', memo: '링 사이즈 9호. 선물 포장 자주 요청.' },
+  { id: 2, name: '박지우', email: 'jiwoo.p@gmail.com', phone: '010-3388-1129', addr: '경기 성남시 분당구 판교로 255', orders: 6, spend: 9140000, role: 'USER', status: 'ACTIVE', consent: true, joined: '2025.06.18', last: '2026.09.05', memo: '커스텀 상담 진행 중 (결혼 반지).' },
+  { id: 3, name: '유진', email: 'admin@marcob.studio', phone: '02-6203-1140', addr: '서울 성동구 아틀리에', orders: 0, spend: 0, role: 'ADMIN', status: 'ACTIVE', consent: false, joined: '2025.01.09', last: '—', memo: '' },
+  { id: 4, name: '정하윤', email: 'hayoon@kakao.com', phone: '010-7734-6650', addr: '서울 용산구 한남대로 42, 1201호', orders: 2, spend: 1370000, role: 'USER', status: 'ACTIVE', consent: true, joined: '2026.02.24', last: '2026.09.04', memo: '환불 문의 접수됨.' },
+  { id: 5, name: '오세훈', email: 'sehun.oh@gmail.com', phone: '010-8890-1123', addr: '서울 강남구 도산대로 88, 502호', orders: 3, spend: 3260000, role: 'USER', status: 'ACTIVE', consent: false, joined: '2025.09.30', last: '2026.09.03', memo: '' },
+  { id: 6, name: '한소율', email: 'soyul.h@gmail.com', phone: '010-2244-8891', addr: '대구 수성구 동대구로 55', orders: 1, spend: 480000, role: 'USER', status: 'ACTIVE', consent: true, joined: '2026.07.11', last: '2026.09.04', memo: '리세팅 상담 대기.' },
+  { id: 7, name: '배주원', email: 'juwon.b@gmail.com', phone: '010-3390-6621', addr: '서울 종로구 삼청로 20', orders: 5, spend: 5210000, role: 'USER', status: 'DORMANT', consent: false, joined: '2025.04.05', last: '2026.09.01', memo: '' },
+];
+
+const CUST_STATUS = { ACTIVE: '활성', DORMANT: '휴면', BLOCKED: '차단' };
+
+const SEED_NEWS = ['seoyeon.k@gmail.com', 'dohyun@naver.com', 'jiwoo.p@gmail.com', 'minjun.c@daum.net', 'hayoon@kakao.com', 'soyul.h@gmail.com', 'chaewon@naver.com', 'jiho.kang@gmail.com', 'gaon.m@daum.net'];
+
+const SEED_CONTENT_BLOCKS = [
+  { id: 1, title: '홈 히어로', type: 'hero', heading: 'Quiet objects, worn close', sub: 'Edition 10 — 열두 점의 오브제', status: 'LIVE' },
+  { id: 2, title: '스티키 쇼케이스', type: 'showcase', heading: 'Halo, narrow / Hour, II', sub: '스크롤 고정 영역', status: 'LIVE' },
+  { id: 3, title: '아틀리에 · 스토리', type: 'story', heading: '아틀리에, 성수', sub: '2019년부터 같은 자리에서', status: 'LIVE' },
+  { id: 4, title: '저널 프리뷰', type: 'journal', heading: '손의 기록 — 03', sub: '주조에서 마감까지', status: 'DRAFT' },
+];
+
+const SEED_PLACEMENTS = [
+  { id: 1, page: 'MAIN', layer: 'hero', product: 1, pos: 1 },
+  { id: 2, page: 'MAIN', layer: 'hero', product: 7, pos: 2 },
+  { id: 3, page: 'MAIN', layer: 'featured', product: 5, pos: 1 },
+  { id: 4, page: 'MAIN', layer: 'featured', product: 12, pos: 2 },
+  { id: 5, page: 'MAIN', layer: 'featured', product: 3, pos: 3 },
+  { id: 6, page: 'MAIN', layer: 'grid', product: 2, pos: 1 },
+  { id: 7, page: 'MAIN', layer: 'grid', product: 8, pos: 2 },
+  { id: 8, page: 'MAIN', layer: 'grid', product: 4, pos: 3 },
+  { id: 9, page: 'MAIN', layer: 'grid', product: 10, pos: 4 },
+  { id: 10, page: 'RECOMMEND', layer: 'featured', product: 4, pos: 1 },
+  { id: 11, page: 'RECOMMEND', layer: 'featured', product: 11, pos: 2 },
+  { id: 12, page: 'RECOMMEND', layer: 'grid', product: 1, pos: 1 },
+  { id: 13, page: 'RECOMMEND', layer: 'grid', product: 9, pos: 2 },
+  { id: 14, page: 'RECOMMEND', layer: 'grid', product: 6, pos: 3 },
+  { id: 15, page: 'SHOP', layer: 'hero', product: 3, pos: 1 },
+  { id: 16, page: 'SHOP', layer: 'grid', product: 1, pos: 1 },
+  { id: 17, page: 'SHOP', layer: 'grid', product: 2, pos: 2 },
+  { id: 18, page: 'SHOP', layer: 'grid', product: 5, pos: 3 },
+  { id: 19, page: 'SHOP', layer: 'grid', product: 8, pos: 4 },
+];
+
+const COLLECTIONS = [
+  { id: 'fw26', n: '10', season: 'FW 26', title: 'Quiet objects', status: 'current', tagline: '표면을 덜어낸 열두 점. 오브제와 장신구의 경계.', products: [1, 5, 7, 12] },
+  { id: 'ss26', n: '09', season: 'SS 26', title: 'Object II', status: 'archive', tagline: '두 번째 오브제 시리즈. 브론즈와 은.', products: [2, 8] },
+  { id: 'fw25', n: '08', season: 'FW 25', title: 'Bone', status: 'archive', tagline: '뼈의 곡선에서 출발한 링 시리즈.', products: [6, 9] },
+  { id: 'ss25', n: '07', season: 'SS 25', title: 'Marin', status: 'archive', tagline: '해안선의 리듬을 옮긴 체인.', products: [3, 10] },
+];
+
+const NAV_DEF = [
+  { label: '판매', items: [['dashboard', '대시보드'], ['orders', '주문·예약'], ['queue', '문의·커스텀']] },
+  { label: '카탈로그', items: [['products', '상품 관리'], ['inventory', '재고'], ['collections', '컬렉션(에디션)'], ['placements', '진열']] },
+  { label: '콘텐츠', items: [['content', '홈·스토리 콘텐츠']] },
+  { label: '고객', items: [['customers', '회원'], ['newsletter', '뉴스레터']] },
+  { label: '설정', items: [['settings', '사이트 설정']] },
+];
+
+const PAGE_META = {
+  dashboard: ['대시보드', '오늘 처리할 일과 스토어 상태 요약'],
+  orders: ['주문·예약', '상태·결제·배송을 목록에서 바로 처리'],
+  queue: ['문의·커스텀', '고객 문의와 커스텀 제작 신청 처리'],
+  products: ['상품 관리', '상품 정보·가격·노출·오픈 예약'],
+  inventory: ['재고', '사이즈별 수량과 샵 노출'],
+  collections: ['컬렉션(에디션)', '시즌 에디션과 포함 상품'],
+  placements: ['진열', '메인·추천·샵 레이어 순서'],
+  content: ['홈·스토리 콘텐츠', '히어로 카피, 쇼케이스, 브랜드 내러티브'],
+  customers: ['회원', '회원 목록과 권한'],
+  newsletter: ['뉴스레터', '푸터 구독자 목록'],
+  settings: ['사이트 설정', '기본 정보와 스토어프론트 기능 토글'],
+  productEdit: ['상품 편집', '저장 시 샵에 즉시 반영됩니다'],
+  collectionEdit: ['컬렉션 편집', '시즌 정보와 포함 상품 배정'],
+};
+
+const won = (n) => '₩' + Number(n || 0).toLocaleString('ko-KR');
+
+class Component extends DCLogic {
+  state = {
+    section: 'dashboard',
+    density: 'compact',
+    products: SEED_PRODUCTS.map((p, i) => ({
+      publishAt: '', showBeforeOpen: false, preOrder: false, preOrderStartAt: '', preOrderEndAt: '', sortOrder: (i + 1) * 10,
+      ...p, ...(SCHEDULE[p.idx] || {}),
+      sizes: p.sizes.map((s) => ({ label: s[0], qty: s[1] })),
+    })),
+    orders: SEED_ORDERS.map((o) => ({ ...o })),
+    queue: SEED_QUEUE.map((q) => ({ ...q })),
+    customers: SEED_CUSTOMERS.map((c) => ({ ...c })),
+    cols: COLLECTIONS.map((c) => ({ ...c, products: [...c.products] })),
+    blocks: SEED_CONTENT_BLOCKS.map((b) => ({ ...b })),
+    placements: SEED_PLACEMENTS.map((p) => ({ ...p })),
+    sheet: null,
+    custId: null, custTab: 'overview',
+    queueDetailId: null,
+    colForm: null,
+    news: SEED_NEWS.map((e, i) => ({ id: i + 1, email: e, date: '2026.0' + ((i % 8) + 1) + '.1' + (i % 9) })),
+    newsEmail: '',
+    orderView: 'todo', orderQuery: '', orderSort: 'date', orderDesc: true, orderSel: [], orderMenu: null,
+    invView: 'all', invQuery: '', invDirty: {},
+    prodView: 'all', prodQuery: '', prodCat: 'all', prodSort: 'idx', prodDesc: false, prodSel: [],
+    editId: null, editForm: null, editTab: 'desktop',
+    queueView: 'todo', queueId: 1, reply: '',
+    placementPage: 'MAIN',
+    settings: { siteName: 'Marcob.', contactEmail: 'studio@marcob.studio', phone: '02-6203-1140', reservation: true, bag: true, footerNews: true },
+    content: { heroTitle: 'Quiet objects, worn close', heroSub: 'Edition 10 — 열두 점의 오브제', showcase: 'Halo, narrow / Hour, II', storyTitle: '아틀리에, 성수', storyLead: '2019년부터 같은 자리에서' },
+    paletteOpen: false, paletteQuery: '',
+    logOpen: false,
+    log: [
+      { when: '09:31', what: 'MB-260904-0144 상태를 배송으로 변경', who: '유진' },
+      { when: '09:24', what: 'Bone, broad 재고 3건 수정', who: '유진' },
+      { when: '어제', what: 'Iris pendant 오픈 예약 09/20 20:00 설정', who: '민아' },
+      { when: '어제', what: '문의 #4 답변 저장 · 답변완료', who: '민아' },
+      { when: '09/04', what: 'FW26 에디션에 Talisman, small 추가', who: '유진' },
+    ],
+    toast: null,
+    undoSnapshot: null,
+    panelDraft: null,
+  };
+
+  componentDidMount() {
+    this._key = (e) => {
+      const k = e.key;
+      const tag = (e.target.tagName || '').toLowerCase();
+      const typing = tag === 'input' || tag === 'textarea' || tag === 'select';
+      if ((e.metaKey || e.ctrlKey) && k.toLowerCase() === 'k') { e.preventDefault(); this.setState((s) => ({ paletteOpen: !s.paletteOpen, paletteQuery: '' })); return; }
+      if ((e.metaKey || e.ctrlKey) && k.toLowerCase() === 's') { e.preventDefault(); this.saveAll(); return; }
+      if (k === 'Escape') {
+        const st0 = this.state;
+        if (st0.sheet) { this.setState({ sheet: null }); return; }
+        if (st0.queueDetailId) { this.setState({ queueDetailId: null }); return; }
+        if (st0.panelDraft) { this.setState({ panelDraft: null }); return; }
+        this.setState({ paletteOpen: false, logOpen: false, orderMenu: null, custId: null });
+        return;
+      }
+      if (typing) return;
+      const st = this.state;
+      if (st.section === 'orders' && !st.panelDraft) {
+        const rows = this.visibleOrders();
+        if (k === 'j' || k === 'ArrowDown') { e.preventDefault(); this._cursor = Math.min(rows.length - 1, (this._cursor ?? -1) + 1); this.forceUpdate(); }
+        if (k === 'k' || k === 'ArrowUp') { e.preventDefault(); this._cursor = Math.max(0, (this._cursor ?? 1) - 1); this.forceUpdate(); }
+        if (k === 'Enter' && rows[this._cursor]) this.openOrderPanel(rows[this._cursor].id);
+        if (k.toLowerCase() === 'x' && rows[this._cursor]) this.toggleOrderSel(rows[this._cursor].id);
+      }
+    };
+    window.addEventListener('keydown', this._key);
+  }
+  componentWillUnmount() { window.removeEventListener('keydown', this._key); clearTimeout(this._toastT); }
+
+  /* ── helpers ── */
+  logIt(what) {
+    const d = new Date();
+    const when = String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0');
+    this.setState((s) => ({ log: [{ when, what, who: '유진' }, ...s.log].slice(0, 40) }));
+  }
+  toast(msg, snapshot) {
+    clearTimeout(this._toastT);
+    this.setState({ toast: msg, undoSnapshot: snapshot || null });
+    this._toastT = setTimeout(() => this.setState({ toast: null, undoSnapshot: null }), 7000);
+  }
+  go = (section) => this.setState({ section, editId: null, paletteOpen: false, orderMenu: null, custId: null, colForm: null });
+
+  prodById(idx) { return this.state.products.find((p) => p.idx === idx) || {}; }
+  totalStock(p) { return (p.sizes || []).reduce((a, s) => a + Number(s.qty || 0), 0); }
+  stockState(p) {
+    const t = this.totalStock(p);
+    if (t === 0) return 'out';
+    if (t <= 2) return 'low';
+    return 'ok';
+  }
+  pill(text, kind) {
+    const map = {
+      ok: `border:1px solid ${OK};background:${OKBG};color:${OK}`,
+      warn: `border:1px solid ${WARN};background:${WARNBG};color:${WARN}`,
+      ink: 'border:1px solid #111;background:#111;color:#fff',
+      quiet: 'border:1px solid rgba(0,0,0,.14);background:#FAFAFA;color:#666',
+      plain: 'border:1px solid rgba(0,0,0,.2);background:#fff;color:#333',
+    };
+    return `display:inline-flex;align-items:center;gap:4px;padding:2px 8px;border-radius:999px;font-size:11px;font-weight:600;white-space:nowrap;${map[kind] || map.quiet}`;
+  }
+  statusKind(st) {
+    if (st === 'PLACED') return 'warn';
+    if (st === 'DELIVERED') return 'ok';
+    if (st === 'CANCELLED' || st === 'REFUNDED') return 'quiet';
+    return 'plain';
+  }
+  payKind(p) {
+    if (p === 'PAID') return 'ok';
+    if (p === 'PENDING' || p === 'FAILED') return 'warn';
+    return 'quiet';
+  }
+  chipStyle(active) {
+    return `display:inline-flex;align-items:center;gap:6px;padding:5px 10px;border-radius:999px;font-size:12px;font-weight:500;cursor:pointer;border:1px solid ${active ? '#111' : 'rgba(0,0,0,.14)'};background:${active ? '#111' : '#fff'};color:${active ? '#fff' : '#333'}`;
+  }
+  chipCount(active) {
+    return `font-size:10.5px;font-weight:700;padding:1px 5px;border-radius:999px;background:${active ? 'rgba(255,255,255,.2)' : 'rgba(0,0,0,.06)'};color:${active ? '#fff' : '#666'}`;
+  }
+  sw(on) { return `position:relative;display:inline-flex;width:34px;height:19px;border-radius:999px;border:1px solid ${on ? '#111' : 'rgba(0,0,0,.2)'};background:${on ? '#111' : '#EDEDED'};cursor:pointer;flex-shrink:0;padding:0;transition:background .16s`; }
+  knob(on) { return `position:absolute;top:1px;left:${on ? '16px' : '1px'};width:15px;height:15px;border-radius:50%;background:#fff;box-shadow:0 1px 2px rgba(0,0,0,.3);transition:left .16s`; }
+  swatch(p) { return `width:30px;height:34px;border-radius:3px;flex-shrink:0;background:${p.images ? '#D9D9D9' : 'repeating-linear-gradient(45deg,#EDEDED 0 5px,#E2E2E2 5px 10px)'}`; }
+
+  /* ── orders ── */
+  visibleOrders() {
+    const s = this.state;
+    const views = {
+      todo: (o) => o.status === 'PLACED' || o.status === 'ACCEPTED' || o.pay === 'PENDING',
+      prod: (o) => o.status === 'IN_PRODUCTION',
+      ship: (o) => o.status === 'SHIPPING',
+      done: (o) => o.status === 'DELIVERED',
+      void: (o) => o.status === 'CANCELLED' || o.status === 'REFUNDED',
+      all: () => true,
+    };
+    const q = s.orderQuery.trim().toLowerCase();
+    let rows = s.orders.filter(views[s.orderView] || views.all);
+    if (q) rows = rows.filter((o) => (o.ref + o.customer + o.items.map((i) => this.prodById(i[0]).name).join(' ')).toLowerCase().includes(q));
+    const dir = s.orderDesc ? -1 : 1;
+    rows = rows.slice().sort((a, b) => {
+      if (s.orderSort === 'amount') return (this.orderTotal(a) - this.orderTotal(b)) * dir;
+      if (s.orderSort === 'customer') return a.customer.localeCompare(b.customer) * dir;
+      if (s.orderSort === 'status') return (ORDER_STATUSES.indexOf(a.status) - ORDER_STATUSES.indexOf(b.status)) * dir;
+      return (a.date < b.date ? -1 : a.date > b.date ? 1 : a.id - b.id) * dir;
+    });
+    return rows;
+  }
+  orderTotal(o) { return o.items.reduce((a, i) => a + this.prodById(i[0]).price * i[2], 0); }
+  toggleOrderSel = (id) => this.setState((s) => ({ orderSel: s.orderSel.includes(id) ? s.orderSel.filter((x) => x !== id) : [...s.orderSel, id] }));
+  setOrderStatus(ids, status) {
+    const before = this.state.orders.map((o) => ({ id: o.id, status: o.status }));
+    this.setState((s) => ({
+      orders: s.orders.map((o) => (ids.includes(o.id) ? { ...o, status } : o)),
+      orderMenu: null,
+      orderSel: [],
+    }));
+    this.logIt(`${ids.length}건 상태를 ${ORDER_LABEL[status]}(으)로 변경`);
+    this.toast(`${ids.length}건을 ${ORDER_LABEL[status]}(으)로 변경했습니다`, { type: 'orders', before });
+  }
+  openOrderPanel = (id) => {
+    const o = this.state.orders.find((x) => x.id === id);
+    this.setState({ panelDraft: { id, status: o.status, carrier: o.carrier, tracking: o.tracking, note: o.note }, orderMenu: null });
+  };
+  stepOrder(dir) {
+    const rows = this.visibleOrders();
+    const i = rows.findIndex((o) => o.id === this.state.panelDraft.id);
+    const next = rows[Math.min(rows.length - 1, Math.max(0, i + dir))];
+    if (next) this.openOrderPanel(next.id);
+  }
+  savePanel = () => {
+    const d = this.state.panelDraft;
+    if (!d) return;
+    if (d.status === 'SHIPPING' && (!d.tracking.trim() || !d.carrier.trim())) {
+      this.toast('배송 상태로 저장하려면 택배사와 운송장 번호가 필요합니다');
+      return;
+    }
+    this.setState((s) => ({
+      orders: s.orders.map((o) => (o.id === d.id ? { ...o, status: d.status, carrier: d.carrier, tracking: d.tracking, note: d.note } : o)),
+      panelDraft: null,
+    }));
+    this.logIt(`${this.state.orders.find((o) => o.id === d.id).ref} 저장 · ${ORDER_LABEL[d.status]}`);
+    this.toast('주문을 저장했습니다');
+  };
+
+  /* ── inventory ── */
+  invRowsData() {
+    const s = this.state;
+    const q = s.invQuery.trim().toLowerCase();
+    const views = {
+      all: () => true,
+      low: (p) => this.stockState(p) === 'low',
+      out: (p) => this.stockState(p) === 'out',
+      hidden: (p) => !p.visible,
+    };
+    let rows = s.products.filter(views[s.invView] || views.all);
+    if (q) rows = rows.filter((p) => (p.name + p.ref).toLowerCase().includes(q));
+    return rows;
+  }
+  setQty(idx, i, val) {
+    const n = Math.max(0, parseInt(String(val).replace(/[^0-9]/g, ''), 10) || 0);
+    this.setState((s) => ({
+      products: s.products.map((p) => (p.idx === idx ? { ...p, sizes: p.sizes.map((sz, j) => (j === i ? { ...sz, qty: n } : sz)) } : p)),
+      invDirty: { ...s.invDirty, [idx + ':' + i]: true },
+    }));
+  }
+  bumpQty(idx, i, d) {
+    const p = this.prodById(idx);
+    this.setQty(idx, i, Number(p.sizes[i].qty) + d);
+  }
+  toggleVisible(idx, silent) {
+    const p = this.prodById(idx);
+    const next = !p.visible;
+    this.setState((s) => ({ products: s.products.map((x) => (x.idx === idx ? { ...x, visible: next } : x)) }));
+    if (!silent) {
+      this.logIt(`${p.name} ${next ? '노출' : '숨김'} 처리`);
+      this.toast(`${p.name} · ${next ? '샵에 노출됩니다' : '샵에서 숨겨졌습니다'}`, { type: 'visible', idx, before: p.visible });
+    }
+  }
+  openLabel(p) {
+    const fmt = (v) => String(v).replace('T', ' ').slice(5, 16);
+    if (p.preOrder) {
+      const now = new Date('2026-09-08T12:00');
+      if (p.preOrderEndAt && new Date(p.preOrderEndAt) < now) return '프리오더 종료';
+      if (p.preOrderStartAt && new Date(p.preOrderStartAt) <= now) return '프리오더 접수중';
+      return `프리오더 ${fmt(p.preOrderStartAt)}`;
+    }
+    if (p.publishAt) return `${p.showBeforeOpen ? '미리보기' : '대기'} ${fmt(p.publishAt)}`;
+    return '즉시';
+  }
+  preOrderError(f) {
+    if (!f || !f.preOrder) return '';
+    if (!f.preOrderStartAt || !f.preOrderEndAt) return '프리오더 상품은 접수 시작·종료 시각을 모두 입력하세요.';
+    if (new Date(f.preOrderEndAt) <= new Date(f.preOrderStartAt)) return '종료 시각은 시작 시각보다 뒤여야 합니다.';
+    return '';
+  }
+  saveSettings = () => {
+    this.logIt('사이트 설정 저장');
+    this.toast('사이트 설정을 저장했습니다');
+  };
+  saveAll = () => {
+    const s = this.state;
+    if (!Object.keys(s.invDirty).length && !s.editForm) { this.toast('변경 사항이 없습니다'); return; }
+    if (Object.keys(s.invDirty).length) {
+      const n = Object.keys(s.invDirty).length;
+      this.setState({ invDirty: {} });
+      this.logIt(`재고 ${n}건 저장`);
+      this.toast(`재고 변경 ${n}건을 저장했습니다`);
+      return;
+    }
+    if (s.editForm) {
+      const err = this.preOrderError(s.editForm);
+      if (err) { this.toast(err); return; }
+      if (!String(s.editForm.mat || '').trim()) { this.toast('재질을 선택하세요'); return; }
+      if (!String(s.editForm.name || '').trim()) { this.toast('상품명을 입력하세요'); return; }
+      const isNew = !!s.editForm._new;
+      const rec = { ...s.editForm };
+      delete rec._new; delete rec._dirty;
+      this.setState((st) => ({
+        products: isNew ? [...st.products, rec] : st.products.map((p) => (p.idx === rec.idx ? { ...p, ...rec } : p)),
+        editForm: { ...rec, _dirty: false },
+        editId: rec.idx,
+        section: isNew ? 'products' : st.section,
+      }));
+      this.logIt(`${s.editForm.name} ${isNew ? '생성' : '저장'}`);
+      this.toast(`상품을 ${isNew ? '추가' : '저장'}했습니다`);
+    }
+  };
+  discard = () => {
+    if (Object.keys(this.state.invDirty).length) {
+      this.setState({
+        products: SEED_PRODUCTS.map((p, i) => ({
+          publishAt: '', showBeforeOpen: false, preOrder: false, preOrderStartAt: '', preOrderEndAt: '', sortOrder: (i + 1) * 10,
+          ...p, ...(SCHEDULE[p.idx] || {}), sizes: p.sizes.map((x) => ({ label: x[0], qty: x[1] })),
+        })),
+        invDirty: {},
+      });
+      this.toast('재고 변경을 되돌렸습니다');
+      return;
+    }
+    if (this.state.editForm) {
+      this.setState((s) => ({ editForm: { ...this.prodById(s.editForm.idx), _dirty: false } }));
+      this.toast('편집 내용을 되돌렸습니다');
+    }
+  };
+  undo = () => {
+    const snap = this.state.undoSnapshot;
+    if (!snap) return;
+    if (snap.type === 'orders') this.setState((s) => ({ orders: s.orders.map((o) => ({ ...o, status: (snap.before.find((b) => b.id === o.id) || o).status })) }));
+    if (snap.type === 'visible') this.setState((s) => ({ products: s.products.map((p) => (p.idx === snap.idx ? { ...p, visible: snap.before } : p)) }));
+    if (snap.type === 'bulkVisible') this.setState((s) => ({ products: s.products.map((p) => { const b = snap.before.find((x) => x.idx === p.idx); return b ? { ...p, visible: b.visible } : p; }) }));
+    if (snap.type === 'news') this.setState((s) => ({ news: snap.before }));
+    if (snap.type === 'restore') this.setState({ [snap.key]: snap.before });
+    if (snap.type === 'role') this.setState((s) => ({ customers: s.customers.map((c) => (c.id === snap.id ? { ...c, role: snap.before } : c)) }));
+    this.setState({ toast: '되돌렸습니다', undoSnapshot: null });
+  };
+
+  /* ── products ── */
+  prodRowsData() {
+    const s = this.state;
+    const views = {
+      all: () => true,
+      live: (p) => p.visible,
+      hidden: (p) => !p.visible,
+      scheduled: (p) => !!p.publishAt || !!p.preOrder,
+      nostock: (p) => this.stockState(p) !== 'ok',
+      noimg: (p) => !p.images,
+    };
+    let rows = s.products.filter(views[s.prodView] || views.all);
+    if (s.prodCat !== 'all') rows = rows.filter((p) => p.cat === s.prodCat);
+    const q = s.prodQuery.trim().toLowerCase();
+    if (q) rows = rows.filter((p) => (p.name + p.ref).toLowerCase().includes(q));
+    const dir = s.prodDesc ? -1 : 1;
+    return rows.slice().sort((a, b) => {
+      if (s.prodSort === 'name') return a.name.localeCompare(b.name) * dir;
+      if (s.prodSort === 'price') return (a.price - b.price) * dir;
+      if (s.prodSort === 'stock') return (this.totalStock(a) - this.totalStock(b)) * dir;
+      return (a.idx - b.idx) * dir;
+    });
+  }
+  sortBy(kind, key) {
+    this.setState((s) => {
+      if (kind === 'order') return { orderSort: key, orderDesc: s.orderSort === key ? !s.orderDesc : true };
+      return { prodSort: key, prodDesc: s.prodSort === key ? !s.prodDesc : false };
+    });
+  }
+  openEdit = (idx) => this.setState({ section: 'productEdit', editId: idx, editForm: { ...this.prodById(idx), _dirty: false }, paletteOpen: false });
+  setEdit(key, val) { this.setState((s) => ({ editForm: { ...s.editForm, [key]: val, _dirty: true } })); }
+
+  /* ── queue ── */
+  queueRowsData() {
+    const s = this.state;
+    const views = {
+      todo: (q) => q.status === 'OPEN' || q.status === 'SUBMITTED' || q.status === 'REVIEWING',
+      inquiry: (q) => q.type === 'inquiry',
+      custom: (q) => q.type === 'custom',
+      done: (q) => q.status === 'ANSWERED' || q.status === 'CLOSED' || q.status === 'DONE',
+      all: () => true,
+    };
+    return s.queue.filter(views[s.queueView] || views.all);
+  }
+  queueStatusLabel(st) {
+    return { OPEN: '접수', ANSWERED: '답변완료', CLOSED: '종료', SUBMITTED: '접수', REVIEWING: '검토중', IN_PROGRESS: '제작중', DONE: '완료', REJECTED: '거절' }[st] || st;
+  }
+  setQueueStatus(id, st) {
+    this.setState((s) => ({ queue: s.queue.map((q) => (q.id === id ? { ...q, status: st } : q)) }));
+    this.logIt(`문의 #${id} 상태 ${this.queueStatusLabel(st)}`);
+    this.toast(`상태를 ${this.queueStatusLabel(st)}(으)로 변경했습니다`);
+  }
+
+  /* ── shared create/edit sheet ── */
+  sheetTitles = {
+    customer: ['회원', '프로필 · 연락처 · 권한'],
+    newsletter: ['구독자', '이메일 구독 목록'],
+    order: ['주문', '수동 주문 · 예약 생성'],
+    placement: ['진열 항목', '페이지 · 레이어 · 순서'],
+    block: ['콘텐츠 블록', '홈 · 스토리 영역'],
+    queue: ['문의 · 커스텀', '수동 등록 및 내용 수정'],
+  };
+  sheetFields(kind, draft) {
+    const prodOpts = this.state.products.map((p) => [String(p.idx), `${p.name} (${p.ref})`]);
+    if (kind === 'customer') return [
+      { key: 'name', label: '이름', req: true },
+      { key: 'email', label: '이메일', req: true, hint: '로그인 계정으로 사용됩니다' },
+      { key: 'phone', label: '연락처', placeholder: '010-0000-0000' },
+      { key: 'addr', label: '기본 배송지', wide: true },
+      { key: 'role', label: '역할', type: 'select', options: [['USER', 'USER'], ['ADMIN', 'ADMIN']] },
+      { key: 'status', label: '계정 상태', type: 'select', options: Object.keys(CUST_STATUS).map((k) => [k, CUST_STATUS[k]]) },
+      { key: 'consent', label: '마케팅 수신 동의', type: 'toggle', hint: '뉴스레터·신제품 알림', wide: true },
+      { key: 'memo', label: '관리자 메모', type: 'textarea', wide: true },
+    ];
+    if (kind === 'newsletter') return [
+      { key: 'email', label: '이메일', req: true },
+      { key: 'date', label: '구독일', placeholder: '2026.09.08' },
+      { key: 'memo', label: '메모', type: 'textarea', wide: true },
+    ];
+    if (kind === 'order') return [
+      { key: 'customer', label: '고객명', req: true },
+      { key: 'email', label: '이메일', req: true },
+      { key: 'phone', label: '연락처' },
+      { key: 'addr', label: '배송지', wide: true, req: true },
+      { key: 'product', label: '상품', type: 'select', options: prodOpts, wide: true },
+      { key: 'size', label: '사이즈', type: 'select', options: (this.prodById(Number(draft.product)).sizes || []).map((z) => [z.label, `${z.label} (재고 ${z.qty})`]) },
+      { key: 'qty', label: '수량', type: 'number' },
+      { key: 'status', label: '주문 상태', type: 'select', options: ORDER_STATUSES.map((k) => [k, ORDER_LABEL[k]]) },
+      { key: 'pay', label: '결제 상태', type: 'select', options: Object.keys(PAY_LABEL).map((k) => [k, PAY_LABEL[k]]) },
+      { key: 'memo', label: '배송 메모', type: 'textarea', wide: true },
+    ];
+    if (kind === 'placement') return [
+      { key: 'page', label: '진열 페이지', type: 'select', options: [['MAIN', '메인'], ['RECOMMEND', '추천'], ['SHOP', '샵']] },
+      { key: 'layer', label: '레이어', type: 'select', options: [['hero', 'hero'], ['featured', 'featured'], ['grid', 'grid']] },
+      { key: 'product', label: '상품', type: 'select', options: prodOpts, wide: true, req: true },
+      { key: 'pos', label: '순서', type: 'number', hint: '작을수록 앞' },
+    ];
+    if (kind === 'block') return [
+      { key: 'title', label: '블록 이름', req: true },
+      { key: 'type', label: '유형', type: 'select', options: [['hero', '히어로'], ['showcase', '쇼케이스'], ['story', '스토리'], ['journal', '저널']] },
+      { key: 'heading', label: '제목', wide: true, req: true },
+      { key: 'sub', label: '보조 문구', wide: true },
+      { key: 'status', label: '상태', type: 'select', options: [['LIVE', '노출중'], ['DRAFT', '초안']] },
+    ];
+    return [
+      { key: 'type', label: '분류', type: 'select', options: [['inquiry', '문의'], ['custom', '커스텀 신청']] },
+      { key: 'kind', label: '유형', type: 'select', options: [['일반', '일반'], ['상품', '상품'], ['환불', '환불'], ['교환', '교환'], ['AS', 'AS'], ['커스텀', '커스텀']] },
+      { key: 'subject', label: '제목', req: true, wide: true },
+      { key: 'who', label: '고객', req: true },
+      { key: 'ref', label: '연결 주문 · 상품 REF' },
+      { key: 'status', label: '상태', type: 'select', options: [['OPEN', '접수'], ['ANSWERED', '답변완료'], ['CLOSED', '종료'], ['SUBMITTED', '접수'], ['REVIEWING', '검토중'], ['IN_PROGRESS', '제작중'], ['DONE', '완료'], ['REJECTED', '거절']] },
+      { key: 'body', label: '내용', type: 'textarea', wide: true, req: true },
+    ];
+  }
+  sheetDefaults(kind) {
+    const p0 = String(this.state.products[0].idx);
+    return {
+      customer: { name: '', email: '', phone: '', addr: '', role: 'USER', status: 'ACTIVE', consent: true, memo: '' },
+      newsletter: { email: '', date: '2026.09.08', memo: '' },
+      order: { customer: '', email: '', phone: '', addr: '', product: p0, size: (this.prodById(Number(p0)).sizes[0] || {}).label || 'One', qty: 1, status: 'PLACED', pay: 'PENDING', memo: '' },
+      placement: { page: this.state.placementPage, layer: 'grid', product: p0, pos: 1 },
+      block: { title: '', type: 'journal', heading: '', sub: '', status: 'DRAFT' },
+      queue: { type: 'inquiry', kind: '일반', subject: '', who: '', ref: '', status: 'OPEN', body: '' },
+    }[kind];
+  }
+  openSheet = (kind, id, seed) => {
+    let draft = { ...this.sheetDefaults(kind), ...(seed || {}) };
+    if (id != null) {
+      const src = {
+        customer: this.state.customers, newsletter: this.state.news, placement: this.state.placements,
+        block: this.state.blocks, queue: this.state.queue, order: this.state.orders,
+      }[kind].find((x) => x.id === id);
+      if (kind === 'order') draft = { ...draft, ...src, product: String(src.items[0][0]), size: src.items[0][1], qty: src.items[0][2], memo: src.memo };
+      else draft = { ...draft, ...src };
+    }
+    this.setState({ sheet: { kind, id, mode: id == null ? 'create' : 'edit', draft, error: '' } });
+  };
+  closeSheet = () => this.setState({ sheet: null });
+  setSheetField(key, val) {
+    this.setState((s) => {
+      const draft = { ...s.sheet.draft, [key]: val };
+      if (key === 'product') {
+        const sizes = this.prodById(Number(val)).sizes || [];
+        draft.size = (sizes[0] || {}).label || '';
+      }
+      return { sheet: { ...s.sheet, draft, error: '' } };
+    });
+  }
+  saveSheet = () => {
+    const sh = this.state.sheet;
+    if (!sh) return;
+    const d = sh.draft;
+    const missing = this.sheetFields(sh.kind, d).filter((f) => f.req && !String(d[f.key] ?? '').trim());
+    if (missing.length) {
+      this.setState({ sheet: { ...sh, error: `${missing.map((m) => m.label).join(', ')}을(를) 입력하세요.` } });
+      return;
+    }
+    const create = sh.mode === 'create';
+    const nid = Date.now();
+    const label = this.sheetTitles[sh.kind][0];
+    if (sh.kind === 'customer') {
+      this.setState((s) => ({
+        customers: create
+          ? [{ id: nid, orders: 0, spend: 0, joined: '2026.09.08', last: '—', ...d }, ...s.customers]
+          : s.customers.map((c) => (c.id === sh.id ? { ...c, ...d } : c)),
+      }));
+    } else if (sh.kind === 'newsletter') {
+      this.setState((s) => ({
+        news: create ? [{ id: nid, ...d }, ...s.news] : s.news.map((n) => (n.id === sh.id ? { ...n, ...d } : n)),
+      }));
+    } else if (sh.kind === 'placement') {
+      this.setState((s) => ({
+        placements: create
+          ? [...s.placements, { id: nid, ...d, product: Number(d.product), pos: Number(d.pos) || 1 }]
+          : s.placements.map((p) => (p.id === sh.id ? { ...p, ...d, product: Number(d.product), pos: Number(d.pos) || 1 } : p)),
+      }));
+    } else if (sh.kind === 'block') {
+      this.setState((s) => ({
+        blocks: create ? [...s.blocks, { id: nid, ...d }] : s.blocks.map((b) => (b.id === sh.id ? { ...b, ...d } : b)),
+      }));
+    } else if (sh.kind === 'queue') {
+      this.setState((s) => ({
+        queue: create ? [{ id: nid, when: '09/08 12:00', ...d }, ...s.queue] : s.queue.map((q) => (q.id === sh.id ? { ...q, ...d } : q)),
+      }));
+    } else if (sh.kind === 'order') {
+      const items = [[Number(d.product), d.size, Number(d.qty) || 1]];
+      this.setState((s) => ({
+        orders: create
+          ? [{ id: nid, ref: 'MB-260908-' + String(150 + s.orders.length), when: '09/08 12:00', date: '2026-09-08', carrier: '', tracking: '', note: '', ...d, items }, ...s.orders]
+          : s.orders.map((o) => (o.id === sh.id ? { ...o, ...d, items } : o)),
+      }));
+    }
+    this.logIt(`${label} ${create ? '생성' : '수정'} · ${d.name || d.email || d.subject || d.title || d.customer || this.prodById(Number(d.product)).name}`);
+    this.toast(`${label}을(를) ${create ? '추가' : '저장'}했습니다`);
+    this.setState({ sheet: null });
+  };
+  deleteSheet = () => {
+    const sh = this.state.sheet;
+    if (!sh || sh.mode !== 'edit') return;
+    const key = { customer: 'customers', newsletter: 'news', placement: 'placements', block: 'blocks', queue: 'queue', order: 'orders' }[sh.kind];
+    const before = this.state[key];
+    this.setState((s) => ({ [key]: s[key].filter((x) => x.id !== sh.id), sheet: null, custId: sh.kind === 'customer' ? null : s.custId }));
+    this.logIt(`${this.sheetTitles[sh.kind][0]} 삭제`);
+    this.toast(`${this.sheetTitles[sh.kind][0]}을(를) 삭제했습니다`, { type: 'restore', key, before });
+  };
+
+  /* ── collection page ── */
+  openCol = (id) => {
+    const src = id ? this.state.cols.find((c) => c.id === id) : null;
+    this.setState({
+      section: 'collectionEdit', paletteOpen: false,
+      colForm: src ? { ...src, products: [...src.products] } : { id: '', n: '', season: 'FW', year: '26', title: '', tagline: '', sub: '', note: '', pieces: 12, status: 'archive', products: [], _new: true },
+    });
+  };
+  setCol(key, val) { this.setState((s) => ({ colForm: { ...s.colForm, [key]: val, _dirty: true } })); }
+  toggleColProduct(idx) {
+    this.setState((s) => {
+      const f = s.colForm;
+      const has = f.products.includes(idx);
+      return { colForm: { ...f, products: has ? f.products.filter((x) => x !== idx) : [...f.products, idx], _dirty: true } };
+    });
+  }
+  saveCol = () => {
+    const f = this.state.colForm;
+    if (!f.title.trim()) { this.toast('컬렉션 제목을 입력하세요'); return; }
+    const id = f.id || `${f.season.toLowerCase()}${f.year}`;
+    const rec = { ...f, id };
+    delete rec._new; delete rec._dirty;
+    this.setState((s) => ({
+      cols: s.cols.some((c) => c.id === id)
+        ? s.cols.map((c) => (c.id === id ? rec : { ...c, products: c.products.filter((p) => !rec.products.includes(p)) }))
+        : [rec, ...s.cols.map((c) => ({ ...c, products: c.products.filter((p) => !rec.products.includes(p)) }))],
+      section: 'collections', colForm: null,
+    }));
+    this.logIt(`컬렉션 ${f._new ? '생성' : '저장'} · ${f.title}`);
+    this.toast(`컬렉션을 ${f._new ? '추가' : '저장'}했습니다`);
+  };
+  deleteCol = () => {
+    const f = this.state.colForm;
+    const before = this.state.cols;
+    this.setState((s) => ({ cols: s.cols.filter((c) => c.id !== f.id), section: 'collections', colForm: null }));
+    this.toast('컬렉션을 삭제했습니다', { type: 'restore', key: 'cols', before });
+  };
+
+  /* ── product create ── */
+  newProduct = () => {
+    const nextIdx = Math.max(...this.state.products.map((p) => p.idx)) + 1;
+    this.setState({
+      section: 'productEdit', editId: 'new', paletteOpen: false,
+      editForm: {
+        idx: nextIdx, name: '', ref: '', price: 0, cat: 'Rings', mat: '14k yellow gold', images: 0, visible: true,
+        stockNew: false, showBeforeOpen: false, publishAt: '', preOrder: false, preOrderStartAt: '', preOrderEndAt: '',
+        sortOrder: nextIdx * 10, sizes: [{ label: 'One', qty: 1 }], _new: true, _dirty: true,
+      },
+    });
+  };
+
+  /* ── customer drawer ── */
+  openCust = (id) => this.setState({ custId: id, custTab: 'overview' });
+  custOrders(c) { return this.state.orders.filter((o) => o.customer === c.name); }
+  custSpend(c) { return this.custOrders(c).filter((o) => o.pay === 'PAID').reduce((a, o) => a + this.orderTotal(o), 0); }
+  custQueue(c) { return this.state.queue.filter((q) => q.who === c.name); }
+
+  renderVals() {
+    const s = this.state;
+    const sec = s.section;
+    const compact = s.density === 'compact';
+    const meta = PAGE_META[sec] || PAGE_META.dashboard;
+
+    const orders = s.orders;
+    const products = s.products;
+    const pendingOrders = orders.filter((o) => o.status === 'PLACED' || o.status === 'ACCEPTED').length;
+    const unpaid = orders.filter((o) => o.pay === 'PENDING').length;
+    const shipping = orders.filter((o) => o.status === 'SHIPPING').length;
+    const lowStock = products.filter((p) => this.stockState(p) !== 'ok').length;
+    const openQueue = s.queue.filter((q) => ['OPEN', 'SUBMITTED', 'REVIEWING'].includes(q.status)).length;
+    const revenue = orders.filter((o) => o.pay === 'PAID').reduce((a, o) => a + this.orderTotal(o), 0);
+
+    const navBadges = { orders: pendingOrders, queue: openQueue, inventory: lowStock };
+    const nav = NAV_DEF.map((g) => ({
+      label: g.label,
+      items: g.items.map(([id, label]) => {
+        const active = sec === id || (id === 'products' && sec === 'productEdit') || (id === 'collections' && sec === 'collectionEdit');
+        const badge = navBadges[id];
+        return {
+          label, go: () => this.go(id),
+          style: `display:flex;align-items:center;gap:8px;width:100%;padding:7px 9px;border:none;border-radius:6px;background:${active ? '#111' : 'transparent'};color:${active ? '#fff' : '#333'};font-size:13px;font-weight:${active ? 600 : 400};cursor:pointer`,
+          badge: badge ? String(badge) : '',
+          badgeStyle: badge
+            ? `font-size:10px;font-weight:700;padding:1px 6px;border-radius:999px;background:${active ? 'rgba(255,255,255,.22)' : WARNBG};color:${active ? '#fff' : WARN}`
+            : 'display:none',
+        };
+      }),
+    }));
+
+    const pageCounts = {
+      orders: `${this.visibleOrders().length} / ${orders.length}건`,
+      products: `${this.prodRowsData().length} / ${products.length}개`,
+      inventory: `${this.invRowsData().length}개`,
+      queue: `미처리 ${openQueue}건`,
+      customers: `${s.customers.length}명`,
+      newsletter: `${s.news.length}명`,
+    };
+    const primary = {
+      orders: ['+ 주문 생성', () => this.openSheet('order', null)],
+      products: ['+ 새 상품', this.newProduct],
+      inventory: ['+ 새 상품', this.newProduct],
+      productEdit: ['저장', this.saveAll],
+      queue: ['+ 문의 등록', () => this.openSheet('queue', null)],
+      collections: ['+ 새 컬렉션', () => this.openCol(null)],
+      collectionEdit: ['저장', this.saveCol],
+      placements: ['+ 진열 항목 추가', () => this.openSheet('placement', null)],
+      content: ['+ 콘텐츠 블록 추가', () => this.openSheet('block', null)],
+      customers: ['+ 새 회원', () => this.openSheet('customer', null)],
+      newsletter: ['+ 구독자 추가', () => this.openSheet('newsletter', null)],
+      settings: ['설정 저장', this.saveSettings],
+      dashboard: ['+ 주문 생성', () => this.openSheet('order', null)],
+    }[sec] || ['저장', this.saveAll];
+
+    const out = {
+      nav, logCount: s.log.length,
+      pageTitle: sec === 'productEdit' && s.editForm && s.editForm._new ? '새 상품'
+        : sec === 'collectionEdit' && s.colForm && s.colForm._new ? '새 컬렉션' : meta[0],
+      pageSub: meta[1], pageCount: pageCounts[sec] || '',
+      densityLabel: compact ? '보통 간격' : '좁은 간격',
+      toggleDensity: () => this.setState({ density: compact ? 'comfortable' : 'compact' }),
+      rowPad: compact ? '7px' : '12px',
+      primaryLabel: primary[0], primaryAction: primary[1],
+      openPalette: () => this.setState({ paletteOpen: true, paletteQuery: '' }),
+      closePalette: () => this.setState({ paletteOpen: false }),
+      paletteOpen: s.paletteOpen, paletteQuery: s.paletteQuery,
+      setPaletteQuery: (e) => this.setState({ paletteQuery: e.target.value }),
+      toggleLog: () => this.setState((st) => ({ logOpen: !st.logOpen })),
+      logOpen: s.logOpen, logEntries: s.log,
+      toastOpen: !!s.toast, toastMsg: s.toast || '', toastUndoable: !!s.undoSnapshot,
+      undo: this.undo, dismissToast: () => this.setState({ toast: null, undoSnapshot: null }),
+      isDash: sec === 'dashboard', isOrders: sec === 'orders', isInv: sec === 'inventory',
+      isProducts: sec === 'products', isProductEdit: sec === 'productEdit', isQueue: sec === 'queue',
+      isCollections: sec === 'collections', isPlacements: sec === 'placements', isContent: sec === 'content',
+      isCustomers: sec === 'customers', isNewsletter: sec === 'newsletter', isSettings: sec === 'settings',
+      saveAll: this.saveAll, discard: this.discard,
+    };
+
+    /* dirty save bar */
+    const invDirtyCount = Object.keys(s.invDirty).length;
+    out.dirty = invDirtyCount > 0 || !!(s.editForm && s.editForm._dirty);
+    const editErr = s.editForm ? this.preOrderError(s.editForm) : '';
+    out.dirtyLabel = editErr
+      ? editErr
+      : invDirtyCount ? `재고 변경 ${invDirtyCount}건이 저장되지 않았습니다` : '상품 편집 내용이 저장되지 않았습니다';
+
+    /* palette */
+    const pq = s.paletteQuery.trim().toLowerCase();
+    const cmds = [];
+    NAV_DEF.forEach((g) => g.items.forEach(([id, label]) => cmds.push({ tag: '이동', label, meta: g.label, run: () => this.go(id) })));
+    cmds.push({ tag: '작업', label: '오늘 처리할 주문 보기', meta: '주문', run: () => this.setState({ section: 'orders', orderView: 'todo', paletteOpen: false }) });
+    cmds.push({ tag: '작업', label: '재고 부족 상품 보기', meta: '재고', run: () => this.setState({ section: 'inventory', invView: 'low', paletteOpen: false }) });
+    cmds.push({ tag: '작업', label: '행 간격 전환', meta: '표시', run: () => this.setState({ density: compact ? 'comfortable' : 'compact', paletteOpen: false }) });
+    cmds.push({ tag: '생성', label: '새 상품 만들기', meta: '상품', run: this.newProduct });
+    cmds.push({ tag: '생성', label: '새 컬렉션 만들기', meta: '컬렉션', run: () => this.openCol(null) });
+    cmds.push({ tag: '생성', label: '주문 수동 생성', meta: '주문', run: () => { this.setState({ paletteOpen: false }); this.openSheet('order', null); } });
+    cmds.push({ tag: '생성', label: '새 회원 추가', meta: '회원', run: () => { this.setState({ paletteOpen: false }); this.openSheet('customer', null); } });
+    cmds.push({ tag: '생성', label: '문의 · 커스텀 등록', meta: '문의', run: () => { this.setState({ paletteOpen: false }); this.openSheet('queue', null); } });
+    cmds.push({ tag: '생성', label: '콘텐츠 블록 추가', meta: '콘텐츠', run: () => { this.setState({ paletteOpen: false }); this.openSheet('block', null); } });
+    cmds.push({ tag: '생성', label: '진열 항목 추가', meta: '진열', run: () => { this.setState({ paletteOpen: false }); this.openSheet('placement', null); } });
+    s.customers.forEach((c) => cmds.push({ tag: '회원', label: `${c.name} · ${c.email}`, meta: c.role, run: () => { this.setState({ section: 'customers', paletteOpen: false }); this.openCust(c.id); } }));
+    products.forEach((p) => cmds.push({ tag: '상품', label: p.name, meta: p.ref, run: () => this.openEdit(p.idx) }));
+    orders.forEach((o) => cmds.push({ tag: '주문', label: `${o.ref} · ${o.customer}`, meta: ORDER_LABEL[o.status], run: () => { this.setState({ section: 'orders', paletteOpen: false }); this.openOrderPanel(o.id); } }));
+    const pres = cmds.filter((c) => !pq || (c.label + c.meta + c.tag).toLowerCase().includes(pq)).slice(0, 9);
+    out.paletteResults = pres.map((c) => ({
+      ...c,
+      style: 'display:flex;align-items:center;gap:10px;width:100%;padding:9px 10px;border:none;border-radius:7px;background:none;cursor:pointer',
+      tagStyle: `font-size:10px;font-weight:700;padding:2px 6px;border-radius:4px;background:${['이동', '작업', '생성'].includes(c.tag) ? '#111' : '#EFEFEF'};color:${['이동', '작업', '생성'].includes(c.tag) ? '#fff' : '#333'};flex-shrink:0`,
+    }));
+    out.paletteEmpty = pres.length === 0;
+
+    /* dashboard */
+    if (out.isDash) {
+      out.todayCards = [
+        { label: '처리 대기 주문', value: pendingOrders, unit: '건', sub: `미결제 ${unpaid}건 포함`, tag: pendingOrders ? '확인 필요' : '없음', kind: pendingOrders ? 'warn' : 'ok', go: () => this.setState({ section: 'orders', orderView: 'todo' }) },
+        { label: '배송중', value: shipping, unit: '건', sub: '운송장 등록 완료', tag: '진행', kind: 'plain', go: () => this.setState({ section: 'orders', orderView: 'ship' }) },
+        { label: '재고 주의', value: lowStock, unit: '개', sub: '품절 또는 2개 이하', tag: lowStock ? '보충' : '정상', kind: lowStock ? 'warn' : 'ok', go: () => this.setState({ section: 'inventory', invView: 'low' }) },
+        { label: '미처리 문의', value: openQueue, unit: '건', sub: '문의 · 커스텀 합계', tag: openQueue ? '답변 필요' : '없음', kind: openQueue ? 'warn' : 'ok', go: () => this.setState({ section: 'queue', queueView: 'todo' }) },
+        { label: '결제 완료 매출', value: won(revenue).replace('₩', ''), unit: '원', sub: '최근 30일 누적', tag: '누적', kind: 'quiet', go: () => this.setState({ section: 'orders', orderView: 'all' }) },
+      ].map((c) => ({
+        ...c,
+        style: 'text-align:left;border:1px solid rgba(0,0,0,.1);border-radius:8px;background:#fff;padding:13px 14px;cursor:pointer',
+        tagStyle: this.pill(c.tag, c.kind),
+      }));
+
+      const tasks = [];
+      orders.filter((o) => o.status === 'PLACED').forEach((o) => tasks.push({
+        title: `${o.ref} · ${o.customer} 주문 접수 대기`,
+        meta: `${o.when} · ${won(this.orderTotal(o))} · ${PAY_LABEL[o.pay]}`,
+        kind: 'warn', actLabel: '접수 처리', act: () => this.setOrderStatus([o.id], 'ACCEPTED'),
+      }));
+      orders.filter((o) => o.pay === 'PENDING' && o.status !== 'CANCELLED').forEach((o) => tasks.push({
+        title: `${o.ref} 미결제 상태로 대기 중`, meta: `${o.when} · 결제 확인 필요`, kind: 'warn',
+        actLabel: '주문 열기', act: () => this.openOrderPanel(o.id),
+      }));
+      products.filter((p) => this.stockState(p) === 'out').forEach((p) => tasks.push({
+        title: `${p.name} 전 사이즈 품절`, meta: `${p.ref} · 재고 보충 또는 숨김 처리`, kind: 'warn',
+        actLabel: '재고 열기', act: () => this.setState({ section: 'inventory', invQuery: p.name, invView: 'all' }),
+      }));
+      s.queue.filter((q) => q.status === 'OPEN' || q.status === 'SUBMITTED').forEach((q) => tasks.push({
+        title: q.subject, meta: `${q.kind} · ${q.who} · ${q.when}`, kind: 'plain',
+        actLabel: '답변', act: () => this.setState({ section: 'queue', queueId: q.id, queueView: 'todo' }),
+      }));
+      products.filter((p) => !p.images).forEach((p) => tasks.push({
+        title: `${p.name} 이미지 없음`, meta: `${p.ref} · 노출 전 이미지 등록 필요`, kind: 'plain',
+        actLabel: '편집', act: () => this.openEdit(p.idx),
+      }));
+      out.inbox = tasks.slice(0, 8).map((t) => ({
+        ...t, dotStyle: `width:7px;height:7px;border-radius:50%;flex-shrink:0;background:${t.kind === 'warn' ? WARN : '#BBB'}`,
+      }));
+
+      out.recentOrders = orders.slice(0, 6).map((o) => ({
+        ref: o.ref, who: `${o.customer} · ${this.prodById(o.items[0][0]).name}`,
+        statusLabel: ORDER_LABEL[o.status], pillStyle: this.pill('', this.statusKind(o.status)),
+        open: () => { this.setState({ section: 'orders', orderView: 'all' }); this.openOrderPanel(o.id); },
+      }));
+      out.quickActions = [
+        { label: '재고 일괄 수정', go: () => this.go('inventory') },
+        { label: '오픈 예약 상품 확인', go: () => this.setState({ section: 'products', prodView: 'scheduled' }) },
+        { label: '홈 콘텐츠 편집', go: () => this.go('content') },
+        { label: '진열 순서 변경', go: () => this.go('placements') },
+      ];
+    }
+
+    /* orders */
+    if (out.isOrders) {
+      const counts = {
+        todo: orders.filter((o) => o.status === 'PLACED' || o.status === 'ACCEPTED' || o.pay === 'PENDING').length,
+        prod: orders.filter((o) => o.status === 'IN_PRODUCTION').length,
+        ship: orders.filter((o) => o.status === 'SHIPPING').length,
+        done: orders.filter((o) => o.status === 'DELIVERED').length,
+        void: orders.filter((o) => o.status === 'CANCELLED' || o.status === 'REFUNDED').length,
+        all: orders.length,
+      };
+      out.orderViews = [['todo', '처리 필요'], ['prod', '제작'], ['ship', '배송중'], ['done', '배송완료'], ['void', '취소·환불'], ['all', '전체']].map(([k, label]) => ({
+        label, count: counts[k], pick: () => this.setState({ orderView: k, orderSel: [] }),
+        style: this.chipStyle(s.orderView === k), countStyle: this.chipCount(s.orderView === k),
+      }));
+
+      const rows = this.visibleOrders();
+      out.orderQuery = s.orderQuery;
+      out.setOrderQuery = (e) => this.setState({ orderQuery: e.target.value });
+      out.orderResultLabel = s.orderQuery ? `"${s.orderQuery}" 결과 ${rows.length}건` : `${rows.length}건`;
+      out.toggleAllOrders = () => this.setState({ orderSel: s.orderSel.length === rows.length ? [] : rows.map((o) => o.id) });
+      out.hasOrderSel = s.orderSel.length > 0;
+      out.orderSelCount = s.orderSel.length;
+      out.clearOrderSel = () => this.setState({ orderSel: [] });
+      out.bulkStatuses = ['ACCEPTED', 'IN_PRODUCTION', 'SHIPPING', 'DELIVERED'].map((st) => ({
+        label: ORDER_LABEL[st], apply: () => this.setOrderStatus(s.orderSel, st),
+      }));
+      const th = (label, key, align) => ({
+        label, arrow: s.orderSort === key ? (s.orderDesc ? ' ↓' : ' ↑') : '',
+        sort: () => this.sortBy('order', key),
+        style: `text-align:${align || 'left'};padding:8px 12px;font-size:11px;font-weight:700;color:#666;background:#FAFAFA;border-bottom:1px solid ${LINE};white-space:nowrap`,
+      });
+      out.orderCols = [th('REF', 'ref'), th('고객', 'customer'), th('상품', 'items'), th('금액', 'amount', 'right'), th('상태', 'status'), th('결제', 'pay'), th('주문일', 'date')];
+      out.orderRows = rows.map((o, i) => {
+        const sel = s.orderSel.includes(o.id);
+        const cursor = this._cursor === i;
+        return {
+          ref: o.ref, customer: o.customer,
+          itemLabel: o.items.map((it) => `${this.prodById(it[0]).name} ${it[1]}×${it[2]}`).join(', '),
+          amount: won(this.orderTotal(o)), date: o.when,
+          statusLabel: ORDER_LABEL[o.status],
+          pillBtnStyle: this.pill('', this.statusKind(o.status)) + ';cursor:pointer;padding:3px 9px',
+          payLabel: PAY_LABEL[o.pay], payStyle: this.pill('', this.payKind(o.pay)),
+          selected: sel, toggle: () => this.toggleOrderSel(o.id),
+          rowStyle: `background:${sel ? 'rgba(0,0,0,.045)' : cursor ? 'rgba(0,0,0,.025)' : 'transparent'};box-shadow:${cursor ? 'inset 2px 0 0 #111' : 'none'}`,
+          open: () => this.openOrderPanel(o.id),
+          openMenu: () => this.setState((st) => ({ orderMenu: st.orderMenu === o.id ? null : o.id })),
+          menuOpen: s.orderMenu === o.id,
+          statusOptions: ORDER_STATUSES.map((st) => ({
+            label: ORDER_LABEL[st], check: st === o.status ? '  ✓' : '',
+            pick: () => this.setOrderStatus([o.id], st),
+            style: `display:block;width:100%;text-align:left;padding:7px 9px;border:none;border-radius:5px;background:none;font-size:12.5px;font-weight:${st === o.status ? 600 : 400};color:#111;cursor:pointer`,
+          })),
+        };
+      });
+      out.ordersEmpty = rows.length === 0;
+      out.orderFootLabel = `${rows.length}건 표시 · 선택 ${s.orderSel.length}건`;
+    }
+
+    /* order panel */
+    const d = s.panelDraft;
+    out.orderPanelOpen = !!d;
+    if (d) {
+      const o = orders.find((x) => x.id === d.id);
+      out.panelRef = o.ref;
+      out.panelWhen = `${o.when} · ${o.customer}`;
+      out.closeOrder = () => this.setState({ panelDraft: null });
+      out.prevOrder = () => this.stepOrder(-1);
+      out.nextOrder = () => this.stepOrder(1);
+      const flow = ['PLACED', 'ACCEPTED', 'IN_PRODUCTION', 'SHIPPING', 'DELIVERED'];
+      const at = flow.indexOf(d.status);
+      out.panelSteps = flow.map((st, i) => ({
+        label: ORDER_LABEL[st],
+        style: `flex:1;display:flex;align-items:center;justify-content:center;padding:7px 4px;border-radius:5px;border:1px solid ${i <= at && at >= 0 ? '#111' : LINE};background:${i <= at && at >= 0 ? '#111' : '#FAFAFA'};color:${i <= at && at >= 0 ? '#fff' : '#666'};white-space:nowrap;overflow:hidden`,
+      }));
+      out.panelStatusBtns = ORDER_STATUSES.map((st) => ({
+        label: ORDER_LABEL[st],
+        pick: () => this.setState({ panelDraft: { ...d, status: st } }),
+        style: `padding:8px 6px;border-radius:6px;border:1px solid ${d.status === st ? '#111' : LINE};background:${d.status === st ? '#111' : '#fff'};color:${d.status === st ? '#fff' : '#333'};font-size:12px;font-weight:${d.status === st ? 600 : 400};cursor:pointer`,
+      }));
+      out.panelItems = o.items.map((it) => {
+        const p = this.prodById(it[0]);
+        return { name: p.name, meta: `${p.ref} · ${it[1]} × ${it[2]}`, total: won(p.price * it[2]) };
+      });
+      out.panelTotal = won(this.orderTotal(o));
+      out.panelCustomer = `${o.customer} · ${o.email}`;
+      out.panelContact = o.phone;
+      out.panelAddress = o.addr;
+      out.panelMemo = o.memo ? `배송 메모: ${o.memo}` : '배송 메모 없음';
+      out.panelCarrier = d.carrier; out.panelTracking = d.tracking; out.panelNote = d.note;
+      out.setCarrier = (e) => this.setState({ panelDraft: { ...d, carrier: e.target.value } });
+      out.setTracking = (e) => this.setState({ panelDraft: { ...d, tracking: e.target.value } });
+      out.setNote = (e) => this.setState({ panelDraft: { ...d, note: e.target.value } });
+      const needTrack = d.status === 'SHIPPING' && (!d.tracking.trim() || !d.carrier.trim());
+      const inp = (bad) => `width:100%;padding:8px 10px;border:1px solid ${bad ? WARN : 'rgba(0,0,0,.14)'};border-radius:6px;font-size:12.5px;outline:none;background:${bad ? WARNBG : '#fff'}`;
+      out.carrierStyle = inp(d.status === 'SHIPPING' && !d.carrier.trim());
+      out.trackStyle = inp(d.status === 'SHIPPING' && !d.tracking.trim());
+      out.trackReqLabel = d.status === 'SHIPPING' ? '배송 상태 필수' : '';
+      out.trackReqStyle = d.status === 'SHIPPING' ? `font-size:10px;font-weight:700;color:${WARN}` : 'display:none';
+      out.panelHistory = [
+        { when: o.when, what: '주문 생성 · 결제 요청' },
+        { when: o.when, what: PAY_LABEL[o.pay] },
+        { when: '지금', what: `현재 상태 ${ORDER_LABEL[d.status]}` },
+      ];
+      const changed = d.status !== o.status || d.carrier !== o.carrier || d.tracking !== o.tracking || d.note !== o.note;
+      out.panelDirtyLabel = needTrack ? '운송장 정보를 입력해야 배송 상태로 저장됩니다' : changed ? '변경 사항 있음' : '변경 사항 없음';
+      out.savePanel = this.savePanel;
+      out.panelEdit = () => { this.setState({ panelDraft: null }); this.openSheet('order', d.id); };
+      out.panelCustomerOpen = () => {
+        const c = s.customers.find((x) => x.name === o.customer);
+        if (c) { this.setState({ panelDraft: null, section: 'customers' }); this.openCust(c.id); }
+        else this.toast('연결된 회원 계정이 없습니다 (비회원 주문)');
+      };
+    }
+
+    /* inventory */
+    if (out.isInv) {
+      const counts = {
+        all: products.length,
+        low: products.filter((p) => this.stockState(p) === 'low').length,
+        out: products.filter((p) => this.stockState(p) === 'out').length,
+        hidden: products.filter((p) => !p.visible).length,
+      };
+      out.invViews = [['all', '전체'], ['low', '재고 부족'], ['out', '품절'], ['hidden', '숨김']].map(([k, label]) => ({
+        label, count: counts[k], pick: () => this.setState({ invView: k }),
+        style: this.chipStyle(s.invView === k), countStyle: this.chipCount(s.invView === k),
+      }));
+      const rows = this.invRowsData();
+      out.invQuery = s.invQuery;
+      out.setInvQuery = (e) => this.setState({ invQuery: e.target.value });
+      out.invResultLabel = `${rows.length}개 표시`;
+      out.invEmpty = rows.length === 0;
+      out.invRows = rows.map((p) => {
+        const st = this.stockState(p);
+        return {
+          name: p.name, ref: `${p.ref} · #${p.idx}`, total: this.totalStock(p),
+          swatchStyle: this.swatch(p),
+          rowStyle: p.visible ? '' : 'opacity:.62',
+          stockLabel: st === 'out' ? '품절' : st === 'low' ? '부족' : '정상',
+          pillStyle: this.pill('', st === 'ok' ? 'ok' : 'warn'),
+          switchStyle: this.sw(p.visible), knobStyle: this.knob(p.visible),
+          toggleVisible: () => this.toggleVisible(p.idx),
+          sizes: p.sizes.map((sz, i) => {
+            const dirty = s.invDirty[p.idx + ':' + i];
+            const zero = Number(sz.qty) === 0;
+            return {
+              label: sz.label, qty: String(sz.qty),
+              wrapStyle: `display:flex;align-items:center;border:1px solid ${dirty ? '#111' : zero ? WARN : 'rgba(0,0,0,.14)'};border-radius:6px;overflow:hidden;background:${dirty ? '#fff' : zero ? WARNBG : '#FAFAFA'};box-shadow:${dirty ? '0 0 0 2px rgba(0,0,0,.12)' : 'none'};padding-left:6px`,
+              inputStyle: `width:34px;border:none;border-left:1px solid rgba(0,0,0,.1);outline:none;background:none;text-align:center;font-size:12.5px;font-variant-numeric:tabular-nums;height:22px;color:${zero ? WARN : '#111'};font-weight:${zero ? 700 : 500}`,
+              set: (e) => this.setQty(p.idx, i, e.target.value),
+              inc: () => this.bumpQty(p.idx, i, 1),
+              dec: () => this.bumpQty(p.idx, i, -1),
+            };
+          }),
+        };
+      });
+    }
+
+    /* products */
+    if (out.isProducts) {
+      const counts = {
+        all: products.length,
+        live: products.filter((p) => p.visible).length,
+        hidden: products.filter((p) => !p.visible).length,
+        scheduled: products.filter((p) => !!p.publishAt || !!p.preOrder).length,
+        nostock: products.filter((p) => this.stockState(p) !== 'ok').length,
+        noimg: products.filter((p) => !p.images).length,
+      };
+      out.prodViews = [['all', '전체'], ['live', '노출중'], ['hidden', '숨김'], ['scheduled', '오픈 예약'], ['nostock', '재고 주의'], ['noimg', '이미지 없음']].map(([k, label]) => ({
+        label, count: counts[k], pick: () => this.setState({ prodView: k, prodSel: [] }),
+        style: this.chipStyle(s.prodView === k), countStyle: this.chipCount(s.prodView === k),
+      }));
+      const rows = this.prodRowsData();
+      out.prodQuery = s.prodQuery;
+      out.setProdQuery = (e) => this.setState({ prodQuery: e.target.value });
+      out.prodCat = s.prodCat;
+      out.setProdCat = (e) => this.setState({ prodCat: e.target.value });
+      out.catOptions = [{ value: 'all', label: '전체 카테고리' }].concat(['Rings', 'Necklaces', 'Earrings', 'Bracelets', 'Objects'].map((c) => ({ value: c, label: c })));
+      out.prodResultLabel = `${rows.length}개 표시`;
+      out.toggleAllProds = () => this.setState({ prodSel: s.prodSel.length === rows.length ? [] : rows.map((p) => p.idx) });
+      out.hasProdSel = s.prodSel.length > 0;
+      out.prodSelCount = s.prodSel.length;
+      out.clearProdSel = () => this.setState({ prodSel: [] });
+      const bulkVisible = (v) => {
+        const before = products.filter((p) => s.prodSel.includes(p.idx)).map((p) => ({ idx: p.idx, visible: p.visible }));
+        this.setState((st) => ({ products: st.products.map((p) => (s.prodSel.includes(p.idx) ? { ...p, visible: v } : p)), prodSel: [] }));
+        this.logIt(`${s.prodSel.length}개 상품 ${v ? '노출' : '숨김'} 처리`);
+        this.toast(`${s.prodSel.length}개 상품을 ${v ? '노출' : '숨김'} 처리했습니다`, { type: 'bulkVisible', before });
+      };
+      out.prodBulk = [
+        { label: '노출', apply: () => bulkVisible(true) },
+        { label: '숨김', apply: () => bulkVisible(false) },
+        { label: '가격 일괄 조정', apply: () => this.toast('선택 상품의 가격을 일괄 조정합니다') },
+        { label: '에디션 배정', apply: () => this.toast('선택 상품을 에디션에 배정합니다') },
+        { label: 'NEW 배지 켜기', apply: () => this.toast('선택 상품에 NEW 배지를 적용했습니다') },
+      ];
+      const th = (label, key, align) => ({
+        label, arrow: s.prodSort === key ? (s.prodDesc ? ' ↓' : ' ↑') : '',
+        sort: () => this.sortBy('prod', key),
+        style: `text-align:${align || 'left'};padding:8px 12px;font-size:11px;font-weight:700;color:#666;background:#FAFAFA;border-bottom:1px solid ${LINE};white-space:nowrap`,
+      });
+      out.prodCols = [th('상품', 'name'), th('가격', 'price', 'right'), th('재고', 'stock', 'right'), th('이미지', 'images'), th('오픈', 'open'), th('노출', 'visible', 'center')];
+      out.prodRows = rows.map((p) => {
+        const sel = s.prodSel.includes(p.idx);
+        const st = this.stockState(p);
+        return {
+          name: p.name, ref: p.ref, cat: p.cat, price: won(p.price),
+          stock: this.totalStock(p),
+          stockStyle: st === 'ok' ? 'font-weight:500' : `font-weight:700;color:${WARN}`,
+          images: p.images ? `${p.images}장` : '없음',
+          openLabel: this.openLabel(p), openStyle: this.openLabel(p) === '즉시' ? 'color:#666' : this.pill('', 'plain'),
+          newStyle: p.stockNew ? 'font-size:9px;font-weight:700;letter-spacing:.08em;padding:1px 5px;border:1px solid #111;border-radius:3px' : 'display:none',
+          swatchStyle: this.swatch(p),
+          selected: sel, toggle: () => this.setState({ prodSel: sel ? s.prodSel.filter((x) => x !== p.idx) : [...s.prodSel, p.idx] }),
+          rowStyle: `background:${sel ? 'rgba(0,0,0,.045)' : 'transparent'};opacity:${p.visible ? 1 : .62}`,
+          switchStyle: this.sw(p.visible), knobStyle: this.knob(p.visible),
+          toggleVisible: () => this.toggleVisible(p.idx),
+          edit: () => this.openEdit(p.idx),
+        };
+      });
+      out.prodsEmpty = rows.length === 0;
+      out.prodFootLabel = `${rows.length}개 표시 · 선택 ${s.prodSel.length}개`;
+    }
+
+    /* product edit */
+    if (out.isProductEdit && s.editForm) {
+      const f = s.editForm;
+      out.backToProducts = () => this.setState({ section: 'products', editForm: null, editId: null });
+      out.editRefLabel = `${f.ref} · #${f.idx}`;
+      out.editTabs = [['desktop', '데스크톱'], ['mobile', '모바일']].map(([k, label]) => ({
+        label, pick: () => this.setState({ editTab: k }),
+        style: this.chipStyle(s.editTab === k) + ';padding:4px 10px;font-size:11.5px',
+      }));
+      const edition = COLLECTIONS.find((c) => c.products.includes(f.idx));
+      const field = (label, key, opt) => {
+        const o = opt || {};
+        const ro = !!o.readOnly;
+        const num = key === 'price' || key === 'sortOrder';
+        return {
+          label, note: o.note || '', hint: o.hint || '', placeholder: o.placeholder || '',
+          value: o.value != null ? String(o.value) : String(f[key] ?? ''),
+          isSelect: !!o.options, isInput: !o.options,
+          options: (o.options || []).map((x) => ({ value: x[0], label: x[1] })),
+          readOnly: ro,
+          set: (e) => this.setEdit(key, num ? Number(String(e.target.value).replace(/[^0-9]/g, '')) || 0 : e.target.value),
+          wrapStyle: `display:block${o.wide ? ';grid-column:1/-1' : ''}`,
+          hintStyle: o.hint ? 'display:block;margin-top:5px;font-size:11px;color:#666' : 'display:none',
+          inputStyle: `width:100%;padding:8px 10px;border:1px solid rgba(0,0,0,.14);border-radius:6px;font-size:13.5px;outline:none;background:${ro ? '#F2F2F2' : '#fff'};color:${ro ? '#666' : '#111'}`,
+        };
+      };
+      out.editSections = [
+        {
+          title: '기본 정보', hint: '샵 목록과 상세에 그대로 표시됩니다',
+          style: `border:1px solid ${LINE};border-radius:8px;background:#fff;overflow:hidden`,
+          fields: [
+            field('상품명', 'name', { wide: true }),
+            field('REF', 'ref', { placeholder: 'OBJ-R-014' }),
+            field('가격 (KRW)', 'price', { note: won(f.price) }),
+            field('카테고리', 'cat', { options: PRODUCT_CATEGORIES.map((c) => [c, c]) }),
+            field('재질', 'mat', { note: '필수', options: (PRODUCT_MATERIALS.some((m) => m[0] === f.mat) ? PRODUCT_MATERIALS : [[f.mat, `${f.mat} (기존)`], ...PRODUCT_MATERIALS]) }),
+          ],
+        },
+        {
+          title: '에디션 · 정렬', hint: '에디션은 컬렉션 화면에서 배정',
+          style: `border:1px solid ${LINE};border-radius:8px;background:#fff;overflow:hidden`,
+          fields: [
+            field('소속 에디션', '_edition', { readOnly: true, note: '읽기 전용', value: edition ? `Edition ${edition.n} — ${edition.title}` : '미배정', hint: '컬렉션(에디션) 화면에서 이 상품을 추가하세요' }),
+            field('정렬 인덱스', 'sortOrder', { note: '작을수록 앞', value: f.sortOrder ?? 0 }),
+          ],
+        },
+      ];
+      out.editSizes = (f.sizes || []).map((sz, i) => ({
+        label: sz.label, qty: String(sz.qty),
+        setLabel: (e) => { const next = f.sizes.map((x, j) => (j === i ? { ...x, label: e.target.value } : x)); this.setEdit('sizes', next); },
+        set: (e) => { const n = Math.max(0, parseInt(String(e.target.value).replace(/[^0-9]/g, ''), 10) || 0); this.setEdit('sizes', f.sizes.map((x, j) => (j === i ? { ...x, qty: n } : x))); },
+        inc: () => this.setEdit('sizes', f.sizes.map((x, j) => (j === i ? { ...x, qty: Number(x.qty) + 1 } : x))),
+        dec: () => this.setEdit('sizes', f.sizes.map((x, j) => (j === i ? { ...x, qty: Math.max(0, Number(x.qty) - 1) } : x))),
+        remove: () => this.setEdit('sizes', f.sizes.filter((_, j) => j !== i)),
+      }));
+      out.addSize = () => this.setEdit('sizes', [...(f.sizes || []), { label: '', qty: 1 }]);
+      const tog = (label, key, hint) => ({
+        label, hint, toggle: () => this.setEdit(key, !f[key]),
+        style: `display:flex;align-items:center;gap:11px;padding:10px 12px;border:1px solid ${f[key] ? '#111' : LINE};border-radius:7px;background:${f[key] ? '#FAFAFA' : '#fff'};cursor:pointer;text-align:left`,
+        switchStyle: this.sw(!!f[key]), knobStyle: this.knob(!!f[key]),
+      });
+      out.editToggles = [
+        tog('샵 목록 노출', 'visible', '끄면 목록·상세 모두 접근 불가'),
+        tog('NEW 배지', 'stockNew', '목록 카드에 NEW 표시'),
+        tog('오픈 전 미리보기', 'showBeforeOpen', '오픈 시각 전 카운트다운과 함께 노출'),
+      ];
+      out.editImages = Array.from({ length: f.images || 0 }).map((_, i) => ({
+        style: `aspect-ratio:4/5;border-radius:6px;background:#D9D9D9;border:1px solid ${i === 0 ? '#111' : LINE};position:relative;display:flex;align-items:flex-end;padding:6px`,
+        tag: i === 0 ? '대표' : `상세 ${i}`,
+        tagStyle: `font-size:9.5px;font-weight:700;padding:2px 5px;border-radius:3px;background:${i === 0 ? '#111' : 'rgba(255,255,255,.85)'};color:${i === 0 ? '#fff' : '#333'}`,
+      }));
+      out.publishAt = f.publishAt || '';
+      out.setPublishAt = (e) => this.setEdit('publishAt', e.target.value);
+      out.preOrderOn = !!f.preOrder;
+      out.togglePreOrder = () => this.setEdit('preOrder', !f.preOrder);
+      out.preOrderStart = f.preOrderStartAt || '';
+      out.preOrderEnd = f.preOrderEndAt || '';
+      out.setPreOrderStart = (e) => this.setEdit('preOrderStartAt', e.target.value);
+      out.setPreOrderEnd = (e) => this.setEdit('preOrderEndAt', e.target.value);
+      out.preOrderBoxStyle = `margin-top:4px;padding:12px;border:1px solid ${f.preOrder ? '#111' : LINE};border-radius:7px;background:${f.preOrder ? '#FAFAFA' : '#fff'}`;
+      out.preOrderSwitchStyle = this.sw(!!f.preOrder);
+      out.preOrderKnobStyle = this.knob(!!f.preOrder);
+      const perr = this.preOrderError(f);
+      const bad = (on) => `width:100%;padding:8px 10px;border:1px solid ${on ? WARN : 'rgba(0,0,0,.14)'};border-radius:6px;font-size:13px;outline:none;background:${on ? WARNBG : '#fff'}`;
+      out.preStartStyle = bad(!!perr && !f.preOrderStartAt);
+      out.preEndStyle = bad(!!perr && (!f.preOrderEndAt || perr.indexOf('종료') === 0));
+      out.preError = perr || '';
+      out.preErrorStyle = perr ? `display:block;margin-top:7px;font-size:11.5px;font-weight:600;color:${WARN}` : 'display:none';
+      out.previewDevice = s.editTab === 'mobile' ? '390 × 844' : '1440 폭';
+      out.previewEdition = 'EDITION 10 · QUIET OBJECTS';
+      out.previewName = f.name || '상품명';
+      out.previewRef = f.ref;
+      out.previewPrice = won(f.price);
+      out.previewMat = f.mat;
+      out.previewCta = f.visible ? (this.totalStock(f) ? 'ADD TO BAG' : 'SOLD OUT') : '숨김 상태 — 고객에게 보이지 않음';
+      out.previewSizes = (f.sizes || []).map((sz) => ({
+        label: sz.label,
+        style: `padding:5px 9px;border:1px solid ${Number(sz.qty) ? 'rgba(0,0,0,.18)' : 'rgba(0,0,0,.1)'};border-radius:4px;font-size:11px;color:${Number(sz.qty) ? '#111' : '#BBB'};text-decoration:${Number(sz.qty) ? 'none' : 'line-through'}`,
+      }));
+      const checks = [];
+      checks.push({ ok: !!f.images, text: f.images ? `이미지 ${f.images}장 등록됨` : '이미지가 없어 목록에서 빈 카드로 보입니다' });
+      checks.push({ ok: this.totalStock(f) > 0, text: this.totalStock(f) > 0 ? `총 재고 ${this.totalStock(f)}개` : '전 사이즈 품절 — 구매 불가' });
+      checks.push({ ok: f.visible, text: f.visible ? '샵에 노출 중' : '숨김 상태' });
+      out.editChecks = checks.map((c) => ({
+        text: c.text, icon: c.ok ? '✓' : '!',
+        iconStyle: `width:15px;height:15px;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;font-size:10px;font-weight:700;flex-shrink:0;background:${c.ok ? OKBG : WARNBG};color:${c.ok ? OK : WARN}`,
+      }));
+    }
+
+    /* queue */
+    if (out.isQueue) {
+      const counts = {
+        todo: s.queue.filter((q) => ['OPEN', 'SUBMITTED', 'REVIEWING'].includes(q.status)).length,
+        inquiry: s.queue.filter((q) => q.type === 'inquiry').length,
+        custom: s.queue.filter((q) => q.type === 'custom').length,
+        done: s.queue.filter((q) => ['ANSWERED', 'CLOSED', 'DONE'].includes(q.status)).length,
+        all: s.queue.length,
+      };
+      out.queueViews = [['todo', '미처리'], ['inquiry', '문의'], ['custom', '커스텀'], ['done', '처리완료'], ['all', '전체']].map(([k, label]) => ({
+        label, count: counts[k], pick: () => this.setState({ queueView: k }),
+        style: this.chipStyle(s.queueView === k), countStyle: this.chipCount(s.queueView === k),
+      }));
+      const rows = this.queueRowsData();
+      const active = s.queue.find((q) => q.id === s.queueId) || rows[0] || s.queue[0];
+      out.queueRows = rows.map((q) => {
+        const on = active && q.id === active.id;
+        const open = ['OPEN', 'SUBMITTED', 'REVIEWING'].includes(q.status);
+        return {
+          subject: q.subject, meta: `${q.who} · ${q.when}${q.ref ? ' · ' + q.ref : ''}`,
+          kind: q.kind, kindStyle: `font-size:10px;font-weight:700;padding:1.5px 6px;border-radius:3px;background:${q.type === 'custom' ? '#111' : '#EFEFEF'};color:${q.type === 'custom' ? '#fff' : '#333'};flex-shrink:0`,
+          statusLabel: this.queueStatusLabel(q.status), pillStyle: this.pill('', open ? 'warn' : 'quiet'),
+          dotStyle: `width:6px;height:6px;border-radius:50%;flex-shrink:0;background:${open ? WARN : 'transparent'}`,
+          style: `display:flex;align-items:center;gap:10px;width:100%;padding:11px 13px;border:none;border-bottom:1px solid rgba(0,0,0,.06);background:${on ? 'rgba(0,0,0,.05)' : 'none'};box-shadow:${on ? 'inset 2px 0 0 #111' : 'none'};cursor:pointer;text-align:left`,
+          open: () => this.setState({ queueId: q.id, reply: '' }),
+        };
+      });
+      out.activeQueueTitle = active ? active.subject : '선택된 항목 없음';
+      out.activeQueueMeta = active ? `${active.kind} · ${active.who}` : '';
+      out.activeQueueBody = active ? active.body : '';
+      const sts = active && active.type === 'custom' ? ['SUBMITTED', 'REVIEWING', 'IN_PROGRESS', 'DONE', 'REJECTED'] : ['OPEN', 'ANSWERED', 'CLOSED'];
+      out.queueStatusBtns = sts.map((st) => ({
+        label: this.queueStatusLabel(st), pick: () => this.setQueueStatus(active.id, st),
+        style: this.chipStyle(active && active.status === st) + ';padding:4px 10px;font-size:11.5px',
+      }));
+      out.cannedReplies = [
+        { label: '환불 절차 안내', use: () => this.setState({ reply: '안녕하세요, Marcob.입니다.\n환불은 수령 후 7일 이내, 착용하지 않은 상태에서 가능합니다. 아래 주소로 반송해 주시면 확인 후 3영업일 내 환불 처리됩니다.' }) },
+        { label: '재입고 알림', use: () => this.setState({ reply: '문의하신 사이즈는 다음 제작 주기에 입고 예정입니다. 입고 시 알림을 받으실 수 있도록 등록해 두었습니다.' }) },
+        { label: '커스텀 상담 안내', use: () => this.setState({ reply: '커스텀 제작은 상담 → 도면 확인 → 제작(4~6주) 순서로 진행됩니다. 희망 일정과 예산을 알려주시면 상세 견적을 보내드리겠습니다.' }) },
+        { label: '방문 예약 안내', use: () => this.setState({ reply: '아틀리에는 화–토 12–19시 예약제로 운영됩니다. 희망 날짜를 두 개 정도 알려주시면 확정해 드리겠습니다.' }) },
+      ];
+      out.editQueueItem = () => { if (active) this.openSheet('queue', active.id); };
+      out.replyText = s.reply;
+      out.setReply = (e) => this.setState({ reply: e.target.value });
+      out.sendReply = () => {
+        if (!active) return;
+        this.setQueueStatus(active.id, active.type === 'custom' ? 'DONE' : 'ANSWERED');
+        this.setState({ reply: '' });
+      };
+      out.nextQueue = () => {
+        const i = rows.findIndex((q) => active && q.id === active.id);
+        const next = rows[i + 1] || rows[0];
+        if (next) this.setState({ queueId: next.id, reply: '' });
+      };
+    }
+
+    /* collections */
+    if (out.isCollections) {
+      out.collections = s.cols.map((c) => ({
+        edit: () => this.openCol(c.id),
+        n: c.n, season: c.season, title: c.title, tagline: c.tagline,
+        statusLabel: c.status === 'current' ? '진행 시즌' : '아카이브',
+        pillStyle: this.pill('', c.status === 'current' ? 'ink' : 'quiet'),
+        chips: c.products.map((idx) => ({ label: this.prodById(idx).name })),
+        countLabel: `상품 ${c.products.length}개 배정`,
+        style: `border:1px solid ${c.status === 'current' ? '#111' : LINE};border-radius:8px;background:#fff;padding:14px`,
+      }));
+    }
+
+    /* placements */
+    if (out.isPlacements) {
+      out.placementTabs = [['MAIN', '메인'], ['RECOMMEND', '추천'], ['SHOP', '샵']].map(([k, label]) => ({
+        label, pick: () => this.setState({ placementPage: k }),
+        style: this.chipStyle(s.placementPage === k),
+      }));
+      const onPage = s.placements.filter((p) => p.page === s.placementPage);
+      out.placementLayers = ['hero', 'featured', 'grid'].map((layer) => {
+        const rows = onPage.filter((p) => p.layer === layer).sort((a, b) => a.pos - b.pos);
+        return {
+          label: `레이어 · ${layer}`, hint: `${rows.length}개`,
+          add: () => this.openSheet('placement', null, { page: s.placementPage, layer, pos: rows.length + 1 }),
+          rows: rows.map((r) => ({
+            name: this.prodById(r.product).name, ref: this.prodById(r.product).ref, pos: `${r.pos}번`,
+            edit: () => this.openSheet('placement', r.id),
+          })),
+        };
+      });
+    }
+
+    /* content */
+    if (out.isContent) {
+      const typeLabel = { hero: '히어로', showcase: '쇼케이스', story: '스토리', journal: '저널' };
+      out.contentBlocks = s.blocks.map((b) => ({
+        title: b.title,
+        statusLabel: b.status === 'LIVE' ? '노출중' : '초안',
+        pillStyle: this.pill('', b.status === 'LIVE' ? 'ok' : 'warn'),
+        hint: `${typeLabel[b.type]} 블록 · ${b.status === 'LIVE' ? '스토어에 노출 중' : '스토어에 노출되지 않습니다'}`,
+        edit: () => this.openSheet('block', b.id),
+        fields: [
+          { label: '제목', value: b.heading, set: (e) => this.setState((st) => ({ blocks: st.blocks.map((x) => (x.id === b.id ? { ...x, heading: e.target.value } : x)) })) },
+          { label: '보조 문구', value: b.sub, set: (e) => this.setState((st) => ({ blocks: st.blocks.map((x) => (x.id === b.id ? { ...x, sub: e.target.value } : x)) })) },
+        ],
+      }));
+    }
+
+    /* customers */
+    if (out.isCustomers) {
+      const q = (s.custQuery || '').trim().toLowerCase();
+      const rows = s.customers.filter((c) => !q || (c.name + c.email).toLowerCase().includes(q));
+      out.custQuery = s.custQuery || '';
+      out.setCustQuery = (e) => this.setState({ custQuery: e.target.value });
+      out.custResultLabel = `${rows.length}명 표시`;
+      out.custRows = rows.map((c) => ({
+        name: c.name, email: c.email, orders: this.custOrders(c).length, spend: won(this.custSpend(c)), joined: c.joined,
+        role: c.role, roleStyle: this.pill('', c.role === 'ADMIN' ? 'ink' : 'quiet'),
+        statusLabel: CUST_STATUS[c.status], statusStyle: this.pill('', c.status === 'ACTIVE' ? 'ok' : 'quiet'),
+        open: () => this.openCust(c.id),
+        edit: (e) => { if (e && e.stopPropagation) e.stopPropagation(); this.openSheet('customer', c.id); },
+        rowStyle: `cursor:pointer;background:${s.custId === c.id ? 'rgba(0,0,0,.045)' : 'transparent'}`,
+        roleAction: c.role === 'ADMIN' ? 'USER로' : 'ADMIN으로',
+        toggleRole: (e) => {
+          if (e && e.stopPropagation) e.stopPropagation();
+          const next = c.role === 'ADMIN' ? 'USER' : 'ADMIN';
+          this.setState((st) => ({ customers: st.customers.map((x) => (x.id === c.id ? { ...x, role: next } : x)) }));
+          this.logIt(`${c.email} 역할 ${next}로 변경`);
+          this.toast(`${c.email} 역할을 ${next}로 변경했습니다`, { type: 'role', id: c.id, before: c.role });
+        },
+      }));
+    }
+
+    /* newsletter */
+    if (out.isNewsletter) {
+      out.newsCountLabel = `${s.news.length}명`;
+      out.newsRows = s.news.map((n) => ({
+        email: n.email, date: n.date,
+        edit: () => this.openSheet('newsletter', n.id),
+        remove: () => {
+          const before = s.news;
+          this.setState({ news: s.news.filter((x) => x.id !== n.id) });
+          this.toast(`${n.email} 구독을 해지했습니다`, { type: 'news', before });
+        },
+      }));
+      out.newsEmail = s.newsEmail;
+      out.setNewsEmail = (e) => this.setState({ newsEmail: e.target.value });
+      out.addNews = () => {
+        const v = s.newsEmail.trim();
+        if (!v) return;
+        this.setState((st) => ({ news: [{ id: Date.now(), email: v, date: '2026.09.08' }, ...st.news], newsEmail: '' }));
+        this.toast(`${v}을 구독자에 추가했습니다`);
+      };
+    }
+
+    /* settings */
+    if (out.isSettings) {
+      const sf = (label, key) => ({ label, value: s.settings[key], set: (e) => this.setState((st) => ({ settings: { ...st.settings, [key]: e.target.value } })) });
+      out.settingFields = [sf('사이트명', 'siteName'), sf('연락 이메일', 'contactEmail'), sf('대표 전화', 'phone')];
+      const stog = (label, key, hint) => ({
+        label, hint, toggle: () => this.setState((st) => ({ settings: { ...st.settings, [key]: !st.settings[key] } })),
+        style: `display:flex;align-items:center;gap:11px;padding:10px 12px;border:1px solid ${s.settings[key] ? '#111' : LINE};border-radius:7px;background:${s.settings[key] ? '#FAFAFA' : '#fff'};cursor:pointer`,
+        switchStyle: this.sw(s.settings[key]), knobStyle: this.knob(s.settings[key]),
+      });
+      out.settingToggles = [
+        stog('예약 구매 (PDP)', 'reservation', '상세 페이지의 Place reservation 버튼'),
+        stog('장바구니', 'bag', 'Save to bag / 장바구니 기능'),
+        stog('푸터 뉴스레터 폼', 'footerNews', '홈 푸터의 구독 입력'),
+      ];
+    }
+
+    /* ── collection edit page ── */
+    out.isColEdit = sec === 'collectionEdit';
+    if (out.isColEdit && s.colForm) {
+      const f = s.colForm;
+      out.colBack = () => this.setState({ section: 'collections', colForm: null });
+      out.colIsNew = !!f._new;
+      out.colDeletable = !f._new;
+      out.colDelete = this.deleteCol;
+      out.colSave = this.saveCol;
+      const cfield = (label, key, opt) => {
+        const o = opt || {};
+        return {
+          label, hint: o.hint || '', placeholder: o.placeholder || '',
+          value: String(f[key] ?? ''), isSelect: !!o.options, isInput: !o.options && !o.area, isArea: !!o.area,
+          options: (o.options || []).map((x) => ({ value: x[0], label: x[1] })),
+          set: (e) => this.setCol(key, o.num ? Number(String(e.target.value).replace(/[^0-9]/g, '')) || 0 : e.target.value),
+          wrapStyle: `display:block${o.wide ? ';grid-column:1/-1' : ''}`,
+          hintStyle: o.hint ? 'display:block;margin-top:5px;font-size:11px;color:#666' : 'display:none',
+          inputStyle: 'width:100%;padding:8px 10px;border:1px solid rgba(0,0,0,.14);border-radius:6px;font-size:13.5px;outline:none',
+        };
+      };
+      out.colFields = [
+        cfield('제목', 'title', { wide: true, placeholder: 'Quiet objects' }),
+        cfield('Edition N°', 'n', { placeholder: '10' }),
+        cfield('시즌', 'season', { options: [['FW', 'FW'], ['SS', 'SS']] }),
+        cfield('연도 (2자리)', 'year', { placeholder: '26' }),
+        cfield('상태', 'status', { options: [['current', '진행 시즌'], ['archive', '아카이브']] }),
+        cfield('조각 수', 'pieces', { num: true }),
+        cfield('ID', 'id', { hint: '비우면 시즌+연도로 자동 생성', placeholder: 'fw26' }),
+        cfield('태그라인', 'tagline', { wide: true }),
+        cfield('소개', 'sub', { wide: true, area: true }),
+        cfield('노트', 'note', { wide: true, area: true }),
+      ];
+      out.colProductChips = products.map((p) => {
+        const owner = s.cols.find((c) => c.id !== f.id && c.products.includes(p.idx));
+        const on = f.products.includes(p.idx);
+        return {
+          label: p.name, meta: owner ? ` · ${owner.title}` : '',
+          pick: () => { if (owner) { this.toast(`${p.name}은(는) 이미 ${owner.title}에 배정되어 있습니다`); return; } this.toggleColProduct(p.idx); },
+          style: `display:inline-flex;align-items:center;gap:5px;padding:5px 10px;border-radius:999px;font-size:12px;cursor:${owner ? 'not-allowed' : 'pointer'};border:1px solid ${on ? '#111' : LINE};background:${on ? '#111' : '#fff'};color:${on ? '#fff' : owner ? '#999' : '#333'};opacity:${owner ? .55 : 1}`,
+        };
+      });
+      out.colCountLabel = `${f.products.length}개 배정 · 상품은 하나의 에디션에만 포함됩니다`;
+    }
+
+    /* ── shared sheet ── */
+    const sh = s.sheet;
+    out.sheetOpen = !!sh;
+    if (sh) {
+      const t = this.sheetTitles[sh.kind];
+      out.sheetTitle = `${t[0]} ${sh.mode === 'create' ? '추가' : '편집'}`;
+      out.sheetSub = t[1];
+      out.sheetError = sh.error || '';
+      out.sheetErrorStyle = sh.error ? `display:block;margin-bottom:12px;padding:9px 11px;border:1px solid ${WARN};background:${WARNBG};color:${WARN};border-radius:6px;font-size:12px;font-weight:600` : 'display:none';
+      out.sheetDeletable = sh.mode === 'edit';
+      out.sheetSave = this.saveSheet;
+      out.sheetDelete = this.deleteSheet;
+      out.closeSheet = this.closeSheet;
+      out.sheetSaveLabel = sh.mode === 'create' ? '추가' : '저장';
+      out.sheetFields = this.sheetFields(sh.kind, sh.draft).map((f) => {
+        const val = sh.draft[f.key];
+        const on = !!val;
+        return {
+          label: f.label, hint: f.hint || '', placeholder: f.placeholder || '',
+          req: f.req ? '필수' : '',
+          reqStyle: f.req ? `font-size:10px;font-weight:700;color:${WARN}` : 'display:none',
+          isSelect: f.type === 'select', isArea: f.type === 'textarea', isToggle: f.type === 'toggle',
+          isInput: !f.type || f.type === 'number',
+          options: (f.options || []).map((x) => ({ value: x[0], label: x[1] })),
+          value: String(val ?? ''),
+          set: (e) => this.setSheetField(f.key, f.type === 'number' ? Number(String(e.target.value).replace(/[^0-9]/g, '')) || 0 : e.target.value),
+          toggle: () => this.setSheetField(f.key, !val),
+          stateLabel: on ? '켜짐' : '꺼짐',
+          switchStyle: this.sw(on), knobStyle: this.knob(on),
+          toggleStyle: `display:flex;align-items:center;gap:10px;padding:9px 11px;border:1px solid ${on ? '#111' : LINE};border-radius:7px;background:${on ? '#FAFAFA' : '#fff'};cursor:pointer;width:100%;text-align:left`,
+          wrapStyle: `display:block${f.wide ? ';grid-column:1/-1' : ''}`,
+          hintStyle: f.hint ? 'display:block;margin-top:5px;font-size:11px;color:#666' : 'display:none',
+          inputStyle: 'width:100%;padding:8px 10px;border:1px solid rgba(0,0,0,.14);border-radius:6px;font-size:13.5px;outline:none',
+          areaStyle: 'width:100%;min-height:78px;padding:9px 10px;border:1px solid rgba(0,0,0,.14);border-radius:6px;font-size:13px;line-height:1.6;resize:vertical;outline:none',
+        };
+      });
+    }
+
+    /* ── customer drawer ── */
+    const cust = s.custId ? s.customers.find((c) => c.id === s.custId) : null;
+    out.custDrawerOpen = !!cust;
+    if (cust) {
+      const co = this.custOrders(cust);
+      const cq = this.custQueue(cust);
+      const spend = this.custSpend(cust);
+      const paidCount = co.filter((o) => o.pay === 'PAID').length;
+      out.closeCust = () => this.setState({ custId: null });
+      out.custName = cust.name;
+      out.custEmailHead = cust.email;
+      out.custRoleLabel = cust.role;
+      out.custRoleStyle = this.pill('', cust.role === 'ADMIN' ? 'ink' : 'quiet');
+      out.custStatusLabel = CUST_STATUS[cust.status];
+      out.custStatusStyle = this.pill('', cust.status === 'ACTIVE' ? 'ok' : 'warn');
+      out.custEditOpen = () => this.openSheet('customer', cust.id);
+      out.custNewOrder = () => this.openSheet('order', null, { customer: cust.name, email: cust.email, phone: cust.phone, addr: cust.addr });
+      out.custTabs = [['overview', '개요'], ['orders', `주문 ${co.length}`], ['inquiries', `문의 ${cq.length}`], ['activity', '활동']].map(([k, label]) => ({
+        label, pick: () => this.setState({ custTab: k }),
+        style: `flex:1;padding:8px 6px;border:none;border-bottom:2px solid ${s.custTab === k ? '#111' : 'transparent'};background:none;font-size:12.5px;font-weight:${s.custTab === k ? 600 : 400};color:${s.custTab === k ? '#111' : '#666'};cursor:pointer`,
+      }));
+      out.custTabOverview = s.custTab === 'overview';
+      out.custTabOrders = s.custTab === 'orders';
+      out.custTabInquiries = s.custTab === 'inquiries';
+      out.custTabActivity = s.custTab === 'activity';
+      out.custKpis = [
+        { label: '총 주문', value: String(co.length), unit: '건' },
+        { label: '누적 구매', value: won(spend), unit: '' },
+        { label: '평균 주문액', value: paidCount ? won(Math.round(spend / paidCount)) : '—', unit: '' },
+        { label: '최근 주문', value: cust.last, unit: '' },
+      ];
+      out.custProfile = [
+        ['이메일', cust.email], ['연락처', cust.phone || '—'], ['기본 배송지', cust.addr || '—'],
+        ['가입일', cust.joined], ['역할', cust.role], ['계정 상태', CUST_STATUS[cust.status]],
+        ['마케팅 수신', cust.consent ? '동의' : '미동의'], ['뉴스레터', s.news.some((n) => n.email === cust.email) ? '구독중' : '미구독'],
+      ].map(([k, v]) => ({ k, v }));
+      out.custMemo = cust.memo || '메모 없음';
+      out.custOrderRows = co.map((o) => ({
+        ref: o.ref, when: o.when, amount: won(this.orderTotal(o)),
+        items: o.items.map((it) => `${this.prodById(it[0]).name} ${it[1]}×${it[2]}`).join(', '),
+        statusLabel: ORDER_LABEL[o.status], pillStyle: this.pill('', this.statusKind(o.status)),
+        payLabel: PAY_LABEL[o.pay], payStyle: this.pill('', this.payKind(o.pay)),
+        open: () => this.openOrderPanel(o.id),
+      }));
+      out.custOrdersEmpty = co.length === 0;
+      out.custQueueRows = cq.map((q) => ({
+        subject: q.subject, meta: `${q.kind} · ${q.when}${q.ref ? ' · ' + q.ref : ''}`,
+        statusLabel: this.queueStatusLabel(q.status),
+        pillStyle: this.pill('', ['OPEN', 'SUBMITTED', 'REVIEWING'].includes(q.status) ? 'warn' : 'quiet'),
+        open: () => this.setState({ queueDetailId: q.id }),
+      }));
+      out.custQueueEmpty = cq.length === 0;
+      const acts = [];
+      co.forEach((o) => acts.push({ when: o.when, what: `${o.ref} · ${ORDER_LABEL[o.status]} · ${won(this.orderTotal(o))}` }));
+      cq.forEach((q) => acts.push({ when: q.when, what: `${q.kind} 문의 · ${this.queueStatusLabel(q.status)} · ${q.subject}` }));
+      acts.push({ when: cust.joined, what: '회원 가입' });
+      out.custActivity = acts;
+    }
+
+    /* ── inquiry detail (stacked) ── */
+    const qd = s.queueDetailId ? s.queue.find((q) => q.id === s.queueDetailId) : null;
+    out.queueDetailOpen = !!qd;
+    if (qd) {
+      out.closeQueueDetail = () => this.setState({ queueDetailId: null });
+      out.qdSubject = qd.subject;
+      out.qdMeta = `${qd.kind} · ${qd.who} · ${qd.when}${qd.ref ? ' · ' + qd.ref : ''}`;
+      out.qdBody = qd.body;
+      out.qdStatusLabel = this.queueStatusLabel(qd.status);
+      out.qdStatusStyle = this.pill('', ['OPEN', 'SUBMITTED', 'REVIEWING'].includes(qd.status) ? 'warn' : 'quiet');
+      out.qdGoQueue = () => this.setState({ section: 'queue', queueId: qd.id, queueView: 'all', queueDetailId: null, custId: null });
+      out.qdEdit = () => { this.setState({ queueDetailId: null }); this.openSheet('queue', qd.id); };
+      out.qdRelatedOrder = qd.ref && qd.ref.indexOf('MB-') === 0 ? `연결 주문 ${qd.ref}` : '';
+      out.qdRelatedStyle = qd.ref && qd.ref.indexOf('MB-') === 0 ? 'display:inline-flex;align-items:center;gap:5px;font-size:12px;color:#111;text-decoration:underline;text-underline-offset:3px;cursor:pointer;border:none;background:none;padding:0' : 'display:none';
+      out.qdOpenOrder = () => {
+        const o = s.orders.find((x) => x.ref === qd.ref);
+        if (o) { this.setState({ queueDetailId: null }); this.openOrderPanel(o.id); }
+      };
+    }
+
+    return out;
+  }
+}
+</script>
+</body>
+</html>

@@ -38,7 +38,7 @@ public class SupabaseAuthClient {
     public record TokenPair(String accessToken) {
     }
 
-    public record RemoteAuthUser(UUID id, String email) {
+    public record RemoteAuthUser(UUID id, String email, String name) {
     }
 
     public CreatedAuthUser adminCreateUser(String email, String password, String name) {
@@ -109,9 +109,56 @@ public class SupabaseAuthClient {
                 throw new AuthException(org.springframework.http.HttpStatus.UNAUTHORIZED, "유효하지 않은 세션입니다.");
             }
             String email = body.has("email") ? body.get("email").asText() : "";
-            return new RemoteAuthUser(UUID.fromString(body.get("id").asText()), email);
+            String name = "";
+            JsonNode meta = body.path("user_metadata");
+            if (meta.isObject()) {
+                if (meta.hasNonNull("name") && !meta.get("name").asText("").isBlank()) {
+                    name = meta.get("name").asText();
+                } else if (meta.hasNonNull("full_name") && !meta.get("full_name").asText("").isBlank()) {
+                    name = meta.get("full_name").asText();
+                } else if (meta.hasNonNull("nickname") && !meta.get("nickname").asText("").isBlank()) {
+                    name = meta.get("nickname").asText();
+                }
+            }
+            return new RemoteAuthUser(UUID.fromString(body.get("id").asText()), email, name);
         } catch (RestClientResponseException ex) {
             throw mapSupabaseError(ex, "세션 확인에 실패했습니다.");
+        }
+    }
+
+    public void adminUpdatePassword(UUID userId, String password) {
+        try {
+            adminClient.put()
+                    .uri("/admin/users/{id}", userId)
+                    .contentType(MediaType.APPLICATION_JSON)
+                    .body(Map.of("password", password))
+                    .retrieve()
+                    .onStatus(HttpStatusCode::isError, (req, res) -> {
+                        throw new AuthException(
+                                org.springframework.http.HttpStatus.BAD_GATEWAY,
+                                "비밀번호를 변경하지 못했습니다."
+                        );
+                    })
+                    .toBodilessEntity();
+        } catch (RestClientResponseException ex) {
+            throw mapSupabaseError(ex, "비밀번호를 변경하지 못했습니다.");
+        }
+    }
+
+    public void adminDeleteUser(UUID userId) {
+        try {
+            adminClient.delete()
+                    .uri("/admin/users/{id}", userId)
+                    .retrieve()
+                    .onStatus(HttpStatusCode::isError, (req, res) -> {
+                        throw new AuthException(
+                                org.springframework.http.HttpStatus.BAD_GATEWAY,
+                                "계정 인증 정보를 삭제하지 못했습니다."
+                        );
+                    })
+                    .toBodilessEntity();
+        } catch (RestClientResponseException ex) {
+            throw mapSupabaseError(ex, "계정 인증 정보를 삭제하지 못했습니다.");
         }
     }
 

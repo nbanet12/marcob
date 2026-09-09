@@ -1,0 +1,17 @@
+package com.objet.jewelry.cart;
+
+import java.util.List;
+import java.util.Optional;
+import java.util.UUID;
+import org.springframework.data.jpa.repository.JpaRepository;
+
+public interface CartRepository extends JpaRepository<CartItemEntity, UUID> {
+
+    List<CartItemEntity> findAllByUserIdOrderByCreatedAtAsc(UUID userId);
+
+    Optional<CartItemEntity> findByUserIdAndProductIdAndSizeLabel(UUID userId, String productId, String sizeLabel);
+
+    Optional<CartItemEntity> findByIdAndUserId(UUID id, UUID userId);
+
+    void deleteAllByUserId(UUID userId);
+}

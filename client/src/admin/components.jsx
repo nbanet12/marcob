@@ -1,13 +1,104 @@
 import { navigate } from '../hooks/useRoute';
 import { fmtPrice } from '../data';
 
-export function FeLink({ route, label }) {
+export function FeLink({ route, label, className }) {
   if (!route) return null;
-  const text = label || `FE ${route}`;
+  const text = label || 'FE 미리보기 ↗';
   return (
-    <button type="button" className="admin-fe-link" onClick={() => navigate(route)}>
-      {text} →
+    <button type="button" className={className || 'admin-fe-link'} onClick={() => navigate(route)}>
+      {text}
     </button>
+  );
+}
+
+export function AdminPill({ kind = 'quiet', children, as: Tag = 'span', className = '', ...props }) {
+  return (
+    <Tag className={`admin-pill admin-pill--${kind}${className ? ` ${className}` : ''}`} {...props}>
+      {children}
+    </Tag>
+  );
+}
+
+export function AdminChip({ active, count, onClick, children }) {
+  return (
+    <button type="button" className={`admin-chip-filter${active ? ' is-active' : ''}`} onClick={onClick}>
+      <span>{children}</span>
+      {count != null ? <span className="admin-chip-filter__count">{count}</span> : null}
+    </button>
+  );
+}
+
+export function AdminSwitch({ on, onClick, title }) {
+  return (
+    <button
+      type="button"
+      className={`admin-switch${on ? ' is-on' : ''}`}
+      onClick={onClick}
+      title={title}
+      role="switch"
+      aria-checked={!!on}
+    >
+      <span className="admin-switch__knob" />
+    </button>
+  );
+}
+
+export function AdminSearch({ value, onChange, placeholder }) {
+  return (
+    <div className="admin-search">
+      <span className="admin-search__icon" aria-hidden="true">⌕</span>
+      <input value={value} onChange={(e) => onChange(e.target.value)} placeholder={placeholder} />
+    </div>
+  );
+}
+
+export function AdminPanel({ title, hint, actions, children, className = '' }) {
+  return (
+    <section className={`admin-panel${className ? ` ${className}` : ''}`}>
+      {title || hint || actions ? (
+        <div className="admin-panel__head">
+          {title ? <span className="admin-panel__title">{title}</span> : null}
+          {hint ? <span className="admin-panel__hint">{hint}</span> : null}
+          {actions ? <span className="admin-panel__actions">{actions}</span> : null}
+        </div>
+      ) : null}
+      {children}
+    </section>
+  );
+}
+
+export function AdminToolbar({ children }) {
+  return <div className="admin-toolbar">{children}</div>;
+}
+
+export function CompactField({ label, note, hint, span, children }) {
+  return (
+    <label className={`admin-compact-field${span ? ' is-span' : ''}`}>
+      <span className="admin-compact-field__lab">
+        <span>{label}</span>
+        {note ? <span className="admin-compact-field__note">{note}</span> : null}
+      </span>
+      {children}
+      {hint ? <span className="admin-compact-field__hint">{hint}</span> : null}
+    </label>
+  );
+}
+
+export function ToggleRow({ on, onClick, label, hint }) {
+  return (
+    <div
+      className="admin-toggle-row"
+      role="button"
+      tabIndex={0}
+      onClick={onClick}
+      onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); onClick?.(e); } }}
+    >
+      <AdminSwitch on={on} onClick={(e) => { e.stopPropagation(); onClick?.(e); }} />
+      <span>
+        <span className="admin-toggle-row__label">{label}</span>
+        {hint ? <span className="admin-toggle-row__hint">{hint}</span> : null}
+      </span>
+    </div>
   );
 }
 

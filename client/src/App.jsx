@@ -1,5 +1,5 @@
 import { useEffect } from 'react';
-import { useRoute } from './hooks/useRoute';
+import { useRoute, navigate } from './hooks/useRoute';
 import { Nav } from './components';
 import {
   useTweaks,
@@ -16,7 +16,8 @@ import {
 import { copyTweaksToClipboard } from './tweaks/tweakCapture';
 import { STYLE_PRESETS, getPresetClearValues } from './tweaks/stylePresets';
 import { AuthProvider } from './context/Auth';
-import { CatalogProvider } from './context/CatalogContext';
+import { CatalogProvider, useCatalog } from './context/CatalogContext';
+import { applySeo, jsonLd } from './lib/seo';
 import { HomeImageEditProvider } from './context/HomeImageEdit';
 import { getCollectionById } from './admin/store';
 import AdminRouter from './admin/AdminRouter';
@@ -30,31 +31,47 @@ import CollectionDetail from './pages/CollectionDetail';
 import Login from './pages/Login';
 import Signup from './pages/Signup';
 import Account from './pages/Account';
+import AccountProfile from './pages/account/AccountProfile';
+import AccountAddresses from './pages/account/AccountAddresses';
+import AccountOrders from './pages/account/AccountOrders';
+import AccountConsents from './pages/account/AccountConsents';
+import AccountWithdraw from './pages/account/AccountWithdraw';
+import AccountClosed from './pages/account/AccountClosed';
+import Cart from './pages/Cart';
+import Checkout from './pages/Checkout';
+import PaymentSuccess from './pages/PaymentSuccess';
+import PaymentFail from './pages/PaymentFail';
+import Wishlist from './pages/Wishlist';
+import OrderDetail from './pages/OrderDetail';
+import Recommend from './pages/Recommend';
+import Inquiry from './pages/Inquiry';
+import CustomRequest from './pages/CustomRequest';
+import AuthCallback from './pages/AuthCallback';
 
 export const TWEAK_DEFAULTS = {
-  bgColor: '#ffffff',
-  accentColor: '#b89968',
-  mutedColor: '#5c554a',
-  secondaryMutedColor: '#8c8479',
+  bgColor: '#F5EFE0',
+  accentColor: '#1A1A1A',
+  mutedColor: '#928F87',
+  secondaryMutedColor: '#B0ADA6',
   baseScale: 100,
   displayScale: 100,
   metaScale: 100,
   revealMotion: true,
-  shopCols: 4,
+  shopCols: 3,
   gridLayout: 'aligned',
   navTone: 'transparent',
   lineWeight: 30,
   grainIntensity: 70,
   pagePadding: 60,
   stylePreset: null,
-  heroBgTop: '#e8e2d5',
-  heroBgBottom: '#b8ab93',
-  heroTitleColor: '#0c0b09',
-  heroItalicColor: '#5c554a',
-  heroLeadColor: '#1d1b17',
+  heroBgTop: '#F5EFE0',
+  heroBgBottom: '#E8E2D4',
+  heroTitleColor: '#1A1A1A',
+  heroItalicColor: '#5C5A55',
+  heroLeadColor: '#3A3936',
   heroHeadlineVisible: true,
   productCardMode: 'tone',
-  productCardBg: '#ffffff',
+  productCardBg: '#F5EFE0',
   liveImages: false,
 };
 
@@ -108,6 +125,47 @@ const SCALE_MIN = 50;
 const SCALE_MAX = 200;
 const LINE_ALPHA_MIN = 0.02;
 const LINE_ALPHA_MAX = 0.4;
+
+function RouteSeo({ path, parts }) {
+  const { getCollection } = useCatalog();
+  useEffect(() => {
+    const root = parts[0] || '';
+    const noindex = ['account', 'checkout', 'cart', 'login', 'signup', 'test', 'orders', 'wishlist', 'inquiry', 'custom'].includes(root);
+    if (root === 'shop' && parts[1]) return;
+
+    if (!root) {
+      applySeo({ title: null, path: '/', description: 'Quiet objects, made in Seoul. Numbered editions from atelier Marcob.' });
+      jsonLd({
+        '@context': 'https://schema.org',
+        '@type': 'Organization',
+        name: 'Marcob.',
+        url: window.location.origin,
+        description: 'A small Seoul atelier making sculptural accessories, by hand, in numbered editions.',
+      });
+      return () => jsonLd(null);
+    }
+    if (root === 'shop') {
+      applySeo({ title: 'Shop', path: '/shop', description: 'The full Marcob. collection — rings, necklaces, earrings, and objects.' });
+    } else if (root === 'collections' && parts[1]) {
+      const c = getCollection(parts[1]);
+      applySeo({
+        title: c?.title || 'Edition',
+        path,
+        description: c?.sub || 'A numbered edition from atelier Marcob.',
+      });
+    } else if (root === 'collections') {
+      applySeo({ title: 'Collections', path: '/collections', description: 'The archive of Marcob. editions.' });
+    } else if (root === 'story') {
+      applySeo({ title: 'Atelier', path: '/story', description: 'The house of Marcob. — Seoul atelier, numbered editions.' });
+    } else if (root === 'recommend') {
+      applySeo({ title: '추천', path: '/recommend', description: 'Curated pieces from every Marcob. edition.' });
+    } else {
+      applySeo({ title: root, path, noindex });
+    }
+    return () => jsonLd(null);
+  }, [path, parts, getCollection]);
+  return null;
+}
 
 function clamp(n, min, max) {
   return Math.min(max, Math.max(min, n));
@@ -180,7 +238,7 @@ export default function App() {
   const meta = normalizeScale(t.metaScale, 100);
   const padding = normalizePagePadding(t.pagePadding);
   const line = normalizeLineWeight(t.lineWeight);
-  const isAdminRoute = parts[0] === 'test';
+  const isAdminRoute = parts[0] === 'admin' || parts[0] === 'test';
   const activeCollection = parts[0] === 'collections' && parts[1] ? getCollectionById(parts[1]) : null;
   const navTone = activeCollection?.tone === 'ink' ? 'dark' : t.navTone;
   const productCardMode = t.productCardMode === 'solid' ? 'solid' : 'tone';
@@ -188,10 +246,16 @@ export default function App() {
 
   useEffect(() => {
     const root = document.documentElement;
-    root.style.setProperty('--bone', t.bgColor);
-    root.style.setProperty('--champagne', t.accentColor);
-    root.style.setProperty('--pewter', t.mutedColor);
-    root.style.setProperty('--pewter-2', t.secondaryMutedColor);
+    const bone = (!t.bgColor || /^#fff(fff)?$/i.test(t.bgColor) || /^#f3efe7$/i.test(t.bgColor))
+      ? '#F5EFE0'
+      : t.bgColor;
+    root.style.setProperty('--bone', bone);
+    root.style.setProperty('--ink', '#1A1A1A');
+    root.style.setProperty('--ink-2', 'color-mix(in srgb, #1A1A1A 70%, var(--bone))');
+    root.style.setProperty('--bone-2', 'color-mix(in srgb, var(--bone) 93%, #1A1A1A)');
+    root.style.setProperty('--champagne', 'color-mix(in srgb, #1A1A1A 38%, var(--bone))');
+    root.style.setProperty('--pewter', 'color-mix(in srgb, #1A1A1A 42%, var(--bone))');
+    root.style.setProperty('--pewter-2', 'color-mix(in srgb, #1A1A1A 28%, var(--bone))');
     root.style.setProperty('--font-scale', String(base / 100));
     root.style.setProperty('--type-display-scale', String(display / 100));
     root.style.setProperty('--type-meta-scale', String(meta / 100));
@@ -199,11 +263,11 @@ export default function App() {
     root.style.setProperty('--line-alpha', String(lineAlphaFromSlider(line)));
     root.style.setProperty('--grain-opacity', String(clamp(t.grainIntensity ?? 70, 0, 150) / 100));
     root.style.setProperty('--gx', gxFromSlider(padding));
-    root.style.setProperty('--hero-bg-top', t.heroBgTop ?? TWEAK_DEFAULTS.heroBgTop);
-    root.style.setProperty('--hero-bg-bottom', t.heroBgBottom ?? TWEAK_DEFAULTS.heroBgBottom);
-    root.style.setProperty('--hero-title', t.heroTitleColor ?? TWEAK_DEFAULTS.heroTitleColor);
-    root.style.setProperty('--hero-italic', t.heroItalicColor ?? TWEAK_DEFAULTS.heroItalicColor);
-    root.style.setProperty('--hero-lead', t.heroLeadColor ?? TWEAK_DEFAULTS.heroLeadColor);
+    root.style.setProperty('--hero-bg-top', '#F5EFE0');
+    root.style.setProperty('--hero-bg-bottom', 'color-mix(in srgb, var(--bone) 88%, #1A1A1A)');
+    root.style.setProperty('--hero-title', '#1A1A1A');
+    root.style.setProperty('--hero-italic', 'color-mix(in srgb, #1A1A1A 55%, var(--bone))');
+    root.style.setProperty('--hero-lead', 'color-mix(in srgb, #1A1A1A 72%, var(--bone))');
     root.classList.toggle('product-card-solid', productCardMode === 'solid');
     if (productCardMode === 'solid') {
       root.style.setProperty('--product-card-bg', t.productCardBg ?? TWEAK_DEFAULTS.productCardBg);
@@ -217,13 +281,19 @@ export default function App() {
     root.classList.toggle('tone-cool2', t.stylePreset === 'cool2');
     root.classList.toggle('home-hero-headline-hidden', t.heroHeadlineVisible === false);
     root.classList.toggle('live-images', !!t.liveImages);
-    document.body.style.background = t.bgColor;
+    document.body.style.background = bone;
   }, [t, base, display, meta, padding, line, productCardMode]);
 
   useEffect(() => {
     const id = requestAnimationFrame(() => applyDisplayScale(display));
     return () => cancelAnimationFrame(id);
   }, [display, route.path]);
+
+  useEffect(() => {
+    if (parts[0] !== 'test') return;
+    const rest = parts.slice(1).join('/');
+    navigate(rest ? `/admin/${rest}` : '/admin', { replace: true });
+  }, [parts]);
 
   let page;
   if (parts.length === 0 || parts[0] === '') {
@@ -242,9 +312,38 @@ export default function App() {
     page = <Login />;
   } else if (parts[0] === 'signup') {
     page = <Signup />;
+  } else if (parts[0] === 'auth' && parts[1] === 'callback') {
+    page = <AuthCallback />;
   } else if (parts[0] === 'account') {
-    page = <Account />;
-  } else if (parts[0] === 'test') {
+    const sub = parts[1];
+    if (sub === 'profile') page = <AccountProfile />;
+    else if (sub === 'addresses') page = <AccountAddresses />;
+    else if (sub === 'orders') page = <AccountOrders />;
+    else if (sub === 'consents') page = <AccountConsents />;
+    else if (sub === 'closed') page = <AccountClosed />;
+    else if (sub === 'withdraw') page = <AccountWithdraw />;
+    else page = <Account />;
+  } else if (parts[0] === 'orders' && parts.length < 2) {
+    page = <AccountOrders />;
+  } else if (parts[0] === 'cart') {
+    page = <Cart />;
+  } else if (parts[0] === 'checkout' && parts[1] === 'success') {
+    page = <PaymentSuccess />;
+  } else if (parts[0] === 'checkout' && parts[1] === 'fail') {
+    page = <PaymentFail />;
+  } else if (parts[0] === 'checkout') {
+    page = <Checkout />;
+  } else if (parts[0] === 'wishlist') {
+    page = <Wishlist />;
+  } else if (parts[0] === 'orders' && parts.length >= 2) {
+    page = <OrderDetail id={parts[1]} />;
+  } else if (parts[0] === 'recommend') {
+    page = <Recommend />;
+  } else if (parts[0] === 'inquiry') {
+    page = <Inquiry />;
+  } else if (parts[0] === 'custom') {
+    page = <CustomRequest />;
+  } else if (parts[0] === 'admin' || parts[0] === 'test') {
     page = <AdminRouter parts={parts.slice(1)} />;
   } else {
     page = <Home />;
@@ -255,9 +354,10 @@ export default function App() {
     <CatalogProvider>
     <HomeImageEditProvider liveImages={!!t.liveImages}>
       {!isAdminRoute ? <Nav tone={navTone} /> : null}
+      <RouteSeo path={route.path} parts={parts} />
       <div key={route.path}>{page}</div>
 
-      {!isAdminRoute ? <TweaksPanel title="스타일 조정">
+      {!isAdminRoute && import.meta.env.DEV ? <TweaksPanel title="스타일 조정">
         <TweakSection label="미리보기" />
         <HomeImageEditToggle />
         <TweakToggle

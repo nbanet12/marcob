@@ -26,6 +26,7 @@ public record ProductUpsertRequest(
         Boolean preOrder,
         Instant preOrderStartAt,
         Instant preOrderEndAt,
-        Boolean showBeforeOpen
+        Boolean showBeforeOpen,
+        Integer sortOrder
 ) {
 }

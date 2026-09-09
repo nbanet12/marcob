@@ -1,82 +1,135 @@
-import { useState } from 'react';
-import { Reveal, Footer, navigate } from '../components';
+import { useMemo, useState } from 'react';
+import { Reveal, Footer, Link } from '../components';
 import ProductThumbnail from '../components/ProductThumbnail';
 import { fmtPrice } from '../data';
 import { useCatalog } from '../context/CatalogContext';
 import { isComingSoon, isPreOrderActive, isPreOrderEnded, isPreOrderUpcoming } from '../lib/productAvailability';
+import { shopProductPath } from '../lib/productRoutes';
+
+const PRICE_BANDS = [
+  { id: 'All', label: 'All prices' },
+  { id: 'lt1', label: 'Under ₩1,000,000', test: (p) => p.price < 1_000_000 },
+  { id: 'mid', label: '₩1,000,000 – ₩2,000,000', test: (p) => p.price >= 1_000_000 && p.price < 2_000_000 },
+  { id: 'gt2', label: '₩2,000,000+', test: (p) => p.price >= 2_000_000 },
+];
 
 export default function Listing() {
-  const { products: PRODUCTS } = useCatalog();
+  const { products: PRODUCTS, getProductEditionLabel } = useCatalog();
   const [cat, setCat] = useState('All');
   const [sort, setSort] = useState('Newest');
+  const [matFilter, setMatFilter] = useState('All');
+  const [priceFilter, setPriceFilter] = useState('All');
+  const [editionFilter, setEditionFilter] = useState('All');
+  const [openExtra, setOpenExtra] = useState(null);
+
   const cats = ['All', 'Rings', 'Necklaces', 'Earrings', 'Bracelets', 'Objects'];
   const sorts = ['Newest', 'Price ↑', 'Price ↓'];
+  const materials = useMemo(
+    () => ['All', ...new Set(PRODUCTS.map((p) => p.mat).filter(Boolean))],
+    [PRODUCTS],
+  );
+  const editions = useMemo(
+    () => ['All', ...new Set(PRODUCTS.map((p) => getProductEditionLabel(p)).filter(Boolean))],
+    [PRODUCTS, getProductEditionLabel],
+  );
 
-  let items = cat === 'All' ? PRODUCTS : PRODUCTS.filter(p => p.cat === cat);
-  if (sort === 'Price ↑') items = [...items].sort((a,b)=>a.price-b.price);
-  if (sort === 'Price ↓') items = [...items].sort((a,b)=>b.price-a.price);
+  let items = cat === 'All' ? PRODUCTS : PRODUCTS.filter((p) => p.cat === cat);
+  if (matFilter !== 'All') items = items.filter((p) => p.mat === matFilter);
+  if (priceFilter !== 'All') {
+    const band = PRICE_BANDS.find((b) => b.id === priceFilter);
+    if (band?.test) items = items.filter(band.test);
+  }
+  if (editionFilter !== 'All') items = items.filter((p) => getProductEditionLabel(p) === editionFilter);
+  if (sort === 'Price ↑') items = [...items].sort((a, b) => a.price - b.price);
+  if (sort === 'Price ↓') items = [...items].sort((a, b) => b.price - a.price);
 
-  const heights = ['4/5', '3/4', '4/5', '3/4', '4/5', '4/5', '3/4', '1/1', '4/5', '3/4', '4/5', '3/4'];
+  const toggleExtra = (key) => setOpenExtra((cur) => (cur === key ? null : key));
 
   return (
     <main className="page-enter">
-      {/* Header */}
       <section style={{ padding: 'calc(var(--nav-h) + 80px) var(--gx) 60px' }}>
         <div className="listing-head">
           <div>
             <div className="eyebrow" style={{ marginBottom: 28 }}>Shop / All pieces</div>
-            <h1 className="display" style={{ fontSize: 'clamp(56px, 11vw, 132px)', lineHeight: 0.9, letterSpacing: '-0.025em' }}>
+            <h1 className="display" style={{ fontSize: 'clamp(40px, 11vw, 132px)', lineHeight: 0.9, letterSpacing: '-0.025em' }}>
               The <span className="display-italic">collection,</span><br/>in full.
             </h1>
           </div>
           <div className="listing-head-right">
             <div className="eyebrow" style={{ marginBottom: 8 }}>{items.length} of {PRODUCTS.length} shown</div>
-            <div style={{ fontFamily: 'var(--mono)', fontSize: 11, color: 'var(--pewter)' }}>↻ Updated 14 May 2026</div>
           </div>
         </div>
       </section>
 
-      {/* Sticky filter rail */}
       <section className="filter-rail">
-        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', height: 'clamp(64px, 8vw, 72px)', gap: 16, flexWrap: 'wrap' }}>
-          <div className="chip-row" style={{ display: 'flex', gap: 4, overflowX: 'auto', flex: '1 1 auto' }}>
-            {cats.map(c => (
+        <div className="filter-rail__row">
+          <div className="chip-row filter-rail__cats">
+            {cats.map((c) => (
               <button key={c} className={`chip ${cat === c ? 'active' : ''}`} onClick={() => setCat(c)}>
                 {c}{c === 'All' ? ` · ${PRODUCTS.length}` : ''}
               </button>
             ))}
           </div>
           <div className="filter-extras">
-            <button className="filter-pill"><span style={{ fontFamily: 'var(--mono)' }}>+</span> Material</button>
-            <button className="filter-pill"><span style={{ fontFamily: 'var(--mono)' }}>+</span> Price</button>
-            <button className="filter-pill"><span style={{ fontFamily: 'var(--mono)' }}>+</span> Edition</button>
-            <div style={{ width: 1, height: 20, background: 'var(--line)' }} />
-            <div style={{ position: 'relative' }}>
+            <button type="button" className={`filter-pill${matFilter !== 'All' || openExtra === 'mat' ? ' active' : ''}`} onClick={() => toggleExtra('mat')}>
+              <span style={{ fontFamily: 'var(--mono)' }}>+</span> Material{matFilter !== 'All' ? ` · ${matFilter}` : ''}
+            </button>
+            <button type="button" className={`filter-pill${priceFilter !== 'All' || openExtra === 'price' ? ' active' : ''}`} onClick={() => toggleExtra('price')}>
+              <span style={{ fontFamily: 'var(--mono)' }}>+</span> Price{priceFilter !== 'All' ? ' · on' : ''}
+            </button>
+            <button type="button" className={`filter-pill${editionFilter !== 'All' || openExtra === 'edition' ? ' active' : ''}`} onClick={() => toggleExtra('edition')}>
+              <span style={{ fontFamily: 'var(--mono)' }}>+</span> Edition{editionFilter !== 'All' ? ' · on' : ''}
+            </button>
+            <div className="filter-extras__rule" />
+            <div className="filter-sort">
               <select
                 value={sort} onChange={(e) => setSort(e.target.value)}
-                style={{
-                  appearance: 'none', WebkitAppearance: 'none', background: 'transparent', border: 'none',
-                  fontFamily: 'var(--sans)', fontSize: 11, letterSpacing: '0.12em', textTransform: 'uppercase',
-                  fontWeight: 500, cursor: 'pointer', paddingRight: 18
-                }}>
-                {sorts.map(s => <option key={s}>{s}</option>)}
+                aria-label="Sort"
+              >
+                {sorts.map((s) => <option key={s}>{s}</option>)}
               </select>
-              <span style={{ position: 'absolute', right: 0, top: '50%', transform: 'translateY(-50%)', fontFamily: 'var(--mono)', fontSize: 10, pointerEvents: 'none' }}>↓</span>
+              <span className="filter-sort__caret">↓</span>
             </div>
           </div>
         </div>
+        {openExtra === 'mat' ? (
+          <div className="chip-row listing-filter-panel">
+            {materials.map((m) => (
+              <button key={m} type="button" className={`chip ${matFilter === m ? 'active' : ''}`} onClick={() => { setMatFilter(m); setOpenExtra(null); }}>
+                {m}
+              </button>
+            ))}
+          </div>
+        ) : null}
+        {openExtra === 'price' ? (
+          <div className="chip-row listing-filter-panel">
+            {PRICE_BANDS.map((b) => (
+              <button key={b.id} type="button" className={`chip ${priceFilter === b.id ? 'active' : ''}`} onClick={() => { setPriceFilter(b.id); setOpenExtra(null); }}>
+                {b.label}
+              </button>
+            ))}
+          </div>
+        ) : null}
+        {openExtra === 'edition' ? (
+          <div className="chip-row listing-filter-panel">
+            {editions.map((ed) => (
+              <button key={ed} type="button" className={`chip ${editionFilter === ed ? 'active' : ''}`} onClick={() => { setEditionFilter(ed); setOpenExtra(null); }}>
+                {ed}
+              </button>
+            ))}
+          </div>
+        ) : null}
       </section>
 
-      {/* Grid */}
-      <section style={{ padding: '60px var(--gx) 0' }}>
-        <div className="listing-grid">
+      <section style={{ padding: '20px var(--gx) 0' }}>
+        <div className="shop-product-grid">
           {items.map((p, i) => (
-            <Reveal key={p.id} delay={Math.min((i % 4) * 60, 300)} className={`listing-cell offset-${i % 4}`}>
-              <a className="product-card" onClick={() => navigate(`/shop/${p.idx}`)}>
-                <div style={{ position: 'relative' }}>
+            <Reveal key={p.id} delay={Math.min(i * 40, 240)}>
+              <Link className="product-card" to={shopProductPath(p)}>
+                <div className="shop-product-grid__media">
                   <ProductThumbnail
                     product={p}
-                    ratio={heights[i % heights.length]}
+                    ratio="4/5"
                     refLabel={p.ref.split('-').pop()}
                     topR={p.cat.toUpperCase()}
                     botL={p.stockNew ? 'NEW' : ''}
@@ -94,20 +147,19 @@ export default function Listing() {
                 <div className="product-info">
                   <div>
                     <div className="name">{p.name}</div>
-                    <div className="ref">{p.ref}</div>
+                    <div className="ref">{p.ref} · {p.mat?.split(',')[0]?.toLowerCase()}</div>
                   </div>
                   <div className="price">{fmtPrice(p.price)}</div>
                 </div>
-              </a>
+              </Link>
             </Reveal>
           ))}
         </div>
 
-        {/* Footer of list */}
-        <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 18, marginTop: 120, marginBottom: 80 }}>
+        <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 18, marginTop: 80, marginBottom: 80 }}>
           <div className="eyebrow">Showing {items.length} of {PRODUCTS.length}</div>
           <div style={{ width: 240, height: 1, background: 'var(--line)', position: 'relative' }}>
-            <div style={{ position: 'absolute', left: 0, top: 0, height: 1, width: `${(items.length / PRODUCTS.length) * 100}%`, background: 'var(--ink)', transition: 'width .6s var(--ease)' }} />
+            <div style={{ position: 'absolute', left: 0, top: 0, height: 1, width: `${PRODUCTS.length ? (items.length / PRODUCTS.length) * 100 : 0}%`, background: 'var(--ink)', transition: 'width .6s var(--ease)' }} />
           </div>
         </div>
       </section>
@@ -119,34 +171,61 @@ export default function Listing() {
         .listing-head-right { padding-bottom: 24px; text-align: right; }
         .filter-rail {
           position: sticky; top: var(--nav-h); z-index: 40;
-          padding: 0 var(--gx);
+          padding: 14px var(--gx);
           border-top: 1px solid var(--line); border-bottom: 1px solid var(--line);
           background: color-mix(in srgb, var(--bone) 92%, transparent);
           backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px);
         }
-        .filter-extras { display: flex; gap: 28px; align-items: center; }
+        .filter-rail__row {
+          display: flex;
+          justify-content: space-between;
+          align-items: center;
+          gap: 12px 24px;
+          flex-wrap: wrap;
+        }
+        .filter-rail__cats {
+          display: flex;
+          gap: 4px;
+          overflow-x: auto;
+          flex: 1 1 220px;
+          min-width: 0;
+        }
+        .filter-extras {
+          display: flex;
+          gap: 16px 22px;
+          align-items: center;
+          flex-wrap: wrap;
+          flex: 0 1 auto;
+        }
+        .filter-extras__rule { width: 1px; height: 16px; background: var(--line); flex-shrink: 0; }
+        .filter-sort { position: relative; }
+        .filter-sort select {
+          appearance: none; -webkit-appearance: none; background: transparent; border: none;
+          font-family: var(--sans); font-size: 11px; letter-spacing: 0.12em; text-transform: uppercase;
+          font-weight: 500; cursor: pointer; padding-right: 18px;
+        }
+        .filter-sort__caret {
+          position: absolute; right: 0; top: 50%; transform: translateY(-50%);
+          font-family: var(--mono); font-size: 10px; pointer-events: none;
+        }
         .filter-pill {
           background: none; border: none; cursor: pointer;
           font-family: var(--sans); font-size: 11px; letter-spacing: 0.12em;
           text-transform: uppercase; font-weight: 500;
           display: flex; gap: 8px; align-items: center;
+          line-height: 1.2;
         }
-        .listing-grid {
-          display: grid; grid-template-columns: repeat(var(--shop-cols, 4), 1fr);
-          gap: clamp(20px, 2.4vw, 40px);
-          align-items: start;
-        }
-        .listing-cell.offset-1 { padding-top: clamp(20px, 3vw, 48px); }
-        .listing-cell.offset-2 { padding-top: clamp(40px, 5vw, 80px); }
-        .listing-cell.offset-3 { padding-top: 0; }
-        @media (max-width: 900px) {
-          .listing-head-right { text-align: left; padding-bottom: 0; }
-          .listing-grid { grid-template-columns: 1fr 1fr; gap: 22px; }
-          .listing-cell.offset-1 { padding-top: 32px; }
-          .filter-extras { display: none; }
-          .chip-row::-webkit-scrollbar { display: none; }
-        }
+        .filter-pill.active { text-decoration: underline; text-underline-offset: 4px; }
+        .listing-filter-panel { display: flex; gap: 4px; padding: 12px 0 4px; overflow-x: auto; }
         .chip-row { scrollbar-width: none; }
+        .chip-row::-webkit-scrollbar { display: none; }
+        @media (max-width: 960px) {
+          .listing-head-right { text-align: left; padding-bottom: 0; }
+          .filter-rail__row { flex-direction: column; align-items: stretch; gap: 12px; }
+          .filter-rail__cats { flex: 1 1 auto; width: 100%; }
+          .filter-extras { width: 100%; }
+          .filter-extras__rule { display: none; }
+        }
       `}</style>
     </main>
   );

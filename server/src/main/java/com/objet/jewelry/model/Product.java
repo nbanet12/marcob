@@ -25,5 +25,6 @@ public record Product(
         Instant preOrderStartAt,
         Instant preOrderEndAt,
         Boolean preOrderActive,
-        Boolean showBeforeOpen
+        Boolean showBeforeOpen,
+        int sortOrder
 ) {}

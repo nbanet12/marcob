@@ -37,6 +37,13 @@ public class ApiExceptionHandler {
     private static String labelField(String field) {
         return switch (field) {
             case "name" -> "상품명 ";
+            case "email" -> "이메일 ";
+            case "password" -> "비밀번호 ";
+            case "currentPassword" -> "현재 비밀번호 ";
+            case "newPassword" -> "새 비밀번호 ";
+            case "agreedTerms" -> "";
+            case "agreedPrivacy" -> "";
+            case "agreedThirdParty" -> "";
             case "ref" -> "REF ";
             case "mat" -> "재질 ";
             case "edition" -> "에디션 ";

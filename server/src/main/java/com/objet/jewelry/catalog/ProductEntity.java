@@ -83,6 +83,9 @@ public class ProductEntity {
     @Column(nullable = false)
     private Instant updatedAt = Instant.now();
 
+    @Column(name = "sort_order", nullable = false)
+    private int sortOrder = 0;
+
     public ProductEntity() {
     }
 
@@ -253,20 +256,45 @@ public class ProductEntity {
     }
 
     public String primaryImageUrl() {
+        for (ProductImageEmbeddable img : images) {
+            if (!img.isDetail() && img.getUrl() != null && !img.getUrl().isBlank()) {
+                return img.getUrl();
+            }
+        }
         if (!images.isEmpty() && images.get(0).getUrl() != null && !images.get(0).getUrl().isBlank()) {
             return images.get(0).getUrl();
         }
         return imageUrl;
     }
 
+    public void appendImage(String url, String ratio, String label, String role) {
+        ProductImageEmbeddable img = new ProductImageEmbeddable(url, ratio, label, role);
+        if (img.isDetail()) {
+            images.add(img);
+        } else {
+            int insertAt = 0;
+            for (int i = 0; i < images.size(); i++) {
+                if (images.get(i).isDetail()) {
+                    break;
+                }
+                insertAt = i + 1;
+            }
+            images.add(insertAt, img);
+        }
+        imageUrl = primaryImageUrl();
+    }
+
+    public void removeImageByUrl(String url) {
+        if (url == null || url.isBlank()) {
+            return;
+        }
+        images.removeIf(img -> url.equals(img.getUrl()));
+        imageUrl = primaryImageUrl();
+    }
+
     public void upsertImageAt(int slot, String url, String ratio, String label) {
-        while (images.size() <= slot) {
-            images.add(new ProductImageEmbeddable("", "4/5", ""));
-        }
-        images.set(slot, new ProductImageEmbeddable(url, ratio, label));
-        if (slot == 0) {
-            imageUrl = url;
-        }
+        String role = slot <= 0 ? "gallery" : "detail";
+        appendImage(url, ratio, label, role);
     }
 
     public List<ProductSizeEmbeddable> getSizes() {
@@ -283,5 +311,13 @@ public class ProductEntity {
 
     public void touch() {
         this.updatedAt = Instant.now();
+    }
+
+    public int getSortOrder() {
+        return sortOrder;
+    }
+
+    public void setSortOrder(int sortOrder) {
+        this.sortOrder = sortOrder;
     }
 }

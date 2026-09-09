@@ -1,63 +1,167 @@
-import { useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { navigate } from '../../hooks/useRoute';
-import { getAdminState, updateAdminState, ORDER_STATUSES } from '../store';
+import {
+  apiAdminOrders,
+  apiAdminOrder,
+  apiAdminPatchOrder,
+  apiAdminNotifyOrder,
+  ORDER_STATUSES,
+  ORDER_STATUS_LABEL,
+} from '../../api/commerceApi';
 import { ADMIN_BASE } from '../features';
-import { AdminField, StatusBadge, PriceCell, FeLink } from '../components';
+import { AdminChip, AdminLoading, AdminPill, AdminSearch, CompactField, PriceCell } from '../components';
+import { useAdminChrome, useAdminHeader } from '../chrome';
+import { fmtPrice } from '../../data';
+
+const PAYMENT_STATUSES = ['PENDING', 'PAID', 'FAILED', 'CANCELED', 'REFUNDED'];
+const PAYMENT_LABEL = { PENDING: '결제대기', PAID: '결제완료', FAILED: '결제실패', CANCELED: '결제취소', REFUNDED: '환불' };
+
+function payKind(pay) {
+  if (pay === 'PAID') return 'ok';
+  if (pay === 'PENDING' || pay === 'FAILED') return 'warn';
+  return 'quiet';
+}
+
+function statusKind(status) {
+  if (status === 'PLACED' || status === 'ACCEPTED') return 'warn';
+  if (status === 'DELIVERED') return 'ok';
+  if (status === 'CANCELLED' || status === 'REFUNDED') return 'quiet';
+  return 'plain';
+}
+
+function itemLabel(o) {
+  const items = o.items || [];
+  if (items.length) {
+    const first = items[0].productName || items[0].productRef || '';
+    return items.length > 1 ? `${first} 외 ${items.length - 1}` : first;
+  }
+  return o.productName || '—';
+}
+
+function inView(o, view) {
+  if (view === 'all') return true;
+  if (view === 'todo') return o.status === 'PLACED' || o.status === 'ACCEPTED' || o.paymentStatus === 'PENDING';
+  if (view === 'prod') return o.status === 'IN_PRODUCTION';
+  if (view === 'ship') return o.status === 'SHIPPING';
+  if (view === 'done') return o.status === 'DELIVERED';
+  if (view === 'void') return o.status === 'CANCELLED' || o.status === 'REFUNDED';
+  return true;
+}
 
 export default function OrdersAdmin({ viewId }) {
-  const state = getAdminState();
-  const order = viewId ? state.orders.find((o) => o.id === viewId) : null;
-  const [filter, setFilter] = useState('all');
+  const { addLog, showToast } = useAdminChrome();
+  const [orders, setOrders] = useState([]);
+  const [listLoading, setListLoading] = useState(true);
+  const [listError, setListError] = useState('');
+  const [view, setView] = useState('todo');
+  const [query, setQuery] = useState('');
 
-  const filtered = filter === 'all'
-    ? state.orders
-    : state.orders.filter((o) => o.status === filter);
+  const [order, setOrder] = useState(null);
+  const [form, setForm] = useState(null);
+  const [detailLoading, setDetailLoading] = useState(false);
+  const [saveError, setSaveError] = useState('');
+  const [saving, setSaving] = useState(false);
 
-  const updateStatus = (id, status) => {
-    updateAdminState((s) => ({
-      ...s,
-      orders: s.orders.map((o) => (o.id === id ? { ...o, status } : o)),
-    }));
+  const loadList = useCallback(async () => {
+    setListLoading(true);
+    setListError('');
+    try {
+      setOrders(await apiAdminOrders());
+    } catch (err) {
+      setListError(err.message || '주문을 불러오지 못했습니다.');
+    } finally {
+      setListLoading(false);
+    }
+  }, []);
+
+  const loadDetail = useCallback(async (id) => {
+    setDetailLoading(true);
+    try {
+      const data = await apiAdminOrder(id);
+      setOrder(data);
+      setForm({
+        status: data.status,
+        trackingNumber: data.trackingNumber || '',
+        carrier: data.carrier || '',
+        paymentStatus: data.paymentStatus,
+        note: data.note || '',
+      });
+      setSaveError('');
+    } catch (err) {
+      showToast(err.message || '주문을 찾을 수 없습니다.');
+      navigate(`${ADMIN_BASE}/orders`);
+    } finally {
+      setDetailLoading(false);
+    }
+  }, [showToast]);
+
+  useEffect(() => { loadList(); }, [loadList]);
+  useEffect(() => {
+    if (viewId) loadDetail(viewId);
+    else { setOrder(null); setForm(null); }
+  }, [viewId, loadDetail]);
+
+  const rows = useMemo(() => {
+    const q = query.trim().toLowerCase();
+    return orders.filter((o) => {
+      if (!inView(o, view)) return false;
+      if (!q) return true;
+      return [o.ref, o.customerName, itemLabel(o)].some((v) => String(v || '').toLowerCase().includes(q));
+    });
+  }, [orders, view, query]);
+
+  const counts = useMemo(() => ({
+    todo: orders.filter((o) => inView(o, 'todo')).length,
+    prod: orders.filter((o) => inView(o, 'prod')).length,
+    ship: orders.filter((o) => inView(o, 'ship')).length,
+    done: orders.filter((o) => inView(o, 'done')).length,
+    void: orders.filter((o) => inView(o, 'void')).length,
+    all: orders.length,
+  }), [orders]);
+
+  useAdminHeader({ count: `${rows.length} / ${orders.length}건` });
+
+  const save = async (e) => {
+    e.preventDefault();
+    setSaveError('');
+    if (form.status === 'SHIPPING' && (!form.trackingNumber.trim() || !form.carrier.trim())) {
+      setSaveError('배송중 상태로 변경하려면 운송장 번호와 택배사를 입력하세요.');
+      return;
+    }
+    setSaving(true);
+    try {
+      const updated = await apiAdminPatchOrder(viewId, {
+        status: form.status,
+        trackingNumber: form.trackingNumber || null,
+        carrier: form.carrier || null,
+        note: form.note || null,
+        paymentStatus: form.paymentStatus,
+      });
+      setOrder(updated);
+      setForm({
+        status: updated.status,
+        trackingNumber: updated.trackingNumber || '',
+        carrier: updated.carrier || '',
+        paymentStatus: updated.paymentStatus,
+        note: updated.note || '',
+      });
+      addLog(`${updated.ref} 상태를 ${ORDER_STATUS_LABEL[updated.status] || updated.status}(으)로 변경`);
+      showToast('주문을 저장했습니다');
+      loadList();
+    } catch (err) {
+      setSaveError(err.message || '저장에 실패했습니다.');
+    } finally {
+      setSaving(false);
+    }
   };
 
-  if (viewId && !order) {
+  if (listLoading) return <AdminLoading label="주문 불러오는 중…" />;
+  if (listError) {
     return (
-      <div className="admin-empty">
-        <p>주문을 찾을 수 없습니다.</p>
-        <button type="button" className="admin-btn" onClick={() => navigate(`${ADMIN_BASE}/orders`)}>목록</button>
-      </div>
-    );
-  }
-
-  if (order) {
-    return (
-      <div style={{ maxWidth: 560 }}>
-        <button type="button" className="admin-btn" style={{ marginBottom: 20 }} onClick={() => navigate(`${ADMIN_BASE}/orders`)}>
-          ← 목록
-        </button>
-        <div className="admin-card">
-          <div className="admin-card__title">{order.ref}</div>
-          <p style={{ fontSize: 14, lineHeight: 1.8 }}>
-            <strong>{order.customerName}</strong> ({order.customerEmail})<br />
-            {order.productName} · {order.size}<br />
-            <PriceCell n={order.amount} /> · {order.type === 'reservation' ? '예약' : '주문'}<br />
-            {order.note ? `메모: ${order.note}` : null}
-          </p>
-          <AdminField label="상태">
-            <select value={order.status} onChange={(e) => updateStatus(order.id, e.target.value)}>
-              {ORDER_STATUSES.map((s) => <option key={s} value={s}>{s}</option>)}
-            </select>
-          </AdminField>
-          <FeLink
-            route={(() => {
-              const p = state.products.find((x) => x.id === order.productId);
-              return p?.idx != null ? `/shop/${p.idx}` : '/shop';
-            })()}
-            label="FE 상품 보기"
-          />
-          <p style={{ marginTop: 16, fontSize: 12, color: 'var(--pewter)' }}>
-            FE 연동: 고객은 <FeLink route="/account" label="Account" /> 에서 주문 내역 확인 (BE 구현 예정)
-          </p>
+      <div className="admin-alert admin-alert--error">
+        {listError}
+        <div style={{ marginTop: 12 }}>
+          <button type="button" className="admin-btn" onClick={loadList}>다시 시도</button>
         </div>
       </div>
     );
@@ -65,52 +169,195 @@ export default function OrdersAdmin({ viewId }) {
 
   return (
     <>
-      <div className="admin-actions" style={{ marginBottom: 20 }}>
-        {['all', ...ORDER_STATUSES].map((s) => (
-          <button
-            key={s}
-            type="button"
-            className={`admin-btn${filter === s ? ' admin-btn--primary' : ''}`}
-            onClick={() => setFilter(s)}
-          >
-            {s === 'all' ? '전체' : s}
-          </button>
+      <div className="admin-filter-row">
+        {[
+          ['todo', '처리 필요'],
+          ['prod', '제작'],
+          ['ship', '배송중'],
+          ['done', '배송완료'],
+          ['void', '취소·환불'],
+          ['all', '전체'],
+        ].map(([k, label]) => (
+          <AdminChip key={k} active={view === k} count={counts[k]} onClick={() => setView(k)}>{label}</AdminChip>
         ))}
       </div>
-      <div className="admin-table-wrap">
-        <table className="admin-table">
-          <thead>
-            <tr>
-              <th>REF</th>
-              <th>고객</th>
-              <th>상품</th>
-              <th>유형</th>
-              <th>금액</th>
-              <th>상태</th>
-              <th>일시</th>
-              <th></th>
-            </tr>
-          </thead>
-          <tbody>
-            {filtered.map((o) => (
-              <tr key={o.id}>
-                <td style={{ fontFamily: 'var(--mono)', fontSize: 11 }}>{o.ref}</td>
-                <td>{o.customerName}</td>
-                <td>{o.productName}</td>
-                <td>{o.type === 'reservation' ? '예약' : '주문'}</td>
-                <td><PriceCell n={o.amount} /></td>
-                <td><StatusBadge status={o.status} /></td>
-                <td style={{ fontSize: 12, color: 'var(--pewter)' }}>{o.createdAt.slice(0, 10)}</td>
-                <td>
-                  <button type="button" className="admin-btn" onClick={() => navigate(`${ADMIN_BASE}/orders/${o.id}`)}>
-                    상세
-                  </button>
-                </td>
+
+      <div className="admin-panel">
+        <div className="admin-toolbar">
+          <AdminSearch value={query} onChange={setQuery} placeholder="REF · 고객명 · 상품명 검색" />
+          <span style={{ fontSize: 11.5, color: '#666' }}>{query ? `"${query}" 결과 ${rows.length}건` : `${rows.length}건`}</span>
+        </div>
+        <div style={{ overflowX: 'auto' }}>
+          <table className="admin-table" style={{ minWidth: 900 }}>
+            <thead>
+              <tr>
+                <th>REF</th>
+                <th>고객</th>
+                <th>상품</th>
+                <th style={{ textAlign: 'right' }}>금액</th>
+                <th>상태</th>
+                <th>결제</th>
+                <th>일시</th>
+                <th></th>
               </tr>
-            ))}
-          </tbody>
-        </table>
+            </thead>
+            <tbody>
+              {rows.map((o) => (
+                <tr key={o.id}>
+                  <td style={{ fontSize: 11.5, fontWeight: 600, color: '#333', whiteSpace: 'nowrap' }}>{o.ref}</td>
+                  <td style={{ whiteSpace: 'nowrap' }}>{o.customerName}</td>
+                  <td style={{ maxWidth: 220, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', color: '#333' }}>
+                    {itemLabel(o)}
+                  </td>
+                  <td style={{ textAlign: 'right', fontVariantNumeric: 'tabular-nums' }}><PriceCell n={o.totalAmount} /></td>
+                  <td><AdminPill kind={statusKind(o.status)}>{ORDER_STATUS_LABEL[o.status] || o.status}</AdminPill></td>
+                  <td><AdminPill kind={payKind(o.paymentStatus)}>{PAYMENT_LABEL[o.paymentStatus] || o.paymentStatus}</AdminPill></td>
+                  <td style={{ fontSize: 11.5, color: '#666' }}>{(o.createdAt || '').slice(0, 10)}</td>
+                  <td style={{ textAlign: 'right' }}>
+                    <button type="button" className="admin-btn admin-btn--sm" onClick={() => navigate(`${ADMIN_BASE}/orders/${o.id}`)}>상세</button>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+        {rows.length === 0 ? <div className="admin-empty">조건에 맞는 주문이 없습니다.</div> : null}
+        <div className="admin-toolbar" style={{ borderBottom: 'none', borderTop: '1px solid rgba(0,0,0,.08)' }}>
+          <span style={{ fontSize: 11.5, color: '#666' }}>{rows.length}건 표시</span>
+        </div>
       </div>
+
+      {viewId ? (
+        <div className="admin-overlay" onClick={() => navigate(`${ADMIN_BASE}/orders`)}>
+          <aside className="admin-drawer" onClick={(e) => e.stopPropagation()}>
+            <div className="admin-drawer__head">
+              <div>
+                <div className="admin-drawer__title">{order?.ref || '주문 상세'}</div>
+                <div className="admin-drawer__sub">{order?.customerName}</div>
+              </div>
+              <button type="button" className="admin-btn admin-btn--sm" onClick={() => navigate(`${ADMIN_BASE}/orders`)}>닫기</button>
+            </div>
+            <div className="admin-drawer__body">
+              {detailLoading || !order || !form ? (
+                <AdminLoading label="주문 불러오는 중…" />
+              ) : (
+                <form id="admin-order-form" onSubmit={save} style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
+                  {saveError ? <div className="admin-alert admin-alert--error">{saveError}</div> : null}
+
+                  <div className="admin-panel">
+                    <div className="admin-panel__head">
+                      <span className="admin-panel__title">주문 상품</span>
+                      <span className="admin-panel__hint">{fmtPrice(order.totalAmount || 0)}</span>
+                    </div>
+                    {(order.items || []).map((it) => (
+                      <div key={it.id} className="admin-kv">
+                        <span className="admin-kv__v" style={{ flex: 1 }}>
+                          {it.productName}
+                          <span style={{ display: 'block', fontSize: 11, color: '#666' }}>
+                            {it.productRef} · {it.sizeLabel} × {it.quantity}
+                            {it.engraving ? ` · 각인 “${it.engraving}”` : ''}
+                          </span>
+                        </span>
+                        <span className="admin-kv__v" style={{ fontVariantNumeric: 'tabular-nums' }}>{fmtPrice(it.lineTotal || 0)}</span>
+                      </div>
+                    ))}
+                  </div>
+
+                  <div className="admin-panel">
+                    <div className="admin-panel__head">
+                      <span className="admin-panel__title">고객 · 배송</span>
+                      {order.userId || order.customerEmail ? (
+                        <button
+                          type="button"
+                          className="admin-btn admin-btn--sm"
+                          onClick={() => navigate(`${ADMIN_BASE}/customers?open=${encodeURIComponent(order.userId || order.customerEmail)}`)}
+                        >
+                          회원 상세
+                        </button>
+                      ) : null}
+                    </div>
+                    {[
+                      ['이름', order.customerName],
+                      ['이메일', order.customerEmail],
+                      ['전화', order.customerPhone],
+                      ['수령인', order.shippingName],
+                      ['배송 전화', order.shippingPhone],
+                      ['주소', order.shippingAddress],
+                      ['메모', order.shippingMemo],
+                    ].filter(([, v]) => v).map(([k, v]) => (
+                      <div key={k} className="admin-kv">
+                        <span className="admin-kv__k">{k}</span>
+                        <span className="admin-kv__v">{v}</span>
+                      </div>
+                    ))}
+                  </div>
+
+                  <div className="admin-panel">
+                    <div className="admin-panel__head">
+                      <span className="admin-panel__title">처리</span>
+                    </div>
+                    <div className="admin-field-grid">
+                      <CompactField label="주문 상태">
+                        <select value={form.status} onChange={(e) => setForm((f) => ({ ...f, status: e.target.value }))}>
+                          {ORDER_STATUSES.map((s) => <option key={s} value={s}>{ORDER_STATUS_LABEL[s] || s}</option>)}
+                        </select>
+                      </CompactField>
+                      <CompactField label="결제 상태">
+                        <select value={form.paymentStatus} onChange={(e) => setForm((f) => ({ ...f, paymentStatus: e.target.value }))}>
+                          {PAYMENT_STATUSES.map((s) => <option key={s} value={s}>{PAYMENT_LABEL[s] || s}</option>)}
+                        </select>
+                      </CompactField>
+                      <CompactField label="택배사">
+                        <input value={form.carrier} onChange={(e) => setForm((f) => ({ ...f, carrier: e.target.value }))} placeholder="CJ대한통운" />
+                      </CompactField>
+                      <CompactField label="운송장 번호">
+                        <input value={form.trackingNumber} onChange={(e) => setForm((f) => ({ ...f, trackingNumber: e.target.value }))} />
+                      </CompactField>
+                      <p className="admin-compact-field__hint" style={{ gridColumn: '1 / -1', margin: 0 }}>
+                        택배사 운송장 조회·SMS 알림은 아직 연동 전입니다. 배송중 저장 시 서버에 발송 기록이 남고, 아래 버튼으로 같은 알림을 다시 보낼 수 있습니다.
+                      </p>
+                      <CompactField label="관리자 메모" span>
+                        <textarea value={form.note} onChange={(e) => setForm((f) => ({ ...f, note: e.target.value }))} />
+                      </CompactField>
+                    </div>
+                  </div>
+                </form>
+              )}
+            </div>
+            {!detailLoading && order && form ? (
+              <div className="admin-drawer__foot">
+                <button type="button" className="admin-btn" onClick={() => navigate(`${ADMIN_BASE}/orders`)}>닫기</button>
+                {(order.status === 'SHIPPING' || order.status === 'DELIVERED') ? (
+                  <button
+                    type="button"
+                    className="admin-btn"
+                    disabled={saving}
+                    onClick={async () => {
+                      setSaving(true);
+                      setSaveError('');
+                      try {
+                        const updated = await apiAdminNotifyOrder(viewId);
+                        setOrder(updated);
+                        addLog(`${updated.ref} 배송 알림 재발송`);
+                        showToast('배송 알림을 다시 보냈습니다 (현재는 서버 로그)');
+                      } catch (err) {
+                        setSaveError(err.message || '알림 재발송에 실패했습니다.');
+                      } finally {
+                        setSaving(false);
+                      }
+                    }}
+                  >
+                    배송 알림 재발송
+                  </button>
+                ) : null}
+                <button type="submit" form="admin-order-form" className="admin-btn admin-btn--primary" disabled={saving}>
+                  {saving ? '저장 중…' : '저장'}
+                </button>
+              </div>
+            ) : null}
+          </aside>
+        </div>
+      ) : null}
     </>
   );
 }

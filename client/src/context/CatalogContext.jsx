@@ -1,5 +1,6 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
 import { apiFetchProducts } from '../api/catalogApi';
+import { apiFetchCollections, apiFetchContent } from '../api/commerceApi';
 import { PRODUCTS as STATIC_PRODUCTS } from '../data';
 import {
   getAdminState,
@@ -18,6 +19,8 @@ export function CatalogProvider({ children }) {
   const [state, setState] = useState(getAdminState);
   const [apiProducts, setApiProducts] = useState(null);
   const [apiError, setApiError] = useState(false);
+  const [apiCollections, setApiCollections] = useState(null);
+  const [cms, setCms] = useState(null);
 
   const refreshApiProducts = useCallback(async () => {
     try {
@@ -29,11 +32,39 @@ export function CatalogProvider({ children }) {
     }
   }, []);
 
+  const refreshApiCollections = useCallback(async () => {
+    try {
+      const data = await apiFetchCollections();
+      setApiCollections(data);
+    } catch {
+      setApiCollections(null);
+    }
+  }, []);
+
+  const refreshContent = useCallback(async () => {
+    try {
+      const [home, story, settings] = await Promise.all([
+        apiFetchContent('home'),
+        apiFetchContent('story'),
+        apiFetchContent('settings'),
+      ]);
+      setCms({ home, story, settings });
+    } catch {
+      setCms(null);
+    }
+  }, []);
+
   useEffect(() => {
     refreshApiProducts();
+    refreshApiCollections();
+    refreshContent();
     const refreshLocal = () => setState(getAdminState());
     const unsub = subscribeAdminState(refreshLocal);
-    const onCatalog = () => refreshApiProducts();
+    const onCatalog = () => {
+      refreshApiProducts();
+      refreshApiCollections();
+      refreshContent();
+    };
     window.addEventListener('marcob-admin-update', refreshLocal);
     window.addEventListener('marcob-catalog-refresh', onCatalog);
     return () => {
@@ -41,7 +72,7 @@ export function CatalogProvider({ children }) {
       window.removeEventListener('marcob-admin-update', refreshLocal);
       window.removeEventListener('marcob-catalog-refresh', onCatalog);
     };
-  }, [refreshApiProducts]);
+  }, [refreshApiProducts, refreshApiCollections, refreshContent]);
 
   const products = useMemo(() => {
     if (apiProducts?.length) {
@@ -54,33 +85,60 @@ export function CatalogProvider({ children }) {
     });
   }, [apiProducts, apiError, state]);
 
-  const collections = useMemo(() => state.collections, [state]);
-  const home = useMemo(() => state.home, [state]);
-  const story = useMemo(() => state.story, [state]);
-  const settings = useMemo(() => state.settings, [state]);
+  const collections = useMemo(() => {
+    if (!apiCollections?.length) return state.collections;
+    return apiCollections.map((c) => {
+      const local = state.collections.find((l) => l.id === c.id);
+      return {
+        ...(local || {}),
+        ...c,
+        palette: c.palette?.length ? c.palette : (local?.palette || ['#ebe5d8', '#c4a472', '#0c0b09']),
+        tagline: c.tagline ?? local?.tagline ?? c.title,
+        focus: c.focus ?? local?.focus ?? '',
+        note: c.note ?? local?.note ?? c.sub ?? '',
+        highlights: c.highlights?.length ? c.highlights : (local?.highlights ?? []),
+        mood: c.mood?.length ? c.mood : (local?.mood ?? []),
+        status: c.status ?? local?.status ?? 'archive',
+      };
+    });
+  }, [apiCollections, state]);
+  const home = useMemo(() => cms?.home ?? state.home, [cms, state]);
+  const story = useMemo(() => cms?.story ?? state.story, [cms, state]);
+  const settings = useMemo(() => ({
+    bagEnabled: true,
+    reservationEnabled: true,
+    footerNewsletterEnabled: true,
+    ...(cms?.settings ?? state.settings ?? {}),
+  }), [cms, state]);
 
   const getProduct = useCallback((routeId) => {
     const n = Number(routeId);
     const byRoute = (list) => {
       if (!list?.length) return null;
-      if (!Number.isNaN(n)) return list.find((p) => p.idx === n) ?? null;
-      return list.find((p) => p.id === routeId) ?? null;
+      if (routeId != null && routeId !== '' && !Number.isNaN(n)) {
+        const byIdx = list.find((p) => p.idx === n);
+        if (byIdx) return byIdx;
+      }
+      const key = String(routeId ?? '');
+      return list.find((p) => p.id === routeId || String(p.idx) === key) ?? null;
     };
-    return byRoute(apiProducts)
-      ?? byRoute(getAdminState().products)
-      ?? byRoute(STATIC_PRODUCTS)
-      ?? null;
-  }, [apiProducts, state]);
+    if (apiProducts) return byRoute(apiProducts);
+    if (!apiError) return byRoute(STATIC_PRODUCTS);
+    return byRoute(getAdminState().products);
+  }, [apiProducts, apiError]);
 
-  const getCollection = useCallback((id) => getCollectionById(id), [state]);
+  const getCollection = useCallback(
+    (id) => collections.find((c) => c.id === id) ?? getCollectionById(id),
+    [collections],
+  );
 
   const getCollectionForProduct = useCallback((product) => {
-    return findCollectionForProduct(state.collections, product);
-  }, [state.collections]);
+    return findCollectionForProduct(collections, product);
+  }, [collections]);
 
   const getProductEditionLabel = useCallback((product) => {
-    return productEditionDisplay(product, state.collections);
-  }, [state.collections]);
+    return productEditionDisplay(product, collections);
+  }, [collections]);
 
   const getCollectionProducts = useCallback((collection) => {
     const allProducts = apiProducts?.length
@@ -112,8 +170,10 @@ export function CatalogProvider({ children }) {
       getCollectionProducts,
       getProductsByIds,
       refreshCatalog: refreshApiProducts,
+      refreshCollections: refreshApiCollections,
+      refreshContent,
     }),
-    [products, collections, home, story, settings, state.inventory, apiProducts, apiError, getProduct, getCollection, getCollectionForProduct, getProductEditionLabel, getCollectionProducts, getProductsByIds, refreshApiProducts],
+    [products, collections, home, story, settings, state.inventory, apiProducts, apiError, getProduct, getCollection, getCollectionForProduct, getProductEditionLabel, getCollectionProducts, getProductsByIds, refreshApiProducts, refreshApiCollections, refreshContent],
   );
 
   return <CatalogContext.Provider value={value}>{children}</CatalogContext.Provider>;

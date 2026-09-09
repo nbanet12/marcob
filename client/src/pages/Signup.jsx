@@ -3,6 +3,7 @@ import { Reveal, Footer, navigate } from '../components';
 import AuthField from '../components/AuthField';
 import AuthConsent from '../components/AuthConsent';
 import TermsViewer from '../components/TermsViewer';
+import SocialAuthButtons from '../components/SocialAuthButtons';
 import { AUTH_TERMS } from '../content/authTerms';
 import { useAuth } from '../context/Auth';
 
@@ -13,21 +14,29 @@ export default function Signup() {
   const [password, setPassword] = useState('');
   const [confirm, setConfirm] = useState('');
   const [agreedTerms, setAgreedTerms] = useState(false);
+  const [agreedPrivacy, setAgreedPrivacy] = useState(false);
   const [agreedThirdParty, setAgreedThirdParty] = useState(false);
   const [openTermId, setOpenTermId] = useState(null);
   const [error, setError] = useState('');
   const [submitting, setSubmitting] = useState(false);
 
+  const agreedAll = agreedTerms && agreedPrivacy && agreedThirdParty;
   const openTerm = openTermId ? AUTH_TERMS[openTermId] : null;
 
   useEffect(() => {
     if (ready && user) navigate('/account');
   }, [ready, user]);
 
+  const toggleAll = (checked) => {
+    setAgreedTerms(checked);
+    setAgreedPrivacy(checked);
+    setAgreedThirdParty(checked);
+  };
+
   const handleSubmit = async (e) => {
     e.preventDefault();
     setError('');
-    if (!agreedTerms || !agreedThirdParty) {
+    if (!agreedAll) {
       setError('필수 약관에 모두 동의해 주세요.');
       return;
     }
@@ -36,7 +45,14 @@ export default function Signup() {
       return;
     }
     setSubmitting(true);
-    const result = await register({ name, email, password });
+    const result = await register({
+      name,
+      email,
+      password,
+      agreedTerms,
+      agreedPrivacy,
+      agreedThirdParty,
+    });
     setSubmitting(false);
     if (!result.ok) {
       setError(result.error);
@@ -82,7 +98,8 @@ export default function Signup() {
                 value={name}
                 onChange={(e) => setName(e.target.value)}
                 autoComplete="name"
-                placeholder="Your name"
+                placeholder="이름"
+                required
               />
               <AuthField
                 label="Email"
@@ -92,6 +109,7 @@ export default function Signup() {
                 onChange={(e) => setEmail(e.target.value)}
                 autoComplete="email"
                 placeholder="your@email"
+                required
               />
               <AuthField
                 label="Password"
@@ -100,7 +118,8 @@ export default function Signup() {
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
                 autoComplete="new-password"
-                placeholder="6 characters or more"
+                placeholder="6자 이상"
+                required
               />
               <AuthField
                 label="Confirm password"
@@ -109,10 +128,20 @@ export default function Signup() {
                 value={confirm}
                 onChange={(e) => setConfirm(e.target.value)}
                 autoComplete="new-password"
-                placeholder="Repeat password"
+                placeholder="비밀번호 다시 입력"
+                required
               />
 
               <div className="auth-form__consents">
+                <label className="checkout-agree-all" style={{ marginBottom: 4 }}>
+                  <input
+                    type="checkbox"
+                    className="auth-consent__check"
+                    checked={agreedAll}
+                    onChange={(e) => toggleAll(e.target.checked)}
+                  />
+                  <span>약관 전체 동의</span>
+                </label>
                 <AuthConsent
                   id="signup-terms"
                   checked={agreedTerms}
@@ -120,6 +149,14 @@ export default function Signup() {
                   linkLabel="이용약관"
                   label="에 동의합니다 (필수)"
                   onViewLink={() => setOpenTermId('service')}
+                />
+                <AuthConsent
+                  id="signup-privacy"
+                  checked={agreedPrivacy}
+                  onChange={setAgreedPrivacy}
+                  linkLabel="개인정보 수집·이용"
+                  label="에 동의합니다 (필수)"
+                  onViewLink={() => setOpenTermId('privacy')}
                 />
                 <AuthConsent
                   id="signup-third-party"
@@ -134,10 +171,11 @@ export default function Signup() {
               <button
                 type="submit"
                 className="btn dark auth-form__submit"
-                disabled={submitting || !agreedTerms || !agreedThirdParty}
+                disabled={submitting || !agreedAll}
               >
                 {submitting ? 'Creating…' : 'Create account'} <span className="arr">→</span>
               </button>
+              <SocialAuthButtons onError={setError} />
               <p className="auth-form__foot">
                 이미 계정이 있으신가요?{' '}
                 <button type="button" className="auth-link" onClick={() => navigate('/login')}>

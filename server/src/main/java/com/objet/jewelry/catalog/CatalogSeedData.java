@@ -87,6 +87,9 @@ public final class CatalogSeedData {
             String id, String n, String year, String season, String title, int pieces,
             String tone, String kind, List<String> palette, String status, String sub, String... productIds
     ) {
-        return new CollectionEntry(id, n, year, season, title, pieces, tone, kind, palette, status, sub, List.of(productIds));
+        return new CollectionEntry(
+                id, n, year, season, title, pieces, tone, kind, palette, status, sub, List.of(productIds),
+                null, null, null, List.of(), List.of()
+        );
     }
 }

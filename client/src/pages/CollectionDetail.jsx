@@ -1,10 +1,12 @@
-import { Reveal, Footer, ProductPhoto, ObjSilhouette, navigate } from '../components';
+import { Reveal, Footer, ProductPhoto, ObjSilhouette, Link } from '../components';
 import {
   splitCollectionTitle,
   seasonRelease,
   fmtPrice,
 } from '../data';
 import { useCatalog } from '../context/CatalogContext';
+import SetPurchasePanel from '../components/SetPurchasePanel';
+import { shopProductPath } from '../lib/productRoutes';
 
 function collectionIndex(collections, id) {
   return collections.findIndex((col) => col.id === id);
@@ -16,7 +18,7 @@ function heroMetaColor(c, light) {
 }
 
 export default function CollectionDetail({ id }) {
-  const { collections, getCollection, getCollectionProducts } = useCatalog();
+  const { collections, getCollection, getCollectionProducts, inventory } = useCatalog();
   const c = getCollection(id);
 
   if (!c) {
@@ -26,9 +28,9 @@ export default function CollectionDetail({ id }) {
           <div className="eyebrow" style={{ marginBottom: 24 }}>Collections</div>
           <h1 className="display" style={{ fontSize: 'clamp(40px, 8vw, 72px)', marginBottom: 20 }}>Edition not found</h1>
           <p style={{ fontSize: 14, color: 'var(--ink-2)', marginBottom: 40 }}>This archive entry does not exist.</p>
-          <button type="button" className="btn ghost" onClick={() => navigate('/collections')}>
+          <Link className="btn ghost" to="/collections">
             All editions <span className="arr">→</span>
-          </button>
+          </Link>
         </section>
         <Footer />
       </main>
@@ -118,7 +120,7 @@ export default function CollectionDetail({ id }) {
       {/* Edition principles */}
       <section className="coll-ed-section coll-ed-section-tight">
         <div className="coll-ed-principles">
-          {c.highlights.map((h, i) => (
+          {(c.highlights || []).map((h, i) => (
             <Reveal key={h.n} delay={i * 90}>
               <div className="num coll-ed-principle-num">{h.n}</div>
               <h3 className="display coll-ed-principle-h">{h.h}</h3>
@@ -167,7 +169,7 @@ export default function CollectionDetail({ id }) {
         <div className="coll-ed-pieces">
           {productsInColl.map((p, i) => (
             <Reveal key={p.id} delay={Math.min(i * 60, 240)}>
-              <a className="product-card" onClick={() => navigate(`/shop/${p.idx}`)}>
+              <Link className="product-card" to={shopProductPath(p)}>
                 <ProductPhoto
                   tone={p.tone}
                   kind={p.kind}
@@ -182,13 +184,18 @@ export default function CollectionDetail({ id }) {
                   </div>
                   <div className="price">{fmtPrice(p.price)}</div>
                 </div>
-              </a>
+              </Link>
             </Reveal>
           ))}
         </div>
         {productsInColl.length === 0 && (
           <p className="eyebrow" style={{ marginTop: 24 }}>Pieces from this edition are being catalogued.</p>
         )}
+        <SetPurchasePanel
+          products={productsInColl}
+          inventory={inventory}
+          collectionTitle={c.title}
+        />
       </section>
 
       {/* Dark interlude for ink editions */}
@@ -221,7 +228,7 @@ export default function CollectionDetail({ id }) {
       {/* Mood */}
       <section className="coll-ed-section">
         <div className="coll-ed-mood">
-          {c.mood.map((m, i) => (
+          {(c.mood || []).map((m, i) => (
             <Reveal key={m.cap} delay={i * 100}>
               <div className="coll-ed-mood-cell" style={{ paddingTop: [0, 48, 24][i] }}>
                 <ProductPhoto
@@ -242,10 +249,10 @@ export default function CollectionDetail({ id }) {
       <section className="coll-ed-section coll-ed-nav-section">
         <div className="hr-strong" style={{ marginBottom: 40 }} />
         <div className="coll-ed-nav">
-          <a
+          <Link
             className="coll-ed-nav-link"
+            to={prev ? `/collections/${prev.id}` : '/collections'}
             style={{ opacity: prev ? 1 : 0.35, pointerEvents: prev ? 'auto' : 'none' }}
-            onClick={() => prev && navigate(`/collections/${prev.id}`)}
           >
             <div className="eyebrow">← Previous</div>
             {prev ? (
@@ -261,11 +268,11 @@ export default function CollectionDetail({ id }) {
             ) : (
               <div className="eyebrow" style={{ marginTop: 14 }}>Start of archive</div>
             )}
-          </a>
-          <a
+          </Link>
+          <Link
             className="coll-ed-nav-link coll-ed-nav-link-right"
+            to={next ? `/collections/${next.id}` : '/collections'}
             style={{ opacity: next ? 1 : 0.35, pointerEvents: next ? 'auto' : 'none' }}
-            onClick={() => next && navigate(`/collections/${next.id}`)}
           >
             <div className="eyebrow">Next →</div>
             {next ? (
@@ -281,15 +288,15 @@ export default function CollectionDetail({ id }) {
             ) : (
               <div className="eyebrow" style={{ marginTop: 14 }}>Latest edition</div>
             )}
-          </a>
+          </Link>
         </div>
         <div className="coll-ed-back">
-          <button type="button" className="btn ghost" onClick={() => navigate('/collections')}>
+          <Link className="btn ghost" to="/collections">
             All editions <span className="arr">→</span>
-          </button>
-          <button type="button" className="btn dark" onClick={() => navigate('/shop')}>
+          </Link>
+          <Link className="btn dark" to="/shop">
             Shop the collection <span className="arr">→</span>
-          </button>
+          </Link>
         </div>
       </section>
 

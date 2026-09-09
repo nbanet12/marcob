@@ -1,58 +1,93 @@
+import { useEffect, useRef, useState } from 'react';
 import { ProductPhoto } from '../index';
-import { normalizeProductImages } from '../../api/catalogApi';
 
-const GALLERY_META = [
-  { ratio: '4/5', refLabel: 'N° 037 / 240', botL: 'DETAIL' },
-  { ratio: '1/1', refLabel: 'VIEW 02', botL: 'DETAIL' },
-  { ratio: '1/1', refLabel: 'VIEW 03', botL: 'WORN' },
-  { ratio: '16/9', refLabel: 'VIEW 04', botL: 'SCALE', botR: 'REF 16.5 MM' },
-];
+export default function PdpGallery({ product, editionLabel, gallery }) {
+  const slides = (gallery || []).filter((img) => img?.url);
+  const [index, setIndex] = useState(0);
+  const touch = useRef({ x: 0, y: 0, active: false });
 
-function renderSlot(product, slotMeta, image, index, editionLabel) {
-  if (image?.url) {
+  useEffect(() => {
+    setIndex(0);
+  }, [product?.idx, product?.id]);
+
+  if (!slides.length) {
     return (
-      <div key={index} className="product-photo" style={{ aspectRatio: slotMeta.ratio, overflow: 'hidden' }}>
-        <img
-          src={image.url}
-          alt={product.name}
-          style={{ width: '100%', height: '100%', objectFit: 'cover' }}
-          loading={index === 0 ? 'eager' : 'lazy'}
-          decoding="async"
+      <div className="pdp-swipe">
+        <ProductPhoto
+          tone={product.tone}
+          kind={product.kind}
+          refLabel={product.ref}
+          topR={editionLabel?.toUpperCase()}
+          botL={product.mat?.toUpperCase()}
+          ratio="4/5"
         />
       </div>
     );
   }
 
-  return (
-    <ProductPhoto
-      key={index}
-      tone={product.tone}
-      kind={product.kind}
-      refLabel={slotMeta.refLabel}
-      topR={index === 0 ? editionLabel?.toUpperCase() : slotMeta.topR}
-      botL={index === 0 ? product.mat?.toUpperCase() : slotMeta.botL}
-      botR={slotMeta.botR}
-      ratio={slotMeta.ratio}
-    />
-  );
-}
+  const go = (next) => {
+    const max = slides.length;
+    setIndex(((next % max) + max) % max);
+  };
 
-/** 상단 고정 4슬롯 갤러리 (HERO + 2열 + 와이드) */
-export default function PdpGallery({ product, editionLabel }) {
-  const slots = normalizeProductImages(product);
-  const galleryImages = slots.slice(0, 4);
-  if (!galleryImages[0]?.url && product.imageUrl) {
-    galleryImages[0] = { ...galleryImages[0], url: product.imageUrl, ratio: '4/5' };
-  }
+  const onTouchStart = (e) => {
+    const t = e.touches[0];
+    touch.current = { x: t.clientX, y: t.clientY, active: true };
+  };
+
+  const onTouchEnd = (e) => {
+    if (!touch.current.active) return;
+    const t = e.changedTouches[0];
+    const dx = t.clientX - touch.current.x;
+    const dy = t.clientY - touch.current.y;
+    touch.current.active = false;
+    if (Math.abs(dx) < 40 || Math.abs(dx) < Math.abs(dy)) return;
+    go(index + (dx < 0 ? 1 : -1));
+  };
 
   return (
-    <div className="pdp-gallery">
-      {renderSlot(product, GALLERY_META[0], galleryImages[0], 0, editionLabel)}
-      <div className="pdp-gallery__row">
-        {renderSlot(product, GALLERY_META[1], galleryImages[1], 1, editionLabel)}
-        {renderSlot(product, GALLERY_META[2], galleryImages[2], 2, editionLabel)}
+    <div
+      className="pdp-swipe"
+      onTouchStart={onTouchStart}
+      onTouchEnd={onTouchEnd}
+    >
+      <div className="pdp-swipe__viewport">
+        <div
+          className="pdp-swipe__track"
+          style={{ transform: `translateX(-${index * 100}%)` }}
+        >
+          {slides.map((img, i) => (
+            <div key={`${img.url}-${i}`} className="pdp-swipe__slide">
+              <img
+                src={img.url}
+                alt={`${product.name} ${i + 1}`}
+                loading={i === 0 ? 'eager' : 'lazy'}
+                decoding="async"
+              />
+            </div>
+          ))}
+        </div>
+        {slides.length > 1 ? (
+          <>
+            <button type="button" className="pdp-swipe__nav pdp-swipe__nav--prev" onClick={() => go(index - 1)} aria-label="이전 이미지">‹</button>
+            <button type="button" className="pdp-swipe__nav pdp-swipe__nav--next" onClick={() => go(index + 1)} aria-label="다음 이미지">›</button>
+          </>
+        ) : null}
       </div>
-      {renderSlot(product, GALLERY_META[3], galleryImages[3], 3, editionLabel)}
+      {slides.length > 1 ? (
+        <div className="pdp-swipe__dots" role="tablist" aria-label="상품 이미지">
+          {slides.map((img, i) => (
+            <button
+              key={`${img.url}-dot-${i}`}
+              type="button"
+              className={`pdp-swipe__dot${i === index ? ' is-active' : ''}`}
+              aria-label={`${i + 1}번째 이미지`}
+              aria-current={i === index}
+              onClick={() => setIndex(i)}
+            />
+          ))}
+        </div>
+      ) : null}
     </div>
   );
 }

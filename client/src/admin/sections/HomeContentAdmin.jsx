@@ -1,32 +1,98 @@
-import { useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { getAdminState, updateAdminState } from '../store';
-import { AdminField, FeLink } from '../components';
+import { CompactField, FeLink } from '../components';
 import { AdminSplit } from '../AdminSplit';
+import { useCatalog } from '../../context/CatalogContext';
+import { useAuth } from '../../context/Auth';
+import { apiAdminPutContent } from '../../api/commerceApi';
+import { navigate } from '../../hooks/useRoute';
+import { ADMIN_BASE } from '../features';
+import { useAdminChrome, useAdminHeader } from '../chrome';
+
+function chipSelected(list, product) {
+  const ids = list || [];
+  return ids.includes(product.id)
+    || ids.includes(product.idx)
+    || ids.includes(String(product.idx));
+}
+
+function chipId(product) {
+  return product.id || String(product.idx);
+}
+
+function ProductChips({ catalog, selected, onToggle }) {
+  return (
+    <div className="admin-chips">
+      {catalog.map((p) => (
+        <button
+          key={p.id || p.idx}
+          type="button"
+          className={`admin-chip${chipSelected(selected, p) ? ' selected' : ''}`}
+          onClick={() => onToggle(p)}
+        >
+          {p.name}
+        </button>
+      ))}
+    </div>
+  );
+}
 
 export default function HomeContentAdmin() {
-  const state = getAdminState();
-  const [home, setHome] = useState({ ...state.home });
+  const { products, home: liveHome, refreshContent } = useCatalog();
+  const { isAdmin } = useAuth();
+  const { addLog, showToast } = useAdminChrome();
+  const [home, setHome] = useState({ ...liveHome });
+  const [saving, setSaving] = useState(false);
+  const [error, setError] = useState('');
+
+  useEffect(() => {
+    setHome({ ...liveHome });
+  }, [liveHome]);
 
   const set = (key, val) => setHome((h) => ({ ...h, [key]: val }));
 
-  const toggleId = (key, id) => {
+  const toggleId = (key, product) => {
+    const id = chipId(product);
     setHome((h) => {
       const list = h[key] || [];
-      const next = list.includes(id) ? list.filter((x) => x !== id) : [...list, id];
+      const selected = chipSelected(list, product);
+      const next = selected
+        ? list.filter((x) => x !== id && x !== product.id && x !== product.idx && x !== String(product.idx))
+        : [...list, id];
       return { ...h, [key]: next };
     });
   };
 
-  const save = (e) => {
-    e.preventDefault();
-    updateAdminState((s) => ({ ...s, home }));
-    alert('홈 콘텐츠가 저장되었습니다. FE 홈(/)에서 확인하세요.');
-  };
+  const save = useCallback(async (e) => {
+    e?.preventDefault?.();
+    setError('');
+    setSaving(true);
+    try {
+      if (isAdmin) {
+        await apiAdminPutContent('home', home);
+        updateAdminState((s) => ({ ...s, home }));
+        await refreshContent();
+      } else {
+        updateAdminState((s) => ({ ...s, home }));
+      }
+      addLog('홈 콘텐츠 저장');
+      showToast('홈 콘텐츠를 저장했습니다');
+    } catch (err) {
+      setError(err.message || '저장에 실패했습니다.');
+    } finally {
+      setSaving(false);
+    }
+  }, [isAdmin, home, refreshContent, addLog, showToast]);
+
+  useAdminHeader({
+    primaryLabel: saving ? '저장 중…' : '저장',
+    primaryAction: save,
+  });
 
   const previewData = {
-    name: `${home.heroLine1} ${home.heroLine2}`,
+    name: `${home.heroLine1 || ''} ${home.heroLine2 || ''}`.trim() || '홈 히어로',
     ref: 'HOME',
-    mat: home.heroLead?.slice(0, 48) + '…',
+    mat: (home.heroLead || '').slice(0, 48),
     price: 0,
     tone: 'bone',
     kind: 'ring',
@@ -35,87 +101,92 @@ export default function HomeContentAdmin() {
     sizes: home.marqueeItems?.slice(0, 2) || [],
   };
 
+  const catalog = products.length ? products : getAdminState().products;
+
   return (
     <AdminSplit data={previewData} previewLabel="홈 히어로 미리보기">
-      <form className="admin-form" onSubmit={save}>
-        <p style={{ fontSize: 14, color: 'var(--ink-2)', marginBottom: 8 }}>
-          변경 사항은 즉시 <FeLink route="/" label="홈" /> 화면에 반영됩니다.
-        </p>
+      <form id="admin-home-form" className="admin-content-form" onSubmit={save}>
+        <div className="admin-filter-row">
+          <button type="button" className="admin-btn" onClick={() => navigate(`${ADMIN_BASE}/content`)}>← 콘텐츠</button>
+          <span style={{ fontSize: 12, color: '#666' }}>저장하면 스토어프론트 홈에 반영됩니다</span>
+        </div>
+        {error ? <div className="admin-alert admin-alert--error">{error}</div> : null}
 
-        <AdminField label="히어로 제목 (1행)">
-          <input value={home.heroLine1} onChange={(e) => set('heroLine1', e.target.value)} />
-        </AdminField>
-        <AdminField label="히어로 제목 (이탤릭)">
-          <input value={home.heroLine2} onChange={(e) => set('heroLine2', e.target.value)} />
-        </AdminField>
-        <AdminField label="히어로 설명">
-          <textarea value={home.heroLead} onChange={(e) => set('heroLead', e.target.value)} />
-        </AdminField>
-
-        <AdminField label="에디토리얼 그리드 (추천 상품 5)" hint="홈 상단 추천 그리드">
-          <div className="admin-chips">
-            {state.products.map((p) => (
-              <button
-                key={p.id}
-                type="button"
-                className={`admin-chip${home.featuredProductIds.includes(p.id) ? ' selected' : ''}`}
-                onClick={() => toggleId('featuredProductIds', p.id)}
-              >
-                {p.name}
-              </button>
-            ))}
+        <section className="admin-panel">
+          <div className="admin-panel__head">
+            <span className="admin-panel__title">히어로</span>
+            <span className="admin-panel__hint">메인 카피</span>
           </div>
-        </AdminField>
-
-        <AdminField label="스티키 쇼케이스 A (좌)">
-          <div className="admin-chips">
-            {state.products.map((p) => (
-              <button
-                key={p.id}
-                type="button"
-                className={`admin-chip${home.stickyShowcaseA.includes(p.id) ? ' selected' : ''}`}
-                onClick={() => toggleId('stickyShowcaseA', p.id)}
-              >
-                {p.name}
-              </button>
-            ))}
+          <div className="admin-field-grid">
+            <CompactField label="제목 (1행)">
+              <input value={home.heroLine1 || ''} onChange={(e) => set('heroLine1', e.target.value)} />
+            </CompactField>
+            <CompactField label="제목 (이탤릭)">
+              <input value={home.heroLine2 || ''} onChange={(e) => set('heroLine2', e.target.value)} />
+            </CompactField>
+            <CompactField label="설명" span>
+              <textarea value={home.heroLead || ''} onChange={(e) => set('heroLead', e.target.value)} />
+            </CompactField>
           </div>
-        </AdminField>
+        </section>
 
-        <AdminField label="스티키 쇼케이스 B (우)">
-          <div className="admin-chips">
-            {state.products.map((p) => (
-              <button
-                key={p.id}
-                type="button"
-                className={`admin-chip${home.stickyShowcaseB.includes(p.id) ? ' selected' : ''}`}
-                onClick={() => toggleId('stickyShowcaseB', p.id)}
-              >
-                {p.name}
-              </button>
-            ))}
+        <section className="admin-panel">
+          <div className="admin-panel__head">
+            <span className="admin-panel__title">에디토리얼 그리드</span>
+            <span className="admin-panel__hint">{(home.featuredProductIds || []).length}개 선택</span>
           </div>
-        </AdminField>
+          <div className="admin-panel__body">
+            <ProductChips catalog={catalog} selected={home.featuredProductIds} onToggle={(p) => toggleId('featuredProductIds', p)} />
+          </div>
+        </section>
 
-        <AdminField label="마키 텍스트 (줄바꿈 구분)">
-          <textarea
-            value={(home.marqueeItems || []).join('\n')}
-            onChange={(e) => set('marqueeItems', e.target.value.split('\n').filter(Boolean))}
-          />
-        </AdminField>
+        <section className="admin-panel">
+          <div className="admin-panel__head">
+            <span className="admin-panel__title">스티키 쇼케이스 A</span>
+            <span className="admin-panel__hint">좌측</span>
+          </div>
+          <div className="admin-panel__body">
+            <ProductChips catalog={catalog} selected={home.stickyShowcaseA} onToggle={(p) => toggleId('stickyShowcaseA', p)} />
+          </div>
+        </section>
 
-        <AdminField label="저널 프리뷰 개수">
-          <input
-            type="number"
-            min={0}
-            max={6}
-            value={home.journalPreviewCount}
-            onChange={(e) => set('journalPreviewCount', Number(e.target.value))}
-          />
-        </AdminField>
+        <section className="admin-panel">
+          <div className="admin-panel__head">
+            <span className="admin-panel__title">스티키 쇼케이스 B</span>
+            <span className="admin-panel__hint">우측</span>
+          </div>
+          <div className="admin-panel__body">
+            <ProductChips catalog={catalog} selected={home.stickyShowcaseB} onToggle={(p) => toggleId('stickyShowcaseB', p)} />
+          </div>
+        </section>
+
+        <section className="admin-panel">
+          <div className="admin-panel__head">
+            <span className="admin-panel__title">마키 · 저널</span>
+          </div>
+          <div className="admin-field-grid">
+            <CompactField label="마키 텍스트" note="줄바꿈 구분" span>
+              <textarea
+                value={(home.marqueeItems || []).join('\n')}
+                onChange={(e) => set('marqueeItems', e.target.value.split('\n').filter(Boolean))}
+              />
+            </CompactField>
+            <CompactField label="저널 프리뷰 개수">
+              <input
+                type="number"
+                min={0}
+                max={6}
+                value={home.journalPreviewCount ?? 3}
+                onChange={(e) => set('journalPreviewCount', Number(e.target.value))}
+              />
+            </CompactField>
+          </div>
+        </section>
 
         <div className="admin-actions">
-          <button type="submit" className="admin-btn admin-btn--primary">저장</button>
+          <button type="submit" className="admin-btn admin-btn--primary" disabled={saving}>
+            {saving ? '저장 중…' : '저장'}
+          </button>
           <FeLink route="/" label="FE 홈 미리보기" />
         </div>
       </form>

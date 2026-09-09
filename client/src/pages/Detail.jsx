@@ -1,11 +1,12 @@
 import { useEffect, useMemo, useState } from 'react';
-import { Reveal, Footer, ProductPhoto, navigate } from '../components';
+import { Reveal, Footer, ProductPhoto, Link, goLogin, navigate } from '../components';
+import TermsViewer from '../components/TermsViewer';
+import { SIZE_GUIDE } from '../content/sizeGuide';
 import ProductThumbnail from '../components/ProductThumbnail';
 import OpenCountdown from '../components/OpenCountdown';
-import { fmtPrice } from '../data';
+import { fmtPrice, splitCollectionTitle } from '../data';
 import { useCatalog } from '../context/CatalogContext';
 import { useAuth } from '../context/Auth';
-import { updateAdminState } from '../admin/store';
 import { getPdpMedia } from '../lib/pdpMedia';
 import {
   canPurchase,
@@ -14,9 +15,19 @@ import {
   stockForSize,
 } from '../lib/productAvailability';
 import { useOpenCountdown } from '../hooks/useOpenCountdown';
+import { applySeo, jsonLd, canonicalUrl } from '../lib/seo';
+import { getProductThumbnail } from '../api/catalogApi';
+import { shopProductPath } from '../lib/productRoutes';
 import PdpGallery from '../components/pdp/PdpGallery';
 import PdpDetailStack from '../components/pdp/PdpDetailStack';
 import PdpImage from '../components/pdp/PdpImage';
+import { setBuyNowItem } from '../lib/buyNow';
+import {
+  apiAddToCart,
+  apiAddWishlist,
+  apiRemoveWishlist,
+  apiGetWishlist,
+} from '../api/commerceApi';
 
 function pickDefaultSize(sizeStock) {
   const inStock = sizeStock.find((s) => s.quantity > 0);
@@ -25,55 +36,168 @@ function pickDefaultSize(sizeStock) {
 }
 
 export default function Detail({ id }) {
-  const { products: PRODUCTS, settings, inventory, getProduct, getProductEditionLabel } = useCatalog();
-  const { user } = useAuth();
-  const product = getProduct(id) || PRODUCTS.find((p) => p.id === id) || PRODUCTS[0];
-  const editionLabel = getProductEditionLabel(product);
-  const sizeStock = useMemo(() => normalizeSizeStock(product, inventory), [product, inventory]);
+  const {
+    products: PRODUCTS,
+    settings,
+    inventory,
+    getProduct,
+    getProductEditionLabel,
+    getCollectionForProduct,
+    catalogSource,
+  } = useCatalog();
+  const { user, ready } = useAuth();
+  const product = getProduct(id);
+  const editionLabel = product ? getProductEditionLabel(product) : '';
+  const collection = product ? getCollectionForProduct(product) : null;
+  const collectionTitleParts = collection ? splitCollectionTitle(collection.title) : null;
+  const sizeStock = useMemo(() => (product ? normalizeSizeStock(product, inventory) : []), [product, inventory]);
   const [size, setSize] = useState(() => pickDefaultSize(sizeStock));
-  const [material, setMaterial] = useState(0);
-  const { phase } = useOpenCountdown(product);
+  const { phase, remainingMs } = useOpenCountdown(product);
   const selectedStock = stockForSize(product, size, inventory);
   const canBuy = canPurchase(product) && selectedStock > 0;
+  const dDay = remainingMs > 0 ? Math.max(1, Math.ceil(remainingMs / 86400000)) : 0;
+
+  const [wishlisted, setWishlisted] = useState(false);
+  const [cartMsg, setCartMsg] = useState('');
+  const [buyBusy, setBuyBusy] = useState(false);
+  const [wishBusy, setWishBusy] = useState(false);
+  const [sizeGuideOpen, setSizeGuideOpen] = useState(false);
+  const [engravingOpen, setEngravingOpen] = useState(false);
+  const [engraving, setEngraving] = useState('');
 
   useEffect(() => {
     setSize(pickDefaultSize(sizeStock));
-  }, [product.id, sizeStock]);
+    setEngraving('');
+    setEngravingOpen(false);
+  }, [product?.id, sizeStock]);
 
-  const { hero, details } = getPdpMedia(product);
+  useEffect(() => {
+    if (!product) return;
+    applySeo({
+      title: product.name,
+      description: `${product.name} — ${product.mat}. Hand-finished in Seoul by Marcob.`,
+      path: `/shop/${product.idx ?? ''}`,
+      image: getProductThumbnail(product)?.url,
+      type: 'product',
+    });
+    jsonLd({
+      '@context': 'https://schema.org',
+      '@type': 'Product',
+      name: product.name,
+      sku: product.ref,
+      image: getProductThumbnail(product)?.url,
+      description: `A ${product.name}, cast in ${product.mat} and finished by hand.`,
+      brand: { '@type': 'Brand', name: 'Marcob.' },
+      offers: {
+        '@type': 'Offer',
+        priceCurrency: 'KRW',
+        price: product.price,
+        availability: canBuy ? 'https://schema.org/InStock' : 'https://schema.org/PreOrder',
+        url: canonicalUrl(`/shop/${product.idx ?? ''}`),
+      },
+    });
+    return () => jsonLd(null);
+  }, [product, canBuy]);
+
+  useEffect(() => {
+    setCartMsg('');
+    if (!ready || !user || !product || product.idx == null) {
+      setWishlisted(false);
+      return;
+    }
+    let cancelled = false;
+    apiGetWishlist()
+      .then((items) => {
+        if (!cancelled) setWishlisted(items.some((it) => it.product?.idx === product.idx));
+      })
+      .catch(() => {});
+    return () => { cancelled = true; };
+  }, [ready, user, product?.idx]);
+
+  const { hero, gallery, details } = getPdpMedia(product || {});
   const notesImage = details[0] || hero;
+  const pairs = product
+    ? PRODUCTS.filter((p) => p.id !== product.id && p.cat === product.cat).slice(0, 4)
+    : [];
 
-  const materials = [
-    { swatch: '#c4a472', label: '14k yellow' },
-    { swatch: '#d9d6cf', label: 'Sterling silver' },
-    { swatch: '#c9b8a8', label: '14k rose' },
-    { swatch: '#2a2724', label: 'Oxidised silver' },
-  ];
+  const engravingValue = engraving.trim().slice(0, 12);
 
-  const placeOrder = (type) => {
-    if (!canBuy) return;
-    const order = {
-      id: `ord-${Date.now()}`,
-      ref: `${type === 'reservation' ? 'RSV' : 'BAG'}-${new Date().getFullYear()}-${String(Math.floor(Math.random() * 9000) + 1000)}`,
-      customerName: user?.name || 'Guest',
-      customerEmail: user?.email || 'guest@example.com',
-      productId: product.id,
-      productName: product.name,
-      size,
-      status: 'pending',
-      type,
-      amount: product.price,
-      createdAt: new Date().toISOString(),
-      note: materials[material].label,
-    };
-    updateAdminState((s) => ({ ...s, orders: [order, ...s.orders] }));
-    alert(type === 'reservation'
-      ? `예약이 접수되었습니다. ${order.ref}`
-      : `장바구니에 저장되었습니다. ${order.ref}`);
+  const addToCart = async () => {
+    if (!canBuy || product.idx == null) return;
+    if (!user) { goLogin(); return; }
+    setBuyBusy(true);
+    setCartMsg('');
+    try {
+      await apiAddToCart({
+        productIdx: product.idx,
+        size,
+        quantity: 1,
+        engraving: engravingValue || undefined,
+      });
+      window.dispatchEvent(new CustomEvent('marcob-cart-refresh'));
+      setCartMsg('장바구니에 담았습니다.');
+    } catch (err) {
+      setCartMsg(err.message || '담기에 실패했습니다.');
+    } finally {
+      setBuyBusy(false);
+    }
   };
 
-  const pairs = PRODUCTS.filter(p => p.id !== product.id && p.cat === product.cat).slice(0, 4);
-  while (pairs.length < 4) pairs.push(PRODUCTS[(pairs.length + 1) * 2 % PRODUCTS.length]);
+  const buyNow = () => {
+    if (!canBuy || product.idx == null) return;
+    if (!user) { goLogin(); return; }
+    setBuyNowItem({
+      productIdx: product.idx,
+      size,
+      quantity: 1,
+      productName: product.name,
+      price: product.price,
+      engraving: engravingValue || undefined,
+    });
+    navigate('/checkout');
+  };
+
+  const toggleWishlist = async () => {
+    if (product.idx == null) return;
+    if (!user) { goLogin(); return; }
+    setWishBusy(true);
+    try {
+      if (wishlisted) {
+        await apiRemoveWishlist(product.idx);
+        setWishlisted(false);
+      } else {
+        await apiAddWishlist(product.idx);
+        setWishlisted(true);
+      }
+    } catch {
+      /* ignore — UI state stays as-is on failure */
+    } finally {
+      setWishBusy(false);
+    }
+  };
+
+  if (!product) {
+    if (catalogSource === 'static') {
+      return (
+        <main className="page-enter">
+          <section style={{ padding: 'calc(var(--nav-h) + 120px) var(--gx)' }}>
+            <p className="eyebrow">Loading…</p>
+          </section>
+        </main>
+      );
+    }
+    return (
+      <main className="page-enter">
+        <section style={{ padding: 'calc(var(--nav-h) + 120px) var(--gx)', textAlign: 'center' }}>
+          <div className="eyebrow" style={{ marginBottom: 24 }}>Shop</div>
+          <h1 className="display" style={{ fontSize: 'clamp(40px, 8vw, 72px)', marginBottom: 20 }}>Piece not found</h1>
+          <p style={{ fontSize: 14, color: 'var(--ink-2)', marginBottom: 40 }}>이 번호의 상품이 없거나 비공개입니다.</p>
+          <Link className="btn ghost" to="/shop">Back to shop <span className="arr">→</span></Link>
+        </section>
+        <Footer />
+      </main>
+    );
+  }
 
   const purchasePhase = getPurchasePhase(product);
   const reserveLabel = purchasePhase === 'pre-ended'
@@ -89,19 +213,30 @@ export default function Detail({ id }) {
     <main className="page-enter pdp">
       <div className="pdp-crumb">
         <div className="eyebrow pdp-crumb__inner">
-          <a style={{ cursor: 'pointer' }} onClick={() => navigate('/shop')}>Shop</a>
+          <Link to="/shop">Shop</Link>
           <span className="pdp-crumb__sep">/</span>
-          <a style={{ cursor: 'pointer' }} onClick={() => navigate('/shop')}>{product.cat}</a>
+          <Link to="/shop">{product.cat}</Link>
           <span className="pdp-crumb__sep">/</span>
           <span style={{ color: 'var(--ink)' }}>{product.name}</span>
         </div>
       </div>
 
       <section className="pdp-main">
-        <PdpGallery product={product} editionLabel={editionLabel} />
+        <PdpGallery product={product} editionLabel={editionLabel} gallery={gallery} />
 
         <aside className="pdp-buy">
-          <div className="eyebrow" style={{ marginBottom: 18 }}>N° 037 of 240 · {editionLabel || '—'}</div>
+          <div className="eyebrow" style={{ marginBottom: 18 }}>
+            {product.idx != null ? `N° ${String(product.idx).padStart(3, '0')}` : product.ref}
+            {' · '}
+            {collection ? (
+              <Link
+                to={`/collections/${collection.id}`}
+                style={{ textDecoration: 'underline', textUnderlineOffset: 3 }}
+              >
+                {editionLabel || collection.title}
+              </Link>
+            ) : (editionLabel || '—')}
+          </div>
           <h1 className="display pdp-buy__title">
             {product.name.split(',').map((part, i, arr) => (
               <span key={i}>
@@ -122,6 +257,9 @@ export default function Detail({ id }) {
             <div className="pdp-buy__price">{fmtPrice(product.price)}</div>
           </div>
 
+          {['pre-upcoming', 'pre-active', 'open-upcoming'].includes(phase) && dDay > 0 ? (
+            <div className="eyebrow" style={{ marginBottom: 8, color: 'var(--pewter)' }}>{`D-${dDay}`}</div>
+          ) : null}
           {['pre-upcoming', 'pre-active', 'open-upcoming'].includes(phase) ? (
             <OpenCountdown product={product} className="pdp-buy__countdown" />
           ) : null}
@@ -130,21 +268,21 @@ export default function Detail({ id }) {
           ) : null}
 
           <div style={{ marginBottom: 28 }}>
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', marginBottom: 14 }}>
-              <div className="eyebrow">Material</div>
-              <div style={{ fontFamily: 'var(--sans)', fontSize: 12 }}>{materials[material].label}</div>
-            </div>
-            <div style={{ display: 'flex', gap: 14 }}>
-              {materials.map((m, i) => (
-                <span key={i} className={`swatch ${material === i ? 'active' : ''}`} style={{ background: m.swatch }} onClick={() => setMaterial(i)} />
-              ))}
-            </div>
+            <div className="eyebrow" style={{ marginBottom: 8 }}>Material</div>
+            <div style={{ fontFamily: 'var(--sans)', fontSize: 14 }}>{product.mat}</div>
           </div>
 
           <div style={{ marginBottom: 28 }}>
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', marginBottom: 14 }}>
               <div className="eyebrow">Size</div>
-              <a className="eyebrow" style={{ textDecoration: 'underline', textUnderlineOffset: 4, cursor: 'pointer' }}>Find your size →</a>
+              <button
+                type="button"
+                className="eyebrow"
+                style={{ textDecoration: 'underline', textUnderlineOffset: 4, cursor: 'pointer', background: 'none', border: 0, padding: 0, color: 'inherit' }}
+                onClick={() => setSizeGuideOpen(true)}
+              >
+                Find your size →
+              </button>
             </div>
             <div className="size-grid" style={{ gridTemplateColumns: `repeat(${Math.min(sizeStock.length, 7)}, 1fr)` }}>
               {sizeStock.map((row) => {
@@ -163,32 +301,86 @@ export default function Detail({ id }) {
             </div>
           </div>
 
-          <div className="pdp-buy__engrave">
-            <div>
+          <div className={`pdp-buy__engrave${engravingOpen ? ' is-open' : ''}`}>
+            <div style={{ flex: 1, minWidth: 0 }}>
               <div className="eyebrow" style={{ marginBottom: 6 }}>Engraving</div>
               <div style={{ fontSize: 13, color: 'var(--ink-2)' }}>Complimentary, up to 12 characters</div>
+              {engravingOpen ? (
+                <input
+                  className="pdp-buy__engrave-input"
+                  value={engraving}
+                  maxLength={12}
+                  autoFocus
+                  placeholder="Your mark"
+                  onChange={(e) => setEngraving(e.target.value.slice(0, 12))}
+                />
+              ) : null}
             </div>
-            <button type="button" className="pdp-buy__engrave-btn">Add →</button>
+            <button
+              type="button"
+              className="pdp-buy__engrave-btn"
+              onClick={() => setEngravingOpen((open) => !open)}
+            >
+              {engravingOpen ? (engravingValue ? 'Saved' : 'Close') : (engravingValue ? 'Edit →' : 'Add →')}
+            </button>
           </div>
 
           {settings.reservationEnabled !== false ? (
             <button
               className="btn dark"
               style={{ width: '100%', marginBottom: 12, opacity: canBuy ? 1 : 0.45 }}
-              disabled={!canBuy}
-              onClick={() => placeOrder('reservation')}
+              disabled={!canBuy || buyBusy}
+              onClick={buyNow}
             >
-              {reserveLabel} <span className="arr">→</span>
+              {canBuy ? 'Buy now' : reserveLabel} <span className="arr">→</span>
             </button>
           ) : null}
-          {settings.bagEnabled ? (
+          {settings.bagEnabled !== false ? (
             <button
               className="btn ghost"
               style={{ width: '100%', opacity: canBuy ? 1 : 0.45 }}
-              disabled={!canBuy}
-              onClick={() => placeOrder('order')}
+              disabled={!canBuy || buyBusy}
+              onClick={addToCart}
             >
-              Save to bag
+              {buyBusy ? 'Adding…' : 'Add to bag'}
+            </button>
+          ) : null}
+          {cartMsg ? (
+            <p className="eyebrow" style={{ marginTop: 10, color: 'var(--pewter)' }}>{cartMsg}</p>
+          ) : null}
+
+          {collection ? (
+            <Link
+              className="auth-link"
+              to={`/collections/${collection.id}`}
+              style={{ marginTop: 16, fontSize: 12 }}
+            >
+              {editionLabel || collection.title} 세트 전체 구매 →
+            </Link>
+          ) : null}
+
+          <button
+            type="button"
+            className="auth-link"
+            style={{ marginTop: 16, fontSize: 12 }}
+            disabled={wishBusy}
+            onClick={toggleWishlist}
+          >
+            {wishlisted ? '♥ 위시리스트에서 제거' : '♡ 위시리스트에 추가'}
+          </button>
+
+          {product.idx != null ? (
+            <button
+              type="button"
+              className="auth-link"
+              style={{ marginTop: 12, fontSize: 12 }}
+              onClick={() => {
+                const dest = `/inquiry?productIdx=${product.idx}`;
+                if (!user) goLogin(dest);
+                else navigate(dest);
+              }}
+            >
+              이 상품 문의하기
             </button>
           ) : null}
 
@@ -215,16 +407,13 @@ export default function Detail({ id }) {
         <div className="pdp-strip">
           <div className="pdp-spec-grid">
             {[
-              ['Material', product.mat + ', recycled'],
-              ['Weight', '4.8 g (US 10)'],
-              ['Width', '2.2 mm'],
-              ['Profile', 'D-section, half-round'],
-              ['Finish', 'Hand-brushed, matte'],
-              ['Maker', 'Han, atelier Marcob.'],
-              ['Cast', 'Lost-wax, Seoul'],
-              ['Stamp', 'Marcob. · 585 · 037'],
-              ['Edition', '240 numbered'],
-            ].map(([k, v], i) => (
+              ['Material', product.mat],
+              ['Edition', editionLabel || '—'],
+              ['Reference', product.ref],
+              product.idx != null ? ['No.', String(product.idx)] : null,
+              ['Maker', 'Atelier Marcob., Seoul'],
+              ['Cast', 'Lost-wax'],
+            ].filter(Boolean).map(([k, v], i) => (
               <Reveal key={i} delay={i * 50}>
                 <div className="pdp-spec-item">
                   <div className="eyebrow" style={{ marginBottom: 8 }}>{k}</div>
@@ -241,21 +430,38 @@ export default function Detail({ id }) {
         <div className="pdp-strip">
           <div className="pdp-notes">
             <Reveal>
-              <h3 className="display pdp-notes__title">
-                On the hand of the maker.
-              </h3>
-              <p className="pdp-notes__text">
-                Each {product.name} is cast individually, then filed, brushed, and finished by Han at our atelier in Seongsu. The narrow profile sits flush against the finger, gathering a soft patina with wear. We do not polish to a mirror finish — we believe the small marks of process belong on the object.
-              </p>
-              <p className="pdp-notes__text">
-                Returned annually for re-finishing, the {product.name} remains as it was made: handed, quiet, particular.
-              </p>
+              {collection ? (
+                <>
+                  <Link
+                    className="display pdp-notes__title pdp-notes__set-link"
+                    to={`/collections/${collection.id}`}
+                  >
+                    {collectionTitleParts.lead ? `${collectionTitleParts.lead} ` : null}
+                    <span className="display-italic">{collectionTitleParts.italic}</span>
+                  </Link>
+                  <p className="pdp-notes__text">
+                    {product.name}은 {collection.title} 세트에 포함된 피스입니다. 컬렉션에서 함께 구성된 피스를 보고 세트로 담을 수 있습니다.
+                  </p>
+                </>
+              ) : (
+                <>
+                  <h3 className="display pdp-notes__title">
+                    On the hand of the maker.
+                  </h3>
+                  <p className="pdp-notes__text">
+                    Each {product.name} is cast individually, then filed, brushed, and finished by Han at our atelier in Seongsu. The narrow profile sits flush against the finger, gathering a soft patina with wear. We do not polish to a mirror finish — we believe the small marks of process belong on the object.
+                  </p>
+                  <p className="pdp-notes__text">
+                    Returned annually for re-finishing, the {product.name} remains as it was made: handed, quiet, particular.
+                  </p>
+                </>
+              )}
             </Reveal>
             <Reveal delay={120}>
               {notesImage?.url ? (
                 <PdpImage image={notesImage} alt={product.name} caption="Atelier" className="pdp-figure--notes" />
               ) : (
-                <ProductPhoto tone="warm" kind={product.kind} refLabel="ATELIER 037" topR="HAND-FINISH" botL="HAN · 8 YRS" botR="SEONGSU" ratio="4/5" />
+                <ProductPhoto tone="warm" kind={product.kind} refLabel="ATELIER" topR="HAND-FINISH" botL="SEONGSU" botR="SEOUL" ratio="4/5" />
               )}
             </Reveal>
           </div>
@@ -268,7 +474,7 @@ export default function Detail({ id }) {
           <div className="pdp-pairs">
             {pairs.slice(0, 4).map((p, i) => (
               <Reveal key={p.id + i} delay={i * 70}>
-                <a className="product-card" onClick={() => navigate(`/shop/${p.idx}`)}>
+                <Link className="product-card" to={shopProductPath(p)}>
                   <ProductThumbnail product={p} tone={p.tone} kind={p.kind} ratio="4/5" />
                   <div className="product-info">
                     <div>
@@ -277,7 +483,7 @@ export default function Detail({ id }) {
                     </div>
                     <div className="price">{fmtPrice(p.price)}</div>
                   </div>
-                </a>
+                </Link>
               </Reveal>
             ))}
           </div>
@@ -286,19 +492,31 @@ export default function Detail({ id }) {
 
       <Footer />
 
+      <TermsViewer open={sizeGuideOpen} term={SIZE_GUIDE} onClose={() => setSizeGuideOpen(false)} />
+
       <div className="mobile-cta-bar">
         <div>
-          <div className="eyebrow" style={{ fontSize: 9, marginBottom: 2 }}>{size} · {materials[material].label}</div>
+          <div className="eyebrow" style={{ fontSize: 9, marginBottom: 2 }}>{size} · {product.mat}</div>
           <div style={{ fontFamily: 'var(--serif)', fontSize: 18 }}>{fmtPrice(product.price)}</div>
         </div>
+        {settings.bagEnabled !== false ? (
+          <button
+            className="btn ghost"
+            style={{ flex: 1, height: 48, opacity: canBuy ? 1 : 0.45 }}
+            disabled={!canBuy || buyBusy}
+            onClick={addToCart}
+          >
+            {buyBusy ? '…' : 'Bag'}
+          </button>
+        ) : null}
         {settings.reservationEnabled !== false ? (
           <button
             className="btn dark"
             style={{ flex: 1, height: 48, opacity: canBuy ? 1 : 0.45 }}
-            disabled={!canBuy}
-            onClick={() => placeOrder('reservation')}
+            disabled={!canBuy || buyBusy}
+            onClick={buyNow}
           >
-            {mobileReserveLabel} <span className="arr">→</span>
+            {canBuy ? 'Buy now' : mobileReserveLabel} <span className="arr">→</span>
           </button>
         ) : null}
       </div>

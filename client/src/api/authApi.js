@@ -51,10 +51,17 @@ export function setToken(token) {
 }
 
 /** @returns {{ token: string, user: { id: string, email: string, name: string, role: 'USER'|'ADMIN' } }} */
-export async function apiRegister({ name, email, password }) {
+export async function apiRegister({ name, email, password, agreedTerms, agreedPrivacy, agreedThirdParty }) {
   return request('/api/auth/register', {
     method: 'POST',
-    body: JSON.stringify({ name, email, password }),
+    body: JSON.stringify({
+      name,
+      email,
+      password,
+      agreedTerms,
+      agreedPrivacy,
+      agreedThirdParty,
+    }),
   });
 }
 
@@ -86,4 +93,46 @@ export async function apiMe() {
     }
     throw err;
   }
+}
+
+export async function apiUpdateMe(body) {
+  const token = getToken();
+  if (!token) throw new Error('로그인이 필요합니다.');
+  return request('/api/auth/me', {
+    method: 'PATCH',
+    headers: { Authorization: `Bearer ${token}` },
+    body: JSON.stringify(body),
+  });
+}
+
+export async function apiChangePassword({ currentPassword, newPassword }) {
+  const token = getToken();
+  if (!token) throw new Error('로그인이 필요합니다.');
+  const data = await request('/api/auth/password', {
+    method: 'PATCH',
+    headers: { Authorization: `Bearer ${token}` },
+    body: JSON.stringify({ currentPassword, newPassword }),
+  });
+  if (data.token) setToken(data.token);
+  return data;
+}
+
+export async function apiAgreeConsents({ agreedTerms, agreedPrivacy, agreedThirdParty }) {
+  const token = getToken();
+  if (!token) throw new Error('로그인이 필요합니다.');
+  return request('/api/auth/consents', {
+    method: 'PATCH',
+    headers: { Authorization: `Bearer ${token}` },
+    body: JSON.stringify({ agreedTerms, agreedPrivacy, agreedThirdParty }),
+  });
+}
+
+export async function apiDeleteAccount({ email, password }) {
+  const token = getToken();
+  if (!token) throw new Error('로그인이 필요합니다.');
+  return request('/api/auth/me', {
+    method: 'DELETE',
+    headers: { Authorization: `Bearer ${token}` },
+    body: JSON.stringify({ email, password }),
+  });
 }

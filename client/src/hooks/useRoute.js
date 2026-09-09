@@ -1,24 +1,72 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, createElement } from 'react';
 
-const parseHash = () => {
-  const h = (window.location.hash || '#/').replace(/^#/, '');
-  const parts = h.split('/').filter(Boolean);
-  return { path: '/' + parts.join('/'), parts };
+function normalizePath(path) {
+  if (!path || path === '/') return '/';
+  const withSlash = path.startsWith('/') ? path : `/${path}`;
+  return withSlash.replace(/\/+$/, '') || '/';
+}
+
+function parseLocation() {
+  if (typeof window === 'undefined') return { path: '/', parts: [] };
+  const hash = window.location.hash || '';
+  if (hash.startsWith('#/')) {
+    const migrated = normalizePath(hash.slice(1).split('?')[0]);
+    window.history.replaceState(null, '', migrated + window.location.search);
+  }
+  const pathname = normalizePath(window.location.pathname);
+  const parts = pathname.split('/').filter(Boolean);
+  return { path: pathname === '/' ? '/' : pathname, parts };
+}
+
+export const navigate = (path, { replace = false } = {}) => {
+  const raw = path.startsWith('/') ? path : `/${path}`;
+  const qIndex = raw.indexOf('?');
+  const pathname = normalizePath(qIndex === -1 ? raw : raw.slice(0, qIndex));
+  const search = qIndex === -1 ? '' : raw.slice(qIndex);
+  const next = pathname + search;
+  const current = `${window.location.pathname}${window.location.search}`;
+  if (next === current && !replace) {
+    window.scrollTo({ top: 0, behavior: 'instant' in window ? 'instant' : 'auto' });
+    return;
+  }
+  if (replace) window.history.replaceState(null, '', next);
+  else window.history.pushState(null, '', next);
+  window.dispatchEvent(new PopStateEvent('popstate'));
 };
 
-export const navigate = (path) => {
-  window.location.hash = path;
-};
+/** 로그인 후 돌아올 경로를 붙인 `/login?next=…` */
+export function loginPath(next) {
+  const raw = next
+    ?? (typeof window !== 'undefined' ? `${window.location.pathname}${window.location.search}` : '/account');
+  const path = raw.startsWith('/') && !raw.startsWith('//') ? raw : '/account';
+  return `/login?next=${encodeURIComponent(path)}`;
+}
+
+export function goLogin(next) {
+  navigate(loginPath(next));
+}
+
+export function Link({ to, className, children, onClick, ...rest }) {
+  const href = normalizePath(to);
+  const handleClick = (e) => {
+    onClick?.(e);
+    if (e.defaultPrevented) return;
+    if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0) return;
+    e.preventDefault();
+    navigate(href);
+  };
+  return createElement('a', { href, className, onClick: handleClick, ...rest }, children);
+}
 
 export function useRoute() {
-  const [route, setRoute] = useState(parseHash);
+  const [route, setRoute] = useState(parseLocation);
   useEffect(() => {
     const on = () => {
-      setRoute(parseHash());
+      setRoute(parseLocation());
       window.scrollTo({ top: 0, behavior: 'instant' in window ? 'instant' : 'auto' });
     };
-    window.addEventListener('hashchange', on);
-    return () => window.removeEventListener('hashchange', on);
+    window.addEventListener('popstate', on);
+    return () => window.removeEventListener('popstate', on);
   }, []);
   return route;
 }

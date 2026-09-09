@@ -1,8 +1,9 @@
-import { navigate } from './index';
+import { Link } from './index';
 import { fmtPrice } from '../data';
 import { useCatalog } from '../context/CatalogContext';
 import { STICKY_BANNERS } from '../assets/homeImages';
 import HomeProductPhoto from './HomeProductPhoto';
+import { shopProductPath } from '../lib/productRoutes';
 
 export default function HomeStickyShowcase({ reversed = false, products, visualKey = 'a', eyebrow }) {
   const { getProductEditionLabel } = useCatalog();
@@ -20,9 +21,9 @@ export default function HomeStickyShowcase({ reversed = false, products, visualK
         <div className="home-sticky-row__list">
           {products.map((p, i) => (
             <article key={p.id} className="home-sticky-row__item">
-              <a
+              <Link
                 className="home-sticky-row__card"
-                onClick={() => navigate(`/shop/${p.idx}`)}
+                to={shopProductPath(p)}
               >
                 <div className="home-sticky-row__card-photo">
                   <HomeProductPhoto
@@ -41,7 +42,7 @@ export default function HomeStickyShowcase({ reversed = false, products, visualK
                   <p className="home-sticky-row__price">{fmtPrice(p.price)}</p>
                   <span className="eyebrow home-sticky-row__link">View piece →</span>
                 </div>
-              </a>
+              </Link>
             </article>
           ))}
         </div>

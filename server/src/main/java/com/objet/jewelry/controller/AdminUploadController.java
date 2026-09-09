@@ -8,6 +8,7 @@ import java.util.Map;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.server.ResponseStatusException;
+import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
@@ -38,8 +39,9 @@ public class AdminUploadController {
     public Map<String, Object> uploadProductImage(
             @PathVariable long idx,
             @RequestParam("file") MultipartFile file,
-            @RequestParam(value = "slot", defaultValue = "0") int slot,
-            @RequestParam(value = "ratio", defaultValue = "4/5") String ratio,
+            @RequestParam(value = "slot", required = false) Integer slot,
+            @RequestParam(value = "role", defaultValue = "gallery") String role,
+            @RequestParam(value = "ratio", defaultValue = "auto") String ratio,
             @RequestParam(value = "label", defaultValue = "") String label
     ) {
         var entity = products.findByIdx(idx).orElseThrow(() -> new ResponseStatusException(
@@ -47,8 +49,33 @@ public class AdminUploadController {
                 "상품이 없습니다. 이미지 업로드 전에 상품을 먼저 저장하세요."
         ));
 
+        String resolvedRole = role;
+        if (slot != null && (role == null || role.isBlank() || "gallery".equals(role)) && slot > 0) {
+            resolvedRole = "detail";
+        }
+
         String url = storage.uploadProductImage(entity.getId(), file);
-        Product product = catalogService.addProductImage(idx, url, slot, ratio, label);
-        return Map.of("imageUrl", url, "slot", slot, "product", product);
+        Product product = catalogService.addProductImage(idx, url, resolvedRole, ratio, label);
+        return Map.of("imageUrl", url, "role", resolvedRole, "product", product);
+    }
+
+    @DeleteMapping("/product-image/{idx}")
+    public Map<String, Object> deleteProductImage(
+            @PathVariable long idx,
+            @RequestParam("url") String url
+    ) {
+        products.findByIdx(idx).orElseThrow(() -> new ResponseStatusException(
+                HttpStatus.NOT_FOUND,
+                "상품이 없습니다."
+        ));
+        try {
+            storage.deleteByPublicUrl(url);
+        } catch (ResponseStatusException ex) {
+            if (ex.getStatusCode() != HttpStatus.BAD_REQUEST) {
+                throw ex;
+            }
+        }
+        Product product = catalogService.removeProductImage(idx, url);
+        return Map.of("ok", true, "product", product);
     }
 }

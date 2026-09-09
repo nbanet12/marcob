@@ -1,58 +1,357 @@
-import { getAdminState, updateAdminState } from '../store';
-import { AdminBadge, FeLink } from '../components';
+import { useCallback, useEffect, useMemo, useState } from 'react';
+import { navigate } from '../../hooks/useRoute';
+import { AdminLoading, AdminPill, AdminSearch, CompactField } from '../components';
+import {
+  apiAdminUsers,
+  apiAdminUpdateUserRole,
+  apiAdminPatchUser,
+  apiAdminOrders,
+  apiAdminInquiries,
+  apiAdminCustomRequests,
+  ORDER_STATUS_LABEL,
+} from '../../api/commerceApi';
+import { ADMIN_BASE } from '../features';
+import { useAdminChrome, useAdminHeader } from '../chrome';
+import { fmtPrice } from '../../data';
+
+const PAY_LABEL = { PENDING: '결제대기', PAID: '결제완료', FAILED: '결제실패', CANCELED: '결제취소', REFUNDED: '환불' };
+const INQ_STATUS = { OPEN: '접수', ANSWERED: '답변완료', CLOSED: '종료' };
+const CUSTOM_STATUS = { SUBMITTED: '접수', REVIEWING: '검토중', IN_PROGRESS: '제작중', DONE: '완료', REJECTED: '거절' };
+
+function formatDay(iso) {
+  if (!iso) return '';
+  try {
+    return new Date(iso).toLocaleDateString('ko-KR');
+  } catch {
+    return iso;
+  }
+}
+
+function formatWhen(iso) {
+  if (!iso) return '';
+  try {
+    return new Date(iso).toLocaleString('ko-KR', { dateStyle: 'medium', timeStyle: 'short' });
+  } catch {
+    return iso;
+  }
+}
+
+function statusKind(status) {
+  if (status === 'PLACED' || status === 'ACCEPTED' || status === 'OPEN' || status === 'SUBMITTED') return 'warn';
+  if (status === 'DELIVERED' || status === 'ANSWERED' || status === 'DONE' || status === 'PAID') return 'ok';
+  if (status === 'CANCELLED' || status === 'REFUNDED' || status === 'CLOSED') return 'quiet';
+  return 'plain';
+}
 
 export default function CustomersAdmin() {
-  const state = getAdminState();
+  const { addLog, showToast } = useAdminChrome();
+  const [users, setUsers] = useState([]);
+  const [orders, setOrders] = useState([]);
+  const [queue, setQueue] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState('');
+  const [query, setQuery] = useState('');
+  const [busyId, setBusyId] = useState(null);
+  const [active, setActive] = useState(null);
+  const [tab, setTab] = useState('overview');
+  const [profile, setProfile] = useState({ name: '', phone: '' });
+  const [profileSaving, setProfileSaving] = useState(false);
 
-  const toggleRole = (id) => {
-    updateAdminState((s) => ({
-      ...s,
-      customers: s.customers.map((c) =>
-        c.id === id ? { ...c, role: c.role === 'ADMIN' ? 'USER' : 'ADMIN' } : c,
-      ),
-    }));
+  const load = useCallback(async () => {
+    setLoading(true);
+    setError('');
+    try {
+      const [list, orderList, inquiries, customs] = await Promise.all([
+        apiAdminUsers(),
+        apiAdminOrders().catch(() => []),
+        apiAdminInquiries().catch(() => []),
+        apiAdminCustomRequests().catch(() => []),
+      ]);
+      setUsers(list);
+      setOrders(orderList || []);
+      setQueue([
+        ...(inquiries || []).map((it) => ({ ...it, source: 'inquiry', subject: it.subject })),
+        ...(customs || []).map((it) => ({ ...it, source: 'custom', subject: it.title })),
+      ]);
+    } catch (err) {
+      setError(err.message || '회원 목록을 불러오지 못했습니다.');
+    } finally {
+      setLoading(false);
+    }
+  }, []);
+
+  useEffect(() => { load(); }, [load]);
+
+  useEffect(() => {
+    if (!users.length) return;
+    const open = new URLSearchParams(window.location.search).get('open');
+    if (!open) return;
+    const found = users.find((u) => String(u.id) === open || u.email === open);
+    if (found) {
+      setActive(found);
+      setTab('overview');
+      setProfile({ name: found.name || '', phone: found.phone || '' });
+    }
+  }, [users]);
+
+  const rows = useMemo(() => {
+    const q = query.trim().toLowerCase();
+    if (!q) return users;
+    return users.filter((c) => `${c.name} ${c.email}`.toLowerCase().includes(q));
+  }, [users, query]);
+
+  useAdminHeader({ count: `${users.length}명` });
+
+  const relatedOrders = (user) => orders.filter((o) =>
+    o.userId === user.id || o.customerEmail === user.email
+  );
+  const relatedQueue = (user) => queue.filter((q) =>
+    q.userId === user.id || q.userEmail === user.email || q.email === user.email
+  );
+  const spend = (user) => relatedOrders(user)
+    .filter((o) => o.paymentStatus === 'PAID')
+    .reduce((a, o) => a + (o.totalAmount || 0), 0);
+
+  const toggleRole = async (user, e) => {
+    e?.stopPropagation?.();
+    const next = user.role === 'ADMIN' ? 'USER' : 'ADMIN';
+    if (!window.confirm(`${user.email} 역할을 ${next}로 바꿀까요?`)) return;
+    setBusyId(user.id);
+    setError('');
+    try {
+      const updated = await apiAdminUpdateUserRole(user.id, next);
+      setUsers((list) => list.map((u) => (u.id === updated.id ? updated : u)));
+      setActive((cur) => (cur && cur.id === updated.id ? { ...cur, ...updated } : cur));
+      addLog(`${user.email} 역할을 ${next}로 변경`);
+      showToast('역할을 변경했습니다');
+    } catch (err) {
+      setError(err.message || '역할 변경에 실패했습니다.');
+    } finally {
+      setBusyId(null);
+    }
   };
+
+  const saveProfile = async () => {
+    if (!active) return;
+    setProfileSaving(true);
+    setError('');
+    try {
+      const updated = await apiAdminPatchUser(active.id, {
+        name: profile.name,
+        phone: profile.phone,
+      });
+      setUsers((list) => list.map((u) => (u.id === updated.id ? { ...u, ...updated } : u)));
+      setActive((cur) => (cur && cur.id === updated.id ? { ...cur, ...updated } : cur));
+      addLog(`${updated.email} 프로필 수정`);
+      showToast('회원 정보를 저장했습니다');
+    } catch (err) {
+      setError(err.message || '회원 정보 저장에 실패했습니다.');
+    } finally {
+      setProfileSaving(false);
+    }
+  };
+
+  if (loading) return <AdminLoading label="회원 불러오는 중…" />;
 
   return (
     <>
-      <p style={{ fontSize: 14, color: 'var(--ink-2)', marginBottom: 20 }}>
-        실제 회원 데이터는 <code style={{ fontSize: 12 }}>GET /api/admin/users</code> 로 연동 예정. 현재는 데모 + 로그인한 관리자 계정과 병행합니다.
-      </p>
-      <div className="admin-table-wrap">
-        <table className="admin-table">
-          <thead>
-            <tr>
-              <th>이름</th>
-              <th>이메일</th>
-              <th>역할</th>
-              <th>가입일</th>
-              <th></th>
-            </tr>
-          </thead>
-          <tbody>
-            {state.customers.map((c) => (
-              <tr key={c.id}>
-                <td>{c.name}</td>
-                <td>{c.email}</td>
-                <td>
-                  {c.role === 'ADMIN'
-                    ? <AdminBadge status="admin">ADMIN</AdminBadge>
-                    : <span className="admin-badge">USER</span>}
-                </td>
-                <td style={{ fontSize: 12, color: 'var(--pewter)' }}>{c.createdAt}</td>
-                <td>
-                  <button type="button" className="admin-btn" onClick={() => toggleRole(c.id)}>
-                    역할 전환
-                  </button>
-                </td>
+      {error ? <p className="admin-status-bar__warn" style={{ marginBottom: 16 }}>{error}</p> : null}
+      <div className="admin-panel">
+        <div className="admin-toolbar">
+          <AdminSearch value={query} onChange={setQuery} placeholder="이름 · 이메일 검색" />
+          <span style={{ fontSize: 11.5, color: '#666' }}>{query ? `"${query}" 결과 ${rows.length}명` : `${rows.length}명`}</span>
+        </div>
+        <div style={{ overflowX: 'auto' }}>
+          <table className="admin-table" style={{ minWidth: 720 }}>
+            <thead>
+              <tr>
+                <th>이름</th>
+                <th>이메일</th>
+                <th>역할</th>
+                <th>가입일</th>
+                <th></th>
               </tr>
-            ))}
-          </tbody>
-        </table>
+            </thead>
+            <tbody>
+              {rows.length === 0 ? (
+                <tr><td colSpan={5} className="admin-empty">회원이 없습니다.</td></tr>
+              ) : rows.map((c) => (
+                <tr
+                  key={c.id}
+                  onClick={() => {
+                    setActive(c);
+                    setTab('overview');
+                    setProfile({ name: c.name || '', phone: c.phone || '' });
+                  }}
+                  style={{ cursor: 'pointer' }}
+                  title="클릭하여 상세 보기"
+                >
+                  <td style={{ fontWeight: 500 }}>{c.name}</td>
+                  <td style={{ color: '#333' }}>{c.email}</td>
+                  <td><AdminPill kind={c.role === 'ADMIN' ? 'ink' : 'quiet'}>{c.role}</AdminPill></td>
+                  <td style={{ fontSize: 11.5, color: '#666' }}>{formatDay(c.createdAt)}</td>
+                  <td style={{ textAlign: 'right' }}>
+                    <button
+                      type="button"
+                      className="admin-btn admin-btn--sm"
+                      disabled={busyId === c.id}
+                      onClick={(e) => toggleRole(c, e)}
+                    >
+                      {c.role === 'ADMIN' ? 'USER로' : 'ADMIN으로'}
+                    </button>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
       </div>
-      <p style={{ marginTop: 20, fontSize: 13, color: 'var(--pewter)' }}>
-        FE: <FeLink route="/account" label="Account 마이페이지" />
-      </p>
+
+      {active ? (
+        <div className="admin-overlay" onClick={() => setActive(null)}>
+          <aside className="admin-drawer admin-drawer--wide" onClick={(e) => e.stopPropagation()}>
+            <div className="admin-drawer__head" style={{ alignItems: 'flex-start', flexWrap: 'wrap' }}>
+              <div style={{ minWidth: 0, flex: 1 }}>
+                <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+                  <span className="admin-drawer__title">{active.name}</span>
+                  <AdminPill kind={active.role === 'ADMIN' ? 'ink' : 'quiet'}>{active.role}</AdminPill>
+                </div>
+                <div className="admin-drawer__sub">{active.email}</div>
+              </div>
+              <button type="button" className="admin-btn admin-btn--sm" disabled={busyId === active.id} onClick={(e) => toggleRole(active, e)}>
+                {active.role === 'ADMIN' ? 'USER로' : 'ADMIN으로'}
+              </button>
+              <button type="button" className="admin-btn admin-btn--sm" onClick={() => setActive(null)}>✕</button>
+              <div className="admin-cust-tabs" style={{ width: '100%' }}>
+                {[
+                  ['overview', '개요'],
+                  ['orders', `주문 ${relatedOrders(active).length}`],
+                  ['inquiries', `문의 ${relatedQueue(active).length}`],
+                  ['activity', '활동'],
+                ].map(([id, label]) => (
+                  <button key={id} type="button" className={tab === id ? 'is-active' : ''} onClick={() => setTab(id)}>
+                    {label}
+                  </button>
+                ))}
+              </div>
+            </div>
+            <div className="admin-drawer__body">
+              {tab === 'overview' ? (
+                <>
+                  <div className="admin-kpi-grid">
+                    <div className="admin-kpi">
+                      <div className="admin-kpi__label">주문</div>
+                      <div className="admin-kpi__value">{relatedOrders(active).length}<span style={{ fontSize: 11, fontWeight: 400, color: '#666' }}> 건</span></div>
+                    </div>
+                    <div className="admin-kpi">
+                      <div className="admin-kpi__label">누적 구매</div>
+                      <div className="admin-kpi__value">{fmtPrice(spend(active) || 0)}</div>
+                    </div>
+                    <div className="admin-kpi">
+                      <div className="admin-kpi__label">문의</div>
+                      <div className="admin-kpi__value">{relatedQueue(active).length}<span style={{ fontSize: 11, fontWeight: 400, color: '#666' }}> 건</span></div>
+                    </div>
+                    <div className="admin-kpi">
+                      <div className="admin-kpi__label">가입</div>
+                      <div className="admin-kpi__value" style={{ fontSize: 14 }}>{formatDay(active.createdAt)}</div>
+                    </div>
+                  </div>
+                  <div className="admin-panel">
+                    <div className="admin-panel__head">
+                      <span className="admin-panel__title">프로필 · 계정</span>
+                    </div>
+                    <div className="admin-field-grid" style={{ padding: '8px 16px 4px' }}>
+                      <CompactField label="이름">
+                        <input value={profile.name} onChange={(e) => setProfile((p) => ({ ...p, name: e.target.value }))} />
+                      </CompactField>
+                      <CompactField label="전화">
+                        <input value={profile.phone} onChange={(e) => setProfile((p) => ({ ...p, phone: e.target.value }))} />
+                      </CompactField>
+                    </div>
+                    {[
+                      ['이메일', active.email],
+                      ['주소', [active.defaultAddress, active.defaultAddressDetail].filter(Boolean).join(' ') || '—'],
+                      ['우편번호', active.defaultZip || '—'],
+                      ['역할', active.role],
+                    ].map(([k, v]) => (
+                      <div key={k} className="admin-kv">
+                        <span className="admin-kv__k">{k}</span>
+                        <span className="admin-kv__v">{v}</span>
+                      </div>
+                    ))}
+                    <div style={{ padding: '8px 16px 16px' }}>
+                      <button type="button" className="admin-btn admin-btn--primary" disabled={profileSaving} onClick={saveProfile}>
+                        {profileSaving ? '저장 중…' : '프로필 저장'}
+                      </button>
+                    </div>
+                  </div>
+                </>
+              ) : null}
+
+              {tab === 'orders' ? (
+                relatedOrders(active).length === 0 ? (
+                  <div className="admin-empty" style={{ border: '1px dashed rgba(0,0,0,.16)', borderRadius: 8 }}>주문 내역이 없습니다.</div>
+                ) : relatedOrders(active).map((o) => (
+                  <button
+                    key={o.id}
+                    type="button"
+                    className="admin-today-card"
+                    style={{ marginBottom: 8, width: '100%' }}
+                    onClick={() => navigate(`${ADMIN_BASE}/orders/${o.id}`)}
+                  >
+                    <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+                      <span style={{ fontSize: 11.5, fontWeight: 600 }}>{o.ref}</span>
+                      <AdminPill kind={statusKind(o.status)}>{ORDER_STATUS_LABEL[o.status] || o.status}</AdminPill>
+                      <AdminPill kind={o.paymentStatus === 'PAID' ? 'ok' : 'warn'}>{PAY_LABEL[o.paymentStatus] || o.paymentStatus}</AdminPill>
+                      <span style={{ marginLeft: 'auto', fontVariantNumeric: 'tabular-nums' }}>{fmtPrice(o.totalAmount)}</span>
+                    </div>
+                    <div className="admin-today-card__sub">{(o.items || []).map((it) => it.productName).join(', ') || '—'} · {formatWhen(o.createdAt)}</div>
+                  </button>
+                ))
+              ) : null}
+
+              {tab === 'inquiries' ? (
+                relatedQueue(active).length === 0 ? (
+                  <div className="admin-empty" style={{ border: '1px dashed rgba(0,0,0,.16)', borderRadius: 8 }}>문의 내역이 없습니다.</div>
+                ) : relatedQueue(active).map((q) => (
+                  <button
+                    key={q.id}
+                    type="button"
+                    className="admin-today-card"
+                    style={{ marginBottom: 8, width: '100%' }}
+                    onClick={() => navigate(`${ADMIN_BASE}/queue`)}
+                  >
+                    <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+                      <span style={{ flex: 1, minWidth: 0, fontSize: 12.5, fontWeight: 500 }}>{q.subject}</span>
+                      <AdminPill kind={statusKind(q.status)}>
+                        {q.source === 'custom' ? (CUSTOM_STATUS[q.status] || q.status) : (INQ_STATUS[q.status] || q.status)}
+                      </AdminPill>
+                    </div>
+                    <div className="admin-today-card__sub">{q.source === 'custom' ? '커스텀' : '문의'} · {formatWhen(q.createdAt)}</div>
+                  </button>
+                ))
+              ) : null}
+
+              {tab === 'activity' ? (
+                <div className="admin-activity">
+                  {[
+                    ...relatedOrders(active).map((o) => ({ when: o.createdAt, what: `주문 ${o.ref} · ${ORDER_STATUS_LABEL[o.status] || o.status}` })),
+                    ...relatedQueue(active).map((q) => ({ when: q.createdAt, what: `${q.source === 'custom' ? '커스텀' : '문의'} · ${q.subject}` })),
+                    { when: active.createdAt, what: '회원 가입' },
+                  ]
+                    .sort((a, b) => String(b.when).localeCompare(String(a.when)))
+                    .map((a, i) => (
+                      <div key={`${a.what}-${i}`} className="admin-activity__row">
+                        <div style={{ fontSize: 11, color: '#666' }}>{formatWhen(a.when)}</div>
+                        <div style={{ fontSize: 12.5, marginTop: 2 }}>{a.what}</div>
+                      </div>
+                    ))}
+                </div>
+              ) : null}
+            </div>
+          </aside>
+        </div>
+      ) : null}
     </>
   );
 }

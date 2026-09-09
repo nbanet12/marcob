@@ -27,39 +27,33 @@ export default function Story() {
       </div>
     </section>
 
-    {/* Dark cinematic moment */}
+    {/* Cinematic moment */}
     <section style={{ padding: '0 var(--gx)' }}>
       <Reveal>
         <div style={{
           height: 'clamp(440px, 60vw, 720px)',
-          background: 'linear-gradient(180deg, #1d1b17 0%, #0c0b09 100%)',
+          background: 'color-mix(in srgb, var(--bone) 90%, var(--ink))',
+          border: '1px solid var(--line)',
           position: 'relative', overflow: 'hidden'
         }}>
-          <div style={{ position: 'absolute', inset: 0, backgroundImage: 'radial-gradient(rgba(255,255,255,0.03) 1px, transparent 1px), radial-gradient(rgba(0,0,0,0.1) 1px, transparent 1px)', backgroundSize: '3px 3px, 5px 5px', mixBlendMode: 'overlay', opacity: 0.7 }} />
+          <div style={{ position: 'absolute', inset: 0, backgroundImage: 'radial-gradient(rgba(26,26,26,0.04) 1px, transparent 1px), radial-gradient(rgba(26,26,26,0.06) 1px, transparent 1px)', backgroundSize: '3px 3px, 5px 5px', mixBlendMode: 'multiply', opacity: 0.55 }} />
           <div style={{ position: 'absolute', left: '50%', top: '50%', transform: 'translate(-50%,-50%)', width: 'clamp(220px, 32vw, 360px)', aspectRatio: '1/1' }}>
             <svg viewBox="0 0 200 200" style={{ width: '100%', height: '100%' }}>
-              <defs>
-                <linearGradient id="goldg" x1="0" y1="0" x2="1" y2="1">
-                  <stop offset="0%" stopColor="#d4b582" />
-                  <stop offset="60%" stopColor="#8a7048" />
-                  <stop offset="100%" stopColor="#3a2e1d" />
-                </linearGradient>
-              </defs>
-              <ellipse cx="100" cy="100" rx="60" ry="30" fill="none" stroke="url(#goldg)" strokeWidth="3" />
-              <ellipse cx="100" cy="100" rx="60" ry="30" fill="none" stroke="rgba(255,255,255,0.2)" strokeWidth="0.6" transform="translate(0 -1)" />
+              <ellipse cx="100" cy="100" rx="60" ry="30" fill="none" stroke="var(--ink)" strokeWidth="3" opacity="0.35" />
+              <ellipse cx="100" cy="100" rx="60" ry="30" fill="none" stroke="var(--ink)" strokeWidth="0.6" opacity="0.2" transform="translate(0 -1)" />
             </svg>
           </div>
-          <div style={{ position: 'absolute', top: 32, left: 40, fontFamily: 'var(--mono)', fontSize: 10, letterSpacing: '0.18em', color: 'rgba(217,209,191,0.55)', textTransform: 'uppercase' }}>
+          <div style={{ position: 'absolute', top: 32, left: 40, fontFamily: 'var(--mono)', fontSize: 10, letterSpacing: '0.18em', color: 'var(--pewter)', textTransform: 'uppercase' }}>
             Studio film · 04 · 2026
           </div>
-          <div style={{ position: 'absolute', top: 32, right: 40, fontFamily: 'var(--mono)', fontSize: 10, letterSpacing: '0.18em', color: 'rgba(217,209,191,0.55)', textTransform: 'uppercase' }}>
+          <div style={{ position: 'absolute', top: 32, right: 40, fontFamily: 'var(--mono)', fontSize: 10, letterSpacing: '0.18em', color: 'var(--pewter)', textTransform: 'uppercase' }}>
             ● Rec · 00:14:32
           </div>
-          <div style={{ position: 'absolute', bottom: 32, left: 40, color: 'var(--bone)' }}>
-            <div className="eyebrow" style={{ color: 'rgba(217,209,191,0.6)', marginBottom: 8 }}>The casting room</div>
+          <div style={{ position: 'absolute', bottom: 32, left: 40, color: 'var(--ink)' }}>
+            <div className="eyebrow" style={{ marginBottom: 8 }}>The casting room</div>
             <div style={{ fontFamily: 'var(--serif)', fontSize: 'clamp(18px, 2vw, 24px)', fontStyle: 'italic' }}>"Heat, then patience."</div>
           </div>
-          <div style={{ position: 'absolute', bottom: 32, right: 40, fontFamily: 'var(--mono)', fontSize: 10, letterSpacing: '0.18em', color: 'rgba(217,209,191,0.55)', textTransform: 'uppercase' }}>
+          <div style={{ position: 'absolute', bottom: 32, right: 40, fontFamily: 'var(--mono)', fontSize: 10, letterSpacing: '0.18em', color: 'var(--pewter)', textTransform: 'uppercase' }}>
             ▶ Play film — 02:46
           </div>
         </div>
@@ -136,17 +130,17 @@ export default function Story() {
     <section style={{ padding: '0 var(--gx) 120px' }}>
       <Reveal>
         <div className="story-cta">
-          <h2 className="display" style={{ fontSize: 'clamp(40px, 6vw, 64px)', lineHeight: 0.95, color: 'var(--bone)' }}>
+          <h2 className="display" style={{ fontSize: 'clamp(40px, 6vw, 64px)', lineHeight: 0.95, color: 'var(--ink)' }}>
             {story.visitHeadline?.split(' ').slice(0, -1).join(' ') || 'Visit the'}{' '}
-            <span className="display-italic" style={{ color: 'var(--champagne)' }}>
+            <span className="display-italic">
               {story.visitHeadline?.split(' ').slice(-1)[0] || 'atelier.'}
             </span>
           </h2>
           <div>
-            <p style={{ fontSize: 14, lineHeight: 1.7, color: 'rgba(243,239,231,0.75)', marginBottom: 32 }}>
+            <p style={{ fontSize: 14, lineHeight: 1.7, color: 'var(--ink-2)', marginBottom: 32 }}>
               {story.visitBody}
             </p>
-            <button className="btn light" onClick={() => window.location.href = `mailto:${story.visitEmail}`}>
+            <button className="btn dark" onClick={() => window.location.href = `mailto:${story.visitEmail}`}>
               Book your visit <span className="arr">→</span>
             </button>
           </div>
@@ -164,7 +158,8 @@ export default function Story() {
       .chron-row { display: grid; grid-template-columns: 160px 1fr; gap: clamp(24px, 4vw, 48px); }
       .triptych { display: grid; grid-template-columns: repeat(3, 1fr); gap: 24px; align-items: start; }
       .story-cta {
-        background: var(--ink); color: var(--bone);
+        background: color-mix(in srgb, var(--bone) 90%, var(--ink)); color: var(--ink);
+        border: 1px solid var(--line);
         padding: clamp(56px, 8vw, 100px) clamp(28px, 6vw, 80px);
         display: grid; grid-template-columns: 1fr 1fr; gap: clamp(40px, 6vw, 80px); align-items: center;
       }

@@ -1,18 +1,34 @@
 import { useEffect, useState } from 'react';
 import { Reveal, Footer, navigate } from '../components';
 import AuthField from '../components/AuthField';
+import SocialAuthButtons from '../components/SocialAuthButtons';
 import { useAuth } from '../context/Auth';
 
+function safeNextPath() {
+  const raw = new URLSearchParams(window.location.search).get('next') || '';
+  if (!raw.startsWith('/') || raw.startsWith('//')) return '';
+  return raw;
+}
+
 export default function Login() {
-  const { user, ready, login } = useAuth();
+  const { user, ready, login, isAdmin } = useAuth();
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [error, setError] = useState('');
   const [submitting, setSubmitting] = useState(false);
 
+  const redirectAfterAuth = (admin) => {
+    const next = safeNextPath();
+    if (next.startsWith('/admin')) {
+      navigate(admin ? next : '/account');
+      return;
+    }
+    navigate(next || '/account');
+  };
+
   useEffect(() => {
-    if (ready && user) navigate('/account');
-  }, [ready, user]);
+    if (ready && user) redirectAfterAuth(isAdmin);
+  }, [ready, user, isAdmin]);
 
   const handleSubmit = async (e) => {
     e.preventDefault();
@@ -24,7 +40,7 @@ export default function Login() {
       setError(result.error);
       return;
     }
-    navigate('/account');
+    redirectAfterAuth(result.user?.role === 'ADMIN');
   };
 
   if (!ready) {
@@ -83,6 +99,7 @@ export default function Login() {
               >
                 {submitting ? 'Signing in…' : 'Sign in'} <span className="arr">→</span>
               </button>
+              <SocialAuthButtons onError={setError} />
               <p className="auth-form__foot">
                 계정이 없으신가요?{' '}
                 <button type="button" className="auth-link" onClick={() => navigate('/signup')}>

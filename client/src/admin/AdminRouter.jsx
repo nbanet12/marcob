@@ -1,14 +1,34 @@
+import { AdminChromeProvider } from './chrome';
+import './admin.css';
 import AdminLayout from './AdminLayout';
 import Dashboard from './sections/Dashboard';
 import ProductsAdmin from './sections/ProductsAdmin';
 import CollectionsAdmin from './sections/CollectionsAdmin';
 import HomeContentAdmin from './sections/HomeContentAdmin';
 import StoryContentAdmin from './sections/StoryContentAdmin';
+import ContentAdmin from './sections/ContentAdmin';
 import OrdersAdmin from './sections/OrdersAdmin';
 import InventoryAdmin from './sections/InventoryAdmin';
 import CustomersAdmin from './sections/CustomersAdmin';
 import NewsletterAdmin from './sections/NewsletterAdmin';
 import SettingsAdmin from './sections/SettingsAdmin';
+import PlacementsAdmin from './sections/PlacementsAdmin';
+import QueueAdmin from './sections/QueueAdmin';
+
+const VALID_SECTIONS = [
+  'dashboard',
+  'home',
+  'story',
+  'content',
+  'inventory',
+  'customers',
+  'newsletter',
+  'settings',
+  'placements',
+  'inquiries',
+  'custom',
+  'queue',
+];
 
 function resolveSection(parts) {
   const [section, ...rest] = parts;
@@ -25,8 +45,9 @@ function resolveSection(parts) {
     if (rest[0]) return { id: 'orders', props: { viewId: rest[0] } };
     return { id: 'orders', props: {} };
   }
-  const valid = ['home', 'story', 'inventory', 'customers', 'newsletter', 'settings'];
-  if (valid.includes(section)) return { id: section, props: {} };
+  if (section === 'inquiries') return { id: 'queue', props: { initialType: 'inquiry' } };
+  if (section === 'custom') return { id: 'queue', props: { initialType: 'custom' } };
+  if (VALID_SECTIONS.includes(section)) return { id: section, props: {} };
   return { id: 'dashboard', props: {} };
 }
 
@@ -36,11 +57,14 @@ const SECTIONS = {
   collections: CollectionsAdmin,
   home: HomeContentAdmin,
   story: StoryContentAdmin,
+  content: ContentAdmin,
   orders: OrdersAdmin,
   inventory: InventoryAdmin,
   customers: CustomersAdmin,
   newsletter: NewsletterAdmin,
   settings: SettingsAdmin,
+  placements: PlacementsAdmin,
+  queue: QueueAdmin,
 };
 
 export default function AdminRouter({ parts }) {
@@ -48,8 +72,10 @@ export default function AdminRouter({ parts }) {
   const Page = SECTIONS[id] || Dashboard;
 
   return (
-    <AdminLayout section={id}>
-      <Page {...props} />
-    </AdminLayout>
+    <AdminChromeProvider>
+      <AdminLayout section={id}>
+        <Page {...props} />
+      </AdminLayout>
+    </AdminChromeProvider>
   );
 }

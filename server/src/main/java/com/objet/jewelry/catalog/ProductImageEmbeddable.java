@@ -15,13 +15,21 @@ public class ProductImageEmbeddable {
     @Column(length = 64)
     private String label;
 
+    @Column(nullable = false, length = 16)
+    private String role = "gallery";
+
     protected ProductImageEmbeddable() {
     }
 
     public ProductImageEmbeddable(String url, String ratio, String label) {
+        this(url, ratio, label, "gallery");
+    }
+
+    public ProductImageEmbeddable(String url, String ratio, String label, String role) {
         this.url = url;
-        this.ratio = ratio == null || ratio.isBlank() ? "4/5" : ratio;
+        this.ratio = ratio == null || ratio.isBlank() ? "auto" : ratio;
         this.label = label == null ? "" : label;
+        this.role = role == null || role.isBlank() ? "gallery" : role;
     }
 
     public String getUrl() {
@@ -34,5 +42,13 @@ public class ProductImageEmbeddable {
 
     public String getLabel() {
         return label;
+    }
+
+    public String getRole() {
+        return role;
+    }
+
+    public boolean isDetail() {
+        return "detail".equalsIgnoreCase(role);
     }
 }

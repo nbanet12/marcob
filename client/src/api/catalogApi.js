@@ -2,14 +2,8 @@ import { getToken } from './authApi';
 
 const API_BASE = (import.meta.env.VITE_API_BASE_URL || '').replace(/\/$/, '');
 
-export const PRODUCT_IMAGE_SLOTS = [
-  { slot: 0, ratio: '4/5', label: 'HERO', hint: '샵 썸네일 · 메인' },
-  { slot: 1, ratio: '1/1', label: 'DETAIL 01', hint: '상세 1 · 1:1' },
-  { slot: 2, ratio: '1/1', label: 'DETAIL 02', hint: '상세 2 · 1:1' },
-  { slot: 3, ratio: '3/4', label: 'DETAIL 03', hint: '상세 3 · 3:4' },
-  { slot: 4, ratio: '16/9', label: 'DETAIL 04', hint: '상세 4 · 와이드' },
-  { slot: 5, ratio: '1/1', label: 'DETAIL 05', hint: '상세 5 · 1:1' },
-];
+export const IMAGE_ROLE_GALLERY = 'gallery';
+export const IMAGE_ROLE_DETAIL = 'detail';
 
 function apiUrl(path) {
   return `${API_BASE}${path}`;
@@ -110,18 +104,31 @@ export async function apiAdminDeleteProduct(idx) {
   return request(`/api/admin/products/${idx}`, { method: 'DELETE' });
 }
 
-export async function apiAdminUploadProductImage(idx, file, { slot = 0, ratio = '4/5', label = '' } = {}) {
+export async function apiAdminUploadProductImage(idx, file, { role = IMAGE_ROLE_GALLERY, ratio = 'auto', label = '' } = {}) {
   const form = new FormData();
   form.append('file', file);
-  const qs = new URLSearchParams({ slot: String(slot), ratio, label });
+  const qs = new URLSearchParams({ role, ratio, label });
   return request(`/api/admin/upload/product-image/${idx}?${qs}`, {
     method: 'POST',
     body: form,
   });
 }
 
+export async function apiAdminDeleteProductImage(idx, url) {
+  const qs = new URLSearchParams({ url });
+  return request(`/api/admin/upload/product-image/${idx}?${qs}`, { method: 'DELETE' });
+}
+
 export function productToApiBody(form) {
-  const images = (form.images || []).filter((img) => img?.url);
+  const images = (form.images || [])
+    .filter((img) => img?.url)
+    .map((img) => ({
+      url: img.url,
+      ratio: img.ratio || 'auto',
+      label: img.label || '',
+      role: img.role === IMAGE_ROLE_DETAIL ? IMAGE_ROLE_DETAIL : IMAGE_ROLE_GALLERY,
+    }));
+  const gallery = images.filter((img) => img.role !== IMAGE_ROLE_DETAIL);
   const cat = form.cat || 'Rings';
   const name = (form.name || '').trim();
   const ref = (form.ref || '').trim()
@@ -137,8 +144,8 @@ export function productToApiBody(form) {
     mat: (form.mat || '').trim() || '14k yellow gold',
     stockNew: !!form.stockNew,
     visible: form.visible !== false,
-    imageUrl: images[0]?.url || form.imageUrl || null,
-    images,
+    imageUrl: gallery[0]?.url || form.imageUrl || null,
+    images: [...gallery, ...images.filter((img) => img.role === IMAGE_ROLE_DETAIL)],
     sizes: normalizeSizeRows(form.sizeRows || form.sizes),
     publishAt: form.publishAt ? new Date(form.publishAt).toISOString() : null,
     preOrder: !!form.preOrder,
@@ -149,25 +156,45 @@ export function productToApiBody(form) {
       ? new Date(form.preOrderEndAt).toISOString()
       : null,
     showBeforeOpen: !!form.showBeforeOpen,
+    sortOrder: Number(form.sortOrder) || 0,
   };
 }
 
-/** 샵·목록 썸네일 — HERO(슬롯 0) 또는 imageUrl */
+function withImageRole(img, index, inferLegacy) {
+  if (img?.role === IMAGE_ROLE_DETAIL || img?.role === IMAGE_ROLE_GALLERY) return img.role;
+  if (inferLegacy) return index === 0 ? IMAGE_ROLE_GALLERY : IMAGE_ROLE_DETAIL;
+  return IMAGE_ROLE_GALLERY;
+}
+
+export function splitProductImages(product) {
+  const raw = (product?.images || []).filter((img) => img?.url);
+  if (!raw.length && product?.imageUrl) {
+    return {
+      gallery: [{ url: product.imageUrl, ratio: 'auto', label: '', role: IMAGE_ROLE_GALLERY }],
+      details: [],
+    };
+  }
+  const inferLegacy = raw.some((img) => img.role == null || img.role === '');
+  const tagged = raw.map((img, i) => ({
+    ...img,
+    role: withImageRole(img, i, inferLegacy),
+  }));
+  return {
+    gallery: tagged.filter((img) => img.role !== IMAGE_ROLE_DETAIL),
+    details: tagged.filter((img) => img.role === IMAGE_ROLE_DETAIL),
+  };
+}
+
+/** 샵·목록 썸네일 — 스와이프(gallery) 첫 장 또는 imageUrl */
 export function getProductThumbnail(product) {
-  const hero = product?.images?.find((img) => img?.url);
+  const { gallery } = splitProductImages(product);
+  const hero = gallery[0];
   const url = hero?.url || product?.imageUrl || null;
   if (!url) return null;
-  return { url, ratio: hero?.ratio || '4/5' };
+  return { url, ratio: hero?.ratio && hero.ratio !== 'auto' ? hero.ratio : '4/5' };
 }
 
 export function normalizeProductImages(product) {
-  const slots = PRODUCT_IMAGE_SLOTS.map((s) => ({ ...s, url: '' }));
-  (product?.images || []).forEach((img, i) => {
-    const slotIdx = typeof img?.slot === 'number' ? img.slot : i;
-    if (slots[slotIdx]) slots[slotIdx] = { ...slots[slotIdx], ...img, url: img.url };
-  });
-  if (!product?.images?.length && product?.imageUrl && slots[0]) {
-    slots[0] = { ...slots[0], url: product.imageUrl };
-  }
-  return slots;
+  const { gallery, details } = splitProductImages(product);
+  return [...gallery, ...details];
 }

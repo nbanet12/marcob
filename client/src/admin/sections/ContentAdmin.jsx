@@ -1,0 +1,76 @@
+import { navigate } from '../../hooks/useRoute';
+import { useCatalog } from '../../context/CatalogContext';
+import { ADMIN_BASE } from '../features';
+import { AdminPill } from '../components';
+import { useAdminHeader } from '../chrome';
+
+export default function ContentAdmin() {
+  const { home, story } = useCatalog();
+  useAdminHeader();
+
+  const blocks = [
+    {
+      title: '홈 히어로',
+      status: 'LIVE',
+      fields: [
+        { label: '헤드라인', value: [home?.heroLine1, home?.heroLine2].filter(Boolean).join(' ') || '—' },
+        { label: '리드', value: (home?.heroLead || '').slice(0, 80) || '—' },
+      ],
+      hint: '메인 히어로 카피와 추천 상품',
+      path: `${ADMIN_BASE}/home`,
+    },
+    {
+      title: '스티키 쇼케이스',
+      status: 'LIVE',
+      fields: [
+        { label: '영역', value: '스크롤 고정 상품 쇼케이스' },
+      ],
+      hint: '홈 콘텐츠에서 함께 편집합니다',
+      path: `${ADMIN_BASE}/home`,
+    },
+    {
+      title: '아틀리에 · 스토리',
+      status: 'LIVE',
+      fields: [
+        { label: '제목', value: [story?.headline, story?.headlineItalic].filter(Boolean).join(' ') || '아틀리에' },
+        { label: '리드', value: (story?.lead || '').slice(0, 80) || '—' },
+      ],
+      hint: '브랜드 내러티브와 연혁',
+      path: `${ADMIN_BASE}/story`,
+    },
+    {
+      title: '저널 프리뷰',
+      status: 'LIVE',
+      fields: [
+        { label: '미리보기 수', value: String(home?.journalPreviewCount ?? 3) },
+      ],
+      hint: '홈 하단 저널 영역',
+      path: `${ADMIN_BASE}/home`,
+    },
+  ];
+
+  return (
+    <div className="admin-content-grid">
+      {blocks.map((b) => (
+        <section key={b.title} className="admin-panel">
+          <div className="admin-panel__head">
+            <span className="admin-panel__title">{b.title}</span>
+            <span style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+              <AdminPill kind={b.status === 'LIVE' ? 'ok' : 'warn'}>{b.status}</AdminPill>
+              <button type="button" className="admin-btn admin-btn--sm" onClick={() => navigate(b.path)}>편집</button>
+            </span>
+          </div>
+          <div className="admin-panel__body">
+            {b.fields.map((f) => (
+              <label key={f.label} style={{ display: 'block', marginBottom: 10 }}>
+                <span style={{ display: 'block', fontSize: 11.5, fontWeight: 600, color: '#333', marginBottom: 5 }}>{f.label}</span>
+                <input value={f.value} readOnly style={{ width: '100%', padding: '8px 10px', border: '1px solid rgba(0,0,0,.14)', borderRadius: 6, fontSize: 13, background: '#fafafa' }} />
+              </label>
+            ))}
+            <span style={{ fontSize: 11, color: '#666' }}>{b.hint}</span>
+          </div>
+        </section>
+      ))}
+    </div>
+  );
+}

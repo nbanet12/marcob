@@ -62,6 +62,7 @@ export function AdminSplit({
   children,
   previewLabel = 'FE 미리보기',
   previewVariant = 'default',
+  extra = null,
 }) {
   const form = data || {};
   const [device, setDevice] = usePreviewDevice(previewVariant === 'product' ? 'web' : 'mobile');
@@ -76,19 +77,19 @@ export function AdminSplit({
         {children}
       </div>
       <aside className="admin-split__preview">
-        <div className="admin-card admin-preview">
-          <div className="admin-card__title">{previewLabel}</div>
-          <p className="admin-preview__hint">
-            {previewVariant === 'product'
-              ? '모바일·웹 화면을 선택해 상세 페이지 반영 모습을 확인하세요.'
-              : '오른쪽은 샵·상세 페이지에 반영될 모습입니다.'}
-          </p>
-
-          <AdminPreviewToolbar device={device} onDeviceChange={setDevice} />
-          <AdminPreviewFrame device={device}>
-            {previewContent}
-          </AdminPreviewFrame>
+        <div className="admin-panel admin-preview">
+          <div className="admin-panel__head">
+            <span className="admin-panel__title">{previewLabel}</span>
+            <span className="admin-panel__hint">{device === 'mobile' ? '모바일' : '웹'}</span>
+          </div>
+          <div className="admin-panel__body">
+            <AdminPreviewToolbar device={device} onDeviceChange={setDevice} />
+            <AdminPreviewFrame device={device}>
+              {previewContent}
+            </AdminPreviewFrame>
+          </div>
         </div>
+        {extra}
       </aside>
     </div>
   );

@@ -21,18 +21,31 @@ public class DataSourceStartupLogger {
         this.environment = environment;
     }
 
+    private static String describeDatasource(String jdbcUrl) {
+        if (jdbcUrl.contains(":h2:")) {
+            return "H2 (in-memory)";
+        }
+        if (jdbcUrl.contains(":mysql:")) {
+            return "MySQL (AWS RDS)";
+        }
+        if (jdbcUrl.contains(":postgresql:")) {
+            return "PostgreSQL";
+        }
+        return "JDBC";
+    }
+
     @EventListener(ApplicationReadyEvent.class)
     public void logReady() {
         var profiles = String.join(",", environment.getActiveProfiles());
         var jdbcUrl = environment.getProperty("spring.datasource.url", "");
-        var dbKind = jdbcUrl.contains(":h2:") ? "H2 (in-memory)" : "PostgreSQL (Supabase)";
+        var dbKind = describeDatasource(jdbcUrl);
         try (var conn = dataSource.getConnection()) {
             log.info("Database connected: {} (profiles={})", dbKind, profiles.isEmpty() ? "default" : profiles);
         } catch (Exception ex) {
             log.error(
-                    "Database connection failed. Direct: SUPABASE_DB_USER=postgres, host db.<ref>.supabase.co:5432. "
-                            + "Pooler: user=postgres.<ref>, port 6543, URL from Supabase Dashboard. "
-                            + "Or set USE_LOCAL_DB=true in .env for in-memory H2.",
+                    "Database connection failed. Check SPRING_DATASOURCE_URL / USERNAME / PASSWORD "
+                            + "and that this host can reach AWS RDS (security group, 3306). "
+                            + "Local API without RDS: spring.profiles.active=local",
                     ex
             );
         }

@@ -66,6 +66,32 @@ public class SupabaseStorageService {
         return props.publicObjectUrl(BUCKET, objectPath);
     }
 
+    public void deleteByPublicUrl(String publicUrl) {
+        if (props.url() == null || props.url().isBlank() || props.serviceKey() == null || props.serviceKey().isBlank()) {
+            throw new ResponseStatusException(HttpStatus.SERVICE_UNAVAILABLE, "Supabase Storage가 설정되지 않았습니다.");
+        }
+        String marker = "/object/public/" + BUCKET + "/";
+        int at = publicUrl == null ? -1 : publicUrl.indexOf(marker);
+        if (at < 0) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "삭제할 이미지 주소가 올바르지 않습니다.");
+        }
+        String objectPath = publicUrl.substring(at + marker.length());
+        if (objectPath.isBlank()) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "삭제할 이미지 경로가 없습니다.");
+        }
+        try {
+            storageClient.delete()
+                    .uri("/object/{bucket}/{path}", BUCKET, objectPath)
+                    .retrieve()
+                    .toBodilessEntity();
+        } catch (RestClientResponseException ex) {
+            if (ex.getStatusCode().value() == 404) {
+                return;
+            }
+            throw new ResponseStatusException(HttpStatus.BAD_GATEWAY, "이미지 삭제에 실패했습니다.");
+        }
+    }
+
     private static String extension(String contentType) {
         return switch (contentType) {
             case "image/png" -> ".png";

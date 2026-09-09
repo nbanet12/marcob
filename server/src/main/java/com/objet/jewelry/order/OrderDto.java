@@ -1,0 +1,60 @@
+package com.objet.jewelry.order;
+
+import java.time.Instant;
+import java.util.List;
+import java.util.UUID;
+
+public record OrderDto(
+        UUID id,
+        String ref,
+        UUID userId,
+        String status,
+        String paymentStatus,
+        String customerName,
+        String customerEmail,
+        String customerPhone,
+        String shippingName,
+        String shippingPhone,
+        String shippingAddress,
+        String shippingMemo,
+        String trackingNumber,
+        String carrier,
+        Instant shippedAt,
+        String note,
+        long totalAmount,
+        String paymentKey,
+        String paymentMethod,
+        Instant paidAt,
+        List<OrderItemDto> items,
+        Instant createdAt,
+        Instant updatedAt
+) {
+
+    public static OrderDto from(OrderEntity entity) {
+        return new OrderDto(
+                entity.getId(),
+                entity.getRef(),
+                entity.getUserId(),
+                entity.getStatus().name(),
+                entity.getPaymentStatus().name(),
+                entity.getCustomerName(),
+                entity.getCustomerEmail(),
+                entity.getCustomerPhone(),
+                entity.getShippingName(),
+                entity.getShippingPhone(),
+                entity.getShippingAddress(),
+                entity.getShippingMemo(),
+                entity.getTrackingNumber(),
+                entity.getCarrier(),
+                entity.getShippedAt(),
+                entity.getNote(),
+                entity.getTotalAmount(),
+                entity.getPaymentKey(),
+                entity.getPaymentMethod(),
+                entity.getPaidAt(),
+                entity.getItems().stream().map(OrderItemDto::from).toList(),
+                entity.getCreatedAt(),
+                entity.getUpdatedAt()
+        );
+    }
+}
