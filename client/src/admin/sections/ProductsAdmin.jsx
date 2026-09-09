@@ -259,7 +259,7 @@ export default function ProductsAdmin({ editId }) {
       throw new Error('재질을 선택하세요.');
     }
     if (!apiStatus.startsWith('api')) {
-      throw new Error('이미지 업로드는 API(Supabase) 연결 상태에서만 가능합니다.');
+      throw new Error('이미지 업로드는 API 서버가 연결된 뒤에 사용할 수 있습니다. EC2에서 docker compose가 떠 있는지 확인하세요.');
     }
 
     const body = productToApiBody(p);
@@ -714,7 +714,7 @@ export default function ProductsAdmin({ editId }) {
         {visibleProducts.length === 0 && !listLoading ? <div className="admin-empty">조건에 맞는 상품이 없습니다.</div> : null}
         <div className="admin-toolbar" style={{ borderBottom: 'none', borderTop: '1px solid rgba(0,0,0,.08)' }}>
           <span style={{ fontSize: 11.5, color: '#666' }}>
-            데이터: {apiStatus === 'api' ? 'API · Supabase' : apiStatus === 'api-readonly' ? 'API (읽기)' : 'localStorage'}
+            데이터: {apiStatus === 'api' ? 'API' : apiStatus === 'api-readonly' ? 'API (읽기)' : 'localStorage'}
             {!isAdmin ? ' · ADMIN 로그인 시 저장·노출 변경' : ''}
           </span>
           <span style={{ marginLeft: 'auto', fontSize: 11.5, color: '#666' }}>노출 전환은 즉시 적용됩니다</span>
