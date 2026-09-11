@@ -1,12 +1,29 @@
 import { useCallback, useEffect, useState } from 'react';
-import { Reveal, Footer, goLogin, navigate } from '../components';
-import { AccountBack } from './account/AccountLayout';
-import { useAuth } from '../context/Auth';
+import { navigate } from '../components';
+import { AuthLoading, useRequireAuth } from '../context/Auth';
 import { fmtPrice } from '../data';
 import { apiGetOrder, apiCancelOrder, ORDER_STATUS_LABEL, PAYMENT_STATUS_LABEL } from '../api/commerceApi';
+import { formatDateTime } from '../lib/format';
+import { CARRIERS } from '../lib/carriers';
+import AccountLayout from './account/AccountLayout';
+
+function Row({ label, children }) {
+  if (children == null || children === '') return null;
+  return (
+    <div className="receipt-row order-detail__row">
+      <span className="receipt-row__label">{label}</span>
+      <span className="receipt-row__value">{children}</span>
+    </div>
+  );
+}
+
+function carrierLabel(code) {
+  if (!code) return '';
+  return CARRIERS.find((c) => c.code === code)?.label || code;
+}
 
 export default function OrderDetail({ id }) {
-  const { user, ready } = useAuth();
+  const { user, ready, allowed } = useRequireAuth();
   const [order, setOrder] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
@@ -29,154 +46,128 @@ export default function OrderDetail({ id }) {
     if (ready && user) load();
   }, [ready, user, load]);
 
-  if (!ready || (ready && !user)) {
-    return (
-      <main className="page-enter auth-page">
-        <section className="auth-page__inner auth-page__inner--center">
-          {!ready ? (
-            <p className="eyebrow">Loading…</p>
-          ) : (
-            <>
-              <div className="eyebrow" style={{ marginBottom: 20 }}>Order</div>
-              <h1 className="display" style={{ fontSize: 'clamp(32px, 5vw, 48px)', marginBottom: 20 }}>
-                로그인이 필요합니다.
-              </h1>
-              <button type="button" className="btn dark" onClick={() => goLogin()}>
-                Sign in <span className="arr">→</span>
-              </button>
-            </>
-          )}
-        </section>
-      </main>
-    );
-  }
+  if (!allowed) return <AuthLoading />;
+
+  const status = order ? (ORDER_STATUS_LABEL[order.status] || order.status) : '';
+  const pay = order ? (PAYMENT_STATUS_LABEL[order.paymentStatus] || order.paymentStatus) : '';
+  const lead = order
+    ? `${order.ref} · ${formatDateTime(order.paidAt || order.createdAt)}`
+    : loading
+      ? '불러오는 중…'
+      : '주문을 찾을 수 없습니다.';
+
+  const cancel = async () => {
+    if (!window.confirm('이 주문을 취소할까요? 결제가 완료된 경우 환불이 진행됩니다.')) return;
+    setCancelBusy(true);
+    setError('');
+    try {
+      setOrder(await apiCancelOrder(order.id));
+    } catch (err) {
+      setError(err.message || '취소에 실패했습니다.');
+    } finally {
+      setCancelBusy(false);
+    }
+  };
 
   return (
-    <main className="page-enter auth-page">
-      <section className="auth-page__inner">
-        <div className="auth-page__intro">
-          <Reveal>
-            <AccountBack />
-            <div className="eyebrow" style={{ marginBottom: 28 }}>Order</div>
-            <h1 className="display auth-page__title">
-              {order ? order.ref : (loading ? 'Loading…' : 'Not found')}
-            </h1>
-            {order ? (
-              <p className="auth-page__lead">
-                {ORDER_STATUS_LABEL[order.status] || order.status}
-                {' · '}
-                {PAYMENT_STATUS_LABEL[order.paymentStatus] || order.paymentStatus}
-                {' · '}
-                {fmtPrice(order.totalAmount)}
-              </p>
-            ) : null}
-          </Reveal>
-        </div>
+    <AccountLayout section="orders" eyebrow="Order" title="Your" italic="order." lead={lead}>
+      {error ? <p className="auth-form__banner" role="alert">{error}</p> : null}
+      {loading ? <p className="eyebrow">Loading…</p> : null}
 
-        <Reveal delay={100}>
-          <div className="auth-account">
-            {error ? <div className="admin-alert admin-alert--error">{error}</div> : null}
-            {loading ? <p className="eyebrow">Loading…</p> : null}
-            {order ? (
-              <>
-                <div className="auth-account__block">
-                  <div className="eyebrow" style={{ marginBottom: 12 }}>Items</div>
-                  <ul style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
-                    {order.items.map((it) => (
-                      <li key={it.id} style={{ fontSize: 14, lineHeight: 1.6, borderBottom: '1px solid var(--line)', paddingBottom: 12 }}>
-                        {it.productIdx != null ? (
-                          <button type="button" className="auth-link" onClick={() => navigate(`/shop/${it.productIdx}`)}>
-                            {it.productName}
-                          </button>
-                        ) : (
-                          <strong>{it.productName}</strong>
-                        )}
-                        {' '}({it.productRef}) · {it.sizeLabel} × {it.quantity}
-                        {it.engraving ? ` · 각인 “${it.engraving}”` : ''}
-                        <br />
-                        {fmtPrice(it.lineTotal)}
-                      </li>
-                    ))}
-                  </ul>
-                </div>
-
-                <div className="auth-account__block">
-                  <div className="eyebrow" style={{ marginBottom: 12 }}>Buyer</div>
-                  <p style={{ fontSize: 14, lineHeight: 1.7, color: 'var(--ink-2)' }}>
-                    {order.customerName}
-                    {order.customerEmail ? <> · {order.customerEmail}</> : null}
-                    {order.customerPhone ? <> · {order.customerPhone}</> : null}
-                  </p>
-                </div>
-
-                <div className="auth-account__block">
-                  <div className="eyebrow" style={{ marginBottom: 12 }}>Shipping</div>
-                  <p style={{ fontSize: 14, lineHeight: 1.7, color: 'var(--ink-2)' }}>
-                    {order.shippingName} · {order.shippingPhone}<br />
-                    {order.shippingAddress}
-                    {order.shippingMemo ? <><br />메모: {order.shippingMemo}</> : null}
-                    {order.note ? <><br />요청: {order.note}</> : null}
-                  </p>
-                  <p style={{ fontSize: 14, marginTop: 12 }}>
-                    <span className="eyebrow">Payment</span><br />
-                    {PAYMENT_STATUS_LABEL[order.paymentStatus] || order.paymentStatus}
-                    {order.paymentMethod ? ` · ${order.paymentMethod}` : ''}
-                    {order.paidAt ? ` · ${String(order.paidAt).slice(0, 10)}` : ''}
-                    {order.paymentKey ? (
-                      <>
-                        <br />
-                        <span style={{ fontFamily: 'var(--mono)', fontSize: 11, color: 'var(--pewter)' }}>
-                          {order.paymentKey}
-                        </span>
-                      </>
-                    ) : null}
-                  </p>
-                  {order.trackingNumber ? (
-                    <p style={{ fontSize: 14, marginTop: 12 }}>
-                      <span className="eyebrow">Tracking</span><br />
-                      {order.carrier} · {order.trackingNumber}
-                    </p>
-                  ) : (
-                    <p style={{ fontSize: 13, color: 'var(--pewter)', marginTop: 12 }}>배송 정보가 아직 등록되지 않았습니다.</p>
-                  )}
-                </div>
-
-                <div style={{ display: 'flex', flexWrap: 'wrap', gap: 12, marginTop: 8 }}>
-                  <button type="button" className="btn ghost" onClick={() => navigate('/account/orders')}>
-                    ← 주문 목록
-                  </button>
-                  {['PLACED', 'ACCEPTED'].includes(order.status) ? (
-                    <button
-                      type="button"
-                      className="btn ghost"
-                      disabled={cancelBusy}
-                      onClick={async () => {
-                        if (!window.confirm('이 주문을 취소할까요? 결제가 완료된 경우 환불이 진행됩니다.')) return;
-                        setCancelBusy(true);
-                        setError('');
-                        try {
-                          const updated = await apiCancelOrder(order.id);
-                          setOrder(updated);
-                        } catch (err) {
-                          setError(err.message || '취소에 실패했습니다.');
-                        } finally {
-                          setCancelBusy(false);
-                        }
-                      }}
-                    >
-                      {cancelBusy ? '취소 중…' : '주문 취소'}
-                    </button>
-                  ) : null}
-                  <button type="button" className="btn dark" onClick={() => navigate(`/inquiry?orderId=${order.id}`)}>
-                    이 주문 문의하기 <span className="arr">→</span>
-                  </button>
-                </div>
-              </>
-            ) : null}
+      {order ? (
+        <div className="order-detail">
+          <div className="order-detail__badges">
+            <span>{status}</span>
+            <span>{pay}</span>
+            {order.trackingNumber ? <span>송장 등록</span> : null}
           </div>
-        </Reveal>
-      </section>
-      <Footer />
-    </main>
+
+          <section className="receipt-card">
+            <div className="eyebrow receipt-card__head">주문 상품</div>
+            <ul className="receipt-items">
+              {(order.items || []).map((it) => (
+                <li key={it.id} className="receipt-items__row">
+                  <div>
+                    {it.productIdx != null ? (
+                      <button type="button" className="auth-link" onClick={() => navigate(`/shop/${it.productIdx}`)}>
+                        {it.productName}
+                      </button>
+                    ) : (
+                      <strong>{it.productName}</strong>
+                    )}
+                    <span>
+                      {it.productRef}
+                      {it.sizeLabel ? ` · ${it.sizeLabel}` : ''}
+                      {` × ${it.quantity}`}
+                      {it.engraving ? ` · 각인 “${it.engraving}”` : ''}
+                    </span>
+                  </div>
+                  <em>{fmtPrice(it.lineTotal)}</em>
+                </li>
+              ))}
+            </ul>
+            <Row label="상품 금액">{fmtPrice(order.totalAmount)}</Row>
+            <Row label="배송비">무료</Row>
+            <div className="receipt-total">
+              <span className="eyebrow">결제 금액</span>
+              <strong>{fmtPrice(order.totalAmount)}</strong>
+            </div>
+          </section>
+
+          <section className="receipt-card">
+            <div className="eyebrow receipt-card__head">배송</div>
+            <Row label="받는 분">{order.shippingName}</Row>
+            <Row label="연락처">{order.shippingPhone}</Row>
+            <Row label="주소">{order.shippingAddress}</Row>
+            <Row label="배송 메모">{order.shippingMemo}</Row>
+            <Row label="요청사항">{order.note}</Row>
+            {order.trackingNumber ? (
+              <>
+                <Row label="택배">{carrierLabel(order.carrier)}</Row>
+                <Row label="송장">{order.trackingNumber}</Row>
+                {order.trackingUrl ? (
+                  <Row label="조회">
+                    <a className="auth-link" href={order.trackingUrl} target="_blank" rel="noreferrer">
+                      배송 조회 →
+                    </a>
+                  </Row>
+                ) : null}
+              </>
+            ) : (
+              <p className="account-muted" style={{ marginTop: 8 }}>배송 정보가 아직 등록되지 않았습니다.</p>
+            )}
+          </section>
+
+          <section className="receipt-card">
+            <div className="eyebrow receipt-card__head">주문자</div>
+            <Row label="이름">{order.customerName}</Row>
+            <Row label="이메일">{order.customerEmail}</Row>
+            <Row label="연락처">{order.customerPhone}</Row>
+          </section>
+
+          <section className="receipt-card">
+            <div className="eyebrow receipt-card__head">결제</div>
+            <Row label="주문번호">{order.ref}</Row>
+            <Row label="상태">{`${pay} · ${status}`}</Row>
+            <Row label="수단">{order.paymentMethod || '토스페이먼츠'}</Row>
+            <Row label="승인">{formatDateTime(order.paidAt)}</Row>
+          </section>
+
+          <div className="receipt-actions">
+            <button type="button" className="btn ghost" onClick={() => navigate('/account/orders')}>
+              ← 주문 목록
+            </button>
+            {['PLACED', 'ACCEPTED'].includes(order.status) ? (
+              <button type="button" className="btn ghost" disabled={cancelBusy} onClick={cancel}>
+                {cancelBusy ? '취소 중…' : '주문 취소'}
+              </button>
+            ) : null}
+            <button type="button" className="btn dark" onClick={() => navigate(`/inquiry?orderId=${order.id}`)}>
+              이 주문 문의하기 <span className="arr">→</span>
+            </button>
+          </div>
+        </div>
+      ) : null}
+    </AccountLayout>
   );
 }

@@ -14,15 +14,21 @@ public record CustomRequestDto(
         String description,
         String status,
         String adminNote,
+        Long quoteAmount,
+        String etaNote,
         Instant createdAt,
         Instant updatedAt
 ) {
 
     public static CustomRequestDto from(CustomRequestEntity entity) {
-        return from(entity, null);
+        return from(entity, null, true);
     }
 
     public static CustomRequestDto from(CustomRequestEntity entity, AppUser user) {
+        return from(entity, user, true);
+    }
+
+    public static CustomRequestDto from(CustomRequestEntity entity, AppUser user, boolean includeInternal) {
         String name = user == null ? null : user.getName();
         String mail = user == null ? null : user.getEmail();
         return new CustomRequestDto(
@@ -34,7 +40,9 @@ public record CustomRequestDto(
                 entity.getTitle(),
                 entity.getDescription(),
                 entity.getStatus().name(),
-                entity.getAdminNote(),
+                includeInternal ? entity.getAdminNote() : null,
+                includeInternal ? entity.getQuoteAmount() : null,
+                includeInternal ? entity.getEtaNote() : null,
                 entity.getCreatedAt(),
                 entity.getUpdatedAt()
         );

@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import { AdminLoading } from '../components';
-import { apiAdminNewsletter, apiAdminDeleteNewsletter, apiSubscribeNewsletter } from '../../api/commerceApi';
+import { apiAdminNewsletter, apiAdminDeleteNewsletter, apiSubscribeNewsletter, apiAdminNewsletterCsv } from '../../api/commerceApi';
 import { useAdminChrome, useAdminHeader } from '../chrome';
 
 function formatDay(iso) {
@@ -19,6 +19,7 @@ export default function NewsletterAdmin() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
+  const [exporting, setExporting] = useState(false);
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -75,6 +76,20 @@ export default function NewsletterAdmin() {
     }
   };
 
+  const exportCsv = async () => {
+    setExporting(true);
+    setError('');
+    try {
+      await apiAdminNewsletterCsv();
+      addLog('뉴스레터 CSV 내보내기');
+      showToast('CSV를 내려받았습니다');
+    } catch (err) {
+      setError(err.message || 'CSV를 내려받지 못했습니다.');
+    } finally {
+      setExporting(false);
+    }
+  };
+
   if (loading) return <AdminLoading label="뉴스레터 불러오는 중…" />;
 
   return (
@@ -85,6 +100,9 @@ export default function NewsletterAdmin() {
           <div className="admin-panel__head">
             <span className="admin-panel__title">구독자</span>
             <span className="admin-panel__hint">{list.length}명</span>
+            <button type="button" className="admin-btn admin-btn--sm" disabled={exporting || list.length === 0} onClick={exportCsv}>
+              {exporting ? '내보내는 중…' : 'CSV'}
+            </button>
           </div>
           <div style={{ overflowX: 'auto' }}>
             <table className="admin-table">

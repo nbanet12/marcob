@@ -6,6 +6,7 @@ function Tiles({
   role,
   items,
   uploading,
+  uploadProgress,
   disabled,
   onAdd,
   onBlocked,
@@ -14,6 +15,9 @@ function Tiles({
 }) {
   const fileRef = useRef(null);
   const busy = uploading === role;
+  const progress = busy && uploadProgress?.total > 1
+    ? `업로드 중 ${uploadProgress.done}/${uploadProgress.total}`
+    : null;
 
   const openPicker = () => {
     if (busy) return;
@@ -38,13 +42,14 @@ function Tiles({
         </div>
       ))}
       <button type="button" className="admin-image-tile--add" disabled={busy} onClick={openPicker}>
-        {busy ? '업로드 중…' : `+ ${title}`}
+        {busy ? (progress || '업로드 중…') : `+ ${title}`}
       </button>
       <input
         ref={fileRef}
         className="admin-file-input"
         type="file"
         accept="image/png,image/jpeg,image/webp,image/gif,image/*"
+        multiple
         tabIndex={-1}
         onChange={(e) => onAdd(role, e)}
       />
@@ -56,6 +61,7 @@ export default function ProductImageLists({
   gallery,
   details,
   uploading,
+  uploadProgress,
   disabled,
   onAdd,
   onBlocked,
@@ -69,6 +75,7 @@ export default function ProductImageLists({
         role={IMAGE_ROLE_GALLERY}
         items={gallery}
         uploading={uploading}
+        uploadProgress={uploadProgress}
         disabled={disabled}
         onAdd={onAdd}
         onBlocked={onBlocked}
@@ -80,6 +87,7 @@ export default function ProductImageLists({
         role={IMAGE_ROLE_DETAIL}
         items={details}
         uploading={uploading}
+        uploadProgress={uploadProgress}
         disabled={disabled}
         onAdd={onAdd}
         onBlocked={onBlocked}

@@ -46,7 +46,10 @@ import OrderDetail from './pages/OrderDetail';
 import Recommend from './pages/Recommend';
 import Inquiry from './pages/Inquiry';
 import CustomRequest from './pages/CustomRequest';
-import AuthCallback from './pages/AuthCallback';
+import PolicyPage from './pages/PolicyPage';
+import ForgotPassword from './pages/ForgotPassword';
+import ResetPassword from './pages/ResetPassword';
+import NotFound from './pages/NotFound';
 
 export const TWEAK_DEFAULTS = {
   bgColor: '#F5EFE0',
@@ -130,7 +133,7 @@ function RouteSeo({ path, parts }) {
   const { getCollection } = useCatalog();
   useEffect(() => {
     const root = parts[0] || '';
-    const noindex = ['account', 'checkout', 'cart', 'login', 'signup', 'test', 'orders', 'wishlist', 'inquiry', 'custom'].includes(root);
+    const noindex = ['account', 'checkout', 'cart', 'login', 'signup', 'test', 'orders', 'wishlist', 'inquiry', 'custom', 'auth'].includes(root);
     if (root === 'shop' && parts[1]) return;
 
     if (!root) {
@@ -159,8 +162,16 @@ function RouteSeo({ path, parts }) {
       applySeo({ title: 'Atelier', path: '/story', description: 'The house of Marcob. — Seoul atelier, numbered editions.' });
     } else if (root === 'recommend') {
       applySeo({ title: '추천', path: '/recommend', description: 'Curated pieces from every Marcob. edition.' });
+    } else if (root === 'terms') {
+      applySeo({ title: '이용약관', path: '/terms', description: 'Marcob. 온라인 스토어 이용약관.' });
+    } else if (root === 'privacy') {
+      applySeo({ title: '개인정보처리방침', path: '/privacy', description: 'Marcob. 개인정보 수집·이용 및 처리 위탁 안내.' });
+    } else if (root === 'shipping-returns') {
+      applySeo({ title: '배송 · 취소 · 교환', path: '/shipping-returns', description: '국내 배송, 제작 전 취소, 사이즈 교환 및 각인 상품 안내.' });
+    } else if (root === 'care') {
+      applySeo({ title: '케어 · A/S', path: '/care', description: '착용, 보관, 재폴리싱, A/S 안내.' });
     } else {
-      applySeo({ title: root, path, noindex });
+      applySeo({ title: noindex ? root : 'Not found', path, noindex: true });
     }
     return () => jsonLd(null);
   }, [path, parts, getCollection]);
@@ -312,8 +323,12 @@ export default function App() {
     page = <Login />;
   } else if (parts[0] === 'signup') {
     page = <Signup />;
-  } else if (parts[0] === 'auth' && parts[1] === 'callback') {
-    page = <AuthCallback />;
+  } else if (parts[0] === 'terms' || parts[0] === 'privacy' || parts[0] === 'shipping-returns' || parts[0] === 'care') {
+    page = <PolicyPage slug={parts[0]} />;
+  } else if (parts[0] === 'auth' && parts[1] === 'forgot') {
+    page = <ForgotPassword />;
+  } else if (parts[0] === 'auth' && parts[1] === 'reset') {
+    page = <ResetPassword />;
   } else if (parts[0] === 'account') {
     const sub = parts[1];
     if (sub === 'profile') page = <AccountProfile />;
@@ -346,7 +361,7 @@ export default function App() {
   } else if (parts[0] === 'admin' || parts[0] === 'test') {
     page = <AdminRouter parts={parts.slice(1)} />;
   } else {
-    page = <Home />;
+    page = <NotFound />;
   }
 
   return (

@@ -73,6 +73,20 @@ export async function apiLogin({ email, password }) {
   });
 }
 
+export async function apiForgotPassword(email) {
+  return request('/api/auth/forgot', {
+    method: 'POST',
+    body: JSON.stringify({ email }),
+  });
+}
+
+export async function apiResetPassword({ token, newPassword }) {
+  return request('/api/auth/reset', {
+    method: 'POST',
+    body: JSON.stringify({ token, newPassword }),
+  });
+}
+
 /** @returns {Promise<{ id: string, email: string, name: string, role: 'USER'|'ADMIN' }|null>} */
 export async function apiMe() {
   const token = getToken();

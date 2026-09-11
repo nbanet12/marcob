@@ -6,6 +6,8 @@ import com.objet.jewelry.config.TossProperties;
 import java.nio.charset.StandardCharsets;
 import java.util.Base64;
 import java.util.Map;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
@@ -16,6 +18,8 @@ import org.springframework.web.server.ResponseStatusException;
 
 @Component
 public class TossPaymentsClient {
+
+    private static final Logger log = LoggerFactory.getLogger(TossPaymentsClient.class);
 
     private final TossProperties properties;
     private final RestClient restClient;
@@ -54,6 +58,8 @@ public class TossPaymentsClient {
             if ("ALREADY_PROCESSED_PAYMENT".equals(code)) {
                 return getPayment(paymentKey);
             }
+            log.warn("toss confirm failed orderId={} http={} code={} message={}",
+                    orderId, ex.getStatusCode().value(), code, tossMessage(ex));
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, tossMessage(ex));
         }
     }
@@ -70,6 +76,8 @@ public class TossPaymentsClient {
             }
             return body;
         } catch (RestClientResponseException ex) {
+            log.warn("toss getPayment failed http={} code={} message={}",
+                    ex.getStatusCode().value(), tossCode(ex), tossMessage(ex));
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, tossMessage(ex));
         }
     }
@@ -88,6 +96,8 @@ public class TossPaymentsClient {
             if ("ALREADY_CANCELED_PAYMENT".equals(code)) {
                 return;
             }
+            log.warn("toss cancel failed http={} code={} message={}",
+                    ex.getStatusCode().value(), code, tossMessage(ex));
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, tossMessage(ex));
         }
     }

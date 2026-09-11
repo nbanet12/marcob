@@ -1,12 +1,12 @@
 import { useCallback, useEffect, useState } from 'react';
-import { Reveal, Footer, goLogin, navigate } from '../components';
-import { AccountBack } from './account/AccountLayout';
-import { useAuth } from '../context/Auth';
+import { navigate } from '../components';
+import { AuthLoading, useRequireAuth } from '../context/Auth';
 import { fmtPrice } from '../data';
 import { apiGetCart, apiUpdateCartItem, apiRemoveCartItem, apiClearCart } from '../api/commerceApi';
+import AccountLayout from './account/AccountLayout';
 
 export default function Cart() {
-  const { user, ready } = useAuth();
+  const { user, ready, allowed } = useRequireAuth();
   const [cart, setCart] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
@@ -32,6 +32,7 @@ export default function Cart() {
   const updateQty = async (itemId, quantity) => {
     if (quantity < 1) return;
     setBusyId(itemId);
+    setError('');
     try {
       const data = await apiUpdateCartItem(itemId, quantity);
       setCart(data);
@@ -45,6 +46,7 @@ export default function Cart() {
 
   const remove = async (itemId) => {
     setBusyId(itemId);
+    setError('');
     try {
       const data = await apiRemoveCartItem(itemId);
       setCart(data);
@@ -59,6 +61,7 @@ export default function Cart() {
   const clear = async () => {
     if (!window.confirm('장바구니를 비울까요?')) return;
     setBusyId('clear');
+    setError('');
     try {
       await apiClearCart();
       await load();
@@ -70,151 +73,129 @@ export default function Cart() {
     }
   };
 
-  if (!ready || (ready && !user)) {
-    return (
-      <main className="page-enter auth-page">
-        <section className="auth-page__inner auth-page__inner--center">
-          {!ready ? (
-            <p className="eyebrow">Loading…</p>
-          ) : (
-            <>
-              <div className="eyebrow" style={{ marginBottom: 20 }}>Bag</div>
-              <h1 className="display" style={{ fontSize: 'clamp(32px, 5vw, 48px)', marginBottom: 20 }}>
-                로그인이 필요합니다.
-              </h1>
-              <button type="button" className="btn dark" onClick={() => goLogin()}>
-                Sign in <span className="arr">→</span>
-              </button>
-            </>
-          )}
-        </section>
-      </main>
-    );
-  }
+  if (!allowed) return <AuthLoading />;
 
   const items = cart?.items || [];
+  const lead = loading
+    ? '불러오는 중…'
+    : items.length
+      ? `${items.length}개 상품 · ${fmtPrice(cart?.totalAmount || 0)}`
+      : '장바구니가 비어 있습니다.';
 
   return (
-    <main className="page-enter auth-page">
-      <section className="auth-page__inner">
-        <div className="auth-page__intro">
-          <Reveal>
-            <AccountBack />
-            <div className="eyebrow" style={{ marginBottom: 28 }}>Bag</div>
-            <h1 className="display auth-page__title">
-              Your <span className="display-italic">bag.</span>
-            </h1>
-            {cart ? (
-              <p className="auth-page__lead">{items.length}개 상품 · {fmtPrice(cart.totalAmount || 0)}</p>
-            ) : null}
-          </Reveal>
-        </div>
-
-        <Reveal delay={100}>
-          <div className="auth-account">
-            {error ? <div className="admin-alert admin-alert--error" style={{ marginBottom: 16 }}>{error}</div> : null}
-            {loading ? (
-              <p className="eyebrow">Loading…</p>
-            ) : items.length === 0 ? (
-              <>
-                <p style={{ fontSize: 14, lineHeight: 1.7, color: 'var(--ink-2)' }}>
-                  장바구니가 비어 있습니다.
-                </p>
-                <button type="button" className="btn ghost" style={{ marginTop: 20 }} onClick={() => navigate('/shop')}>
-                  Shop the collection <span className="arr">→</span>
+    <AccountLayout section="cart" eyebrow="Bag" title="Your" italic="bag." lead={lead}>
+      {error ? <p className="auth-form__banner" role="alert">{error}</p> : null}
+      {loading ? (
+        <p className="eyebrow">Loading…</p>
+      ) : items.length === 0 ? (
+        <>
+          <p className="account-muted">담은 상품이 없습니다.</p>
+          <button type="button" className="btn ghost bag-empty__cta" onClick={() => navigate('/shop')}>
+            Shop the collection <span className="arr">→</span>
+          </button>
+        </>
+      ) : (
+        <div className="bag">
+          <ul className="bag-list">
+            {items.map((it) => (
+              <li key={it.id} className="bag-item">
+                <button
+                  type="button"
+                  className="bag-item__media"
+                  onClick={() => it.productIdx != null && navigate(`/shop/${it.productIdx}`)}
+                >
+                  {it.imageUrl ? (
+                    <img src={it.imageUrl} alt={it.productName} />
+                  ) : (
+                    <span className="bag-item__placeholder" />
+                  )}
                 </button>
-              </>
-            ) : (
-              <>
-                <ul style={{ display: 'flex', flexDirection: 'column', gap: 20 }}>
-                  {items.map((it) => (
-                    <li
-                      key={it.id}
-                      style={{
-                        display: 'flex', gap: 16, alignItems: 'center',
-                        borderBottom: '1px solid var(--line)', paddingBottom: 16,
-                      }}
+                <div className="bag-item__body">
+                  <button
+                    type="button"
+                    className="bag-item__name"
+                    onClick={() => it.productIdx != null && navigate(`/shop/${it.productIdx}`)}
+                  >
+                    {it.productName}
+                  </button>
+                  <p className="bag-item__meta">{it.productRef}</p>
+                  {it.sizeLabel || it.engraving ? (
+                    <p className="bag-item__meta">
+                      {it.sizeLabel ? `Size ${it.sizeLabel}` : ''}
+                      {it.sizeLabel && it.engraving ? ' · ' : ''}
+                      {it.engraving ? `각인 “${it.engraving}”` : ''}
+                    </p>
+                  ) : null}
+                  <div className="bag-item__controls">
+                    <div className="bag-qty">
+                      <button
+                        type="button"
+                        aria-label="수량 줄이기"
+                        disabled={busyId === it.id || it.quantity <= 1}
+                        onClick={() => updateQty(it.id, it.quantity - 1)}
+                      >
+                        −
+                      </button>
+                      <span>{it.quantity}</span>
+                      <button
+                        type="button"
+                        aria-label="수량 늘리기"
+                        disabled={busyId === it.id}
+                        onClick={() => updateQty(it.id, it.quantity + 1)}
+                      >
+                        +
+                      </button>
+                    </div>
+                    <button
+                      type="button"
+                      className="auth-link bag-item__remove"
+                      disabled={busyId === it.id}
+                      onClick={() => remove(it.id)}
                     >
-                      {it.imageUrl ? (
-                        <img
-                          src={it.imageUrl}
-                          alt={it.productName}
-                          style={{ width: 72, height: 90, objectFit: 'cover', flexShrink: 0 }}
-                        />
-                      ) : (
-                        <div style={{ width: 72, height: 90, background: 'var(--bone-2)', flexShrink: 0 }} />
-                      )}
-                      <div style={{ flex: 1, minWidth: 0 }}>
-                        <div
-                          style={{ fontFamily: 'var(--serif)', fontSize: 16, cursor: 'pointer' }}
-                          onClick={() => it.productIdx != null && navigate(`/shop/${it.productIdx}`)}
-                        >
-                          {it.productName}
-                        </div>
-                        <div style={{ fontSize: 12, color: 'var(--pewter)', marginTop: 2 }}>
-                          {it.productRef} · {it.sizeLabel || 'One'}
-                          {it.engraving ? ` · “${it.engraving}”` : ''}
-                        </div>
-                        <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginTop: 10 }}>
-                          <button
-                            type="button"
-                            className="admin-btn"
-                            disabled={busyId === it.id}
-                            onClick={() => updateQty(it.id, it.quantity - 1)}
-                          >−</button>
-                          <span style={{ fontFamily: 'var(--mono)', minWidth: 24, textAlign: 'center' }}>{it.quantity}</span>
-                          <button
-                            type="button"
-                            className="admin-btn"
-                            disabled={busyId === it.id}
-                            onClick={() => updateQty(it.id, it.quantity + 1)}
-                          >+</button>
-                          <button
-                            type="button"
-                            className="auth-link"
-                            style={{ marginLeft: 12, fontSize: 12 }}
-                            disabled={busyId === it.id}
-                            onClick={() => remove(it.id)}
-                          >
-                            삭제
-                          </button>
-                        </div>
-                      </div>
-                      <div style={{ fontFamily: 'var(--serif)', fontSize: 15, whiteSpace: 'nowrap' }}>
-                        {fmtPrice(it.lineTotal)}
-                      </div>
-                    </li>
-                  ))}
-                </ul>
-
-                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', marginTop: 28, paddingTop: 20, borderTop: '1px solid var(--ink)' }}>
-                  <div className="eyebrow">Total</div>
-                  <div style={{ fontFamily: 'var(--serif)', fontSize: 24 }}>{fmtPrice(cart?.totalAmount || 0)}</div>
+                      삭제
+                    </button>
+                  </div>
                 </div>
+                <div className="bag-item__price">
+                  {fmtPrice(it.lineTotal)}
+                  {it.quantity > 1 ? (
+                    <span className="bag-item__unit">{fmtPrice(it.unitPrice)} × {it.quantity}</span>
+                  ) : null}
+                </div>
+              </li>
+            ))}
+          </ul>
 
-                <button
-                  type="button"
-                  className="btn dark auth-form__submit"
-                  style={{ marginTop: 24 }}
-                  onClick={() => navigate('/checkout')}
-                >
-                  Checkout <span className="arr">→</span>
-                </button>
-                <button
-                  type="button"
-                  className="auth-link"
-                  style={{ marginTop: 16 }}
-                  disabled={busyId != null}
-                  onClick={clear}
-                >
-                  장바구니 비우기
-                </button>
-              </>
-            )}
+          <div className="bag-summary">
+            <div className="bag-summary__row">
+              <span>상품 금액</span>
+              <span>{fmtPrice(cart?.totalAmount || 0)}</span>
+            </div>
+            <div className="bag-summary__row">
+              <span>배송비</span>
+              <span>무료</span>
+            </div>
+            <div className="bag-summary__total">
+              <span className="eyebrow">Total</span>
+              <strong>{fmtPrice(cart?.totalAmount || 0)}</strong>
+            </div>
           </div>
-        </Reveal>
-      </section>
-      <Footer />
-    </main>
+
+          <div className="bag-actions">
+            <button type="button" className="btn dark" onClick={() => navigate('/checkout')}>
+              Checkout <span className="arr">→</span>
+            </button>
+            <button
+              type="button"
+              className="auth-link"
+              disabled={busyId != null}
+              onClick={clear}
+            >
+              장바구니 비우기
+            </button>
+          </div>
+        </div>
+      )}
+    </AccountLayout>
   );
 }

@@ -1,5 +1,5 @@
-import { Footer, goLogin, navigate } from '../../components';
-import { useAuth } from '../../context/Auth';
+import { Footer, navigate } from '../../components';
+import { AuthLoading, useAuth, useRequireAuth } from '../../context/Auth';
 
 export const ACCOUNT_NAV = [
   { id: 'home', path: '/account', label: 'Overview' },
@@ -22,29 +22,10 @@ export function AccountBack() {
 }
 
 export default function AccountLayout({ section, eyebrow, title, italic, lead, children }) {
-  const { user, ready, isAdmin, logout } = useAuth();
+  const { allowed } = useRequireAuth();
+  const { user, isAdmin, logout } = useAuth();
 
-  if (!ready || !user) {
-    return (
-      <main className="page-enter auth-page">
-        <section className="auth-page__inner auth-page__inner--center">
-          {!ready ? (
-            <p className="eyebrow">Loading…</p>
-          ) : (
-            <>
-              <div className="eyebrow" style={{ marginBottom: 20 }}>Account</div>
-              <h1 className="display" style={{ fontSize: 'clamp(32px, 5vw, 48px)', marginBottom: 20 }}>
-                Sign in <span className="display-italic">to continue.</span>
-              </h1>
-              <button type="button" className="btn dark" onClick={() => goLogin()}>
-                Sign in <span className="arr">→</span>
-              </button>
-            </>
-          )}
-        </section>
-      </main>
-    );
-  }
+  if (!allowed) return <AuthLoading />;
 
   return (
     <main className="page-enter account-page">

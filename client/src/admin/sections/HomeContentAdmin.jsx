@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
-import { getAdminState, updateAdminState } from '../store';
+import { getAdminState, cacheApiSnapshot } from '../store';
 import { CompactField, FeLink } from '../components';
 import { AdminSplit } from '../AdminSplit';
 import { useCatalog } from '../../context/CatalogContext';
@@ -68,13 +68,13 @@ export default function HomeContentAdmin() {
     setError('');
     setSaving(true);
     try {
-      if (isAdmin) {
-        await apiAdminPutContent('home', home);
-        updateAdminState((s) => ({ ...s, home }));
-        await refreshContent();
-      } else {
-        updateAdminState((s) => ({ ...s, home }));
+      if (!isAdmin) {
+        setError('홈 콘텐츠 저장은 ADMIN 로그인이 필요합니다.');
+        return;
       }
+      await apiAdminPutContent('home', home);
+      cacheApiSnapshot({ home });
+      await refreshContent();
       addLog('홈 콘텐츠 저장');
       showToast('홈 콘텐츠를 저장했습니다');
     } catch (err) {
@@ -162,22 +162,13 @@ export default function HomeContentAdmin() {
 
         <section className="admin-panel">
           <div className="admin-panel__head">
-            <span className="admin-panel__title">마키 · 저널</span>
+            <span className="admin-panel__title">마키</span>
           </div>
           <div className="admin-field-grid">
             <CompactField label="마키 텍스트" note="줄바꿈 구분" span>
               <textarea
                 value={(home.marqueeItems || []).join('\n')}
                 onChange={(e) => set('marqueeItems', e.target.value.split('\n').filter(Boolean))}
-              />
-            </CompactField>
-            <CompactField label="저널 프리뷰 개수">
-              <input
-                type="number"
-                min={0}
-                max={6}
-                value={home.journalPreviewCount ?? 3}
-                onChange={(e) => set('journalPreviewCount', Number(e.target.value))}
               />
             </CompactField>
           </div>

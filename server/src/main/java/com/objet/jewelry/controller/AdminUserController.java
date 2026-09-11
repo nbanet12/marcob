@@ -83,7 +83,7 @@ public class AdminUserController {
                 .map(OrderDto::from)
                 .toList();
         List<InquiryDto> inquiries = inquiryService.listForUser(id);
-        List<CustomRequestDto> customs = customRequestService.listForUser(id);
+        List<CustomRequestDto> customs = customRequestService.listForUserAdmin(id);
         long spend = userOrders.stream()
                 .filter(o -> "PAID".equals(o.paymentStatus()))
                 .mapToLong(OrderDto::totalAmount)
@@ -115,7 +115,7 @@ public class AdminUserController {
     @GetMapping("/{id}/custom-requests")
     public List<CustomRequestDto> customRequests(@PathVariable UUID id) {
         requireUser(id);
-        return customRequestService.listForUser(id);
+        return customRequestService.listForUserAdmin(id);
     }
 
     @PutMapping("/{id}")

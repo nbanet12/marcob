@@ -1,5 +1,6 @@
 package com.objet.jewelry.cms;
 
+import com.objet.jewelry.support.CsvEscaper;
 import java.time.Instant;
 import java.util.List;
 import java.util.UUID;
@@ -67,5 +68,19 @@ public class NewsletterService {
     public void unsubscribe(String email) {
         String normalized = email == null ? "" : email.trim().toLowerCase();
         repository.findByEmailIgnoreCase(normalized).ifPresent(repository::delete);
+    }
+
+    @Transactional(readOnly = true)
+    public String exportCsv() {
+        StringBuilder csv = new StringBuilder();
+        csv.append('\uFEFF');
+        csv.append("email,createdAt\n");
+        for (SubscriberDto row : list()) {
+            csv.append(CsvEscaper.field(row.email()))
+                    .append(',')
+                    .append(CsvEscaper.field(row.createdAt() == null ? "" : row.createdAt().toString()))
+                    .append('\n');
+        }
+        return csv.toString();
     }
 }

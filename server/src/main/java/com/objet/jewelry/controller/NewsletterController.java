@@ -8,6 +8,9 @@ import jakarta.validation.constraints.NotBlank;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
+import org.springframework.http.HttpHeaders;
+import org.springframework.http.MediaType;
+import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.DeleteMapping;
@@ -49,6 +52,15 @@ public class NewsletterController {
     @PreAuthorize("hasRole('ADMIN')")
     public List<NewsletterService.SubscriberDto> list() {
         return newsletter.list();
+    }
+
+    @GetMapping(value = "/api/admin/newsletter.csv", produces = "text/csv;charset=UTF-8")
+    @PreAuthorize("hasRole('ADMIN')")
+    public ResponseEntity<String> csv() {
+        return ResponseEntity.ok()
+                .header(HttpHeaders.CONTENT_DISPOSITION, "attachment; filename=\"newsletter.csv\"")
+                .contentType(new MediaType("text", "csv"))
+                .body(newsletter.exportCsv());
     }
 
     @DeleteMapping("/api/admin/newsletter/{id}")

@@ -17,7 +17,7 @@ export default function CustomRequestsAdmin() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [openId, setOpenId] = useState(null);
-  const [form, setForm] = useState({ status: 'SUBMITTED', adminNote: '' });
+  const [form, setForm] = useState({ status: 'SUBMITTED', adminNote: '', quoteAmount: '', etaNote: '' });
   const [saving, setSaving] = useState(false);
   const [saveError, setSaveError] = useState('');
   const [filter, setFilter] = useState('all');
@@ -44,14 +44,24 @@ export default function CustomRequestsAdmin() {
     }
     setOpenId(item.id);
     setSaveError('');
-    setForm({ status: item.status, adminNote: item.adminNote || '' });
+    setForm({
+      status: item.status,
+      adminNote: item.adminNote || '',
+      quoteAmount: item.quoteAmount != null ? String(item.quoteAmount) : '',
+      etaNote: item.etaNote || '',
+    });
   };
 
   const save = async (id) => {
     setSaving(true);
     setSaveError('');
     try {
-      const updated = await apiAdminPatchCustomRequest(id, form);
+      const updated = await apiAdminPatchCustomRequest(id, {
+        status: form.status,
+        adminNote: form.adminNote,
+        quoteAmount: form.quoteAmount === '' ? 0 : Number(form.quoteAmount),
+        etaNote: form.etaNote,
+      });
       setItems((prev) => prev.map((it) => (it.id === id ? updated : it)));
       setOpenId(null);
     } catch (err) {
@@ -95,6 +105,7 @@ export default function CustomRequestsAdmin() {
             <tr>
               <th>제목</th>
               <th>상태</th>
+              <th>견적</th>
               <th>일시</th>
               <th></th>
             </tr>
@@ -105,6 +116,9 @@ export default function CustomRequestsAdmin() {
                 <tr>
                   <td>{it.title}</td>
                   <td>{STATUS_LABEL[it.status] || it.status}</td>
+                  <td style={{ fontSize: 12, color: 'var(--pewter)', whiteSpace: 'nowrap' }}>
+                    {it.quoteAmount ? `₩ ${Number(it.quoteAmount).toLocaleString('en-US')}` : '—'}
+                  </td>
                   <td style={{ fontSize: 12, color: 'var(--pewter)' }}>{(it.createdAt || '').slice(0, 10)}</td>
                   <td>
                     <button type="button" className="admin-btn" onClick={() => open(it)}>
@@ -114,7 +128,7 @@ export default function CustomRequestsAdmin() {
                 </tr>
                 {openId === it.id ? (
                   <tr>
-                    <td colSpan={4}>
+                    <td colSpan={5}>
                       <div className="admin-card">
                         <p style={{ fontSize: 13, lineHeight: 1.7, marginBottom: 12, whiteSpace: 'pre-wrap' }}>{it.description}</p>
                         {saveError ? <div className="admin-alert admin-alert--error">{saveError}</div> : null}
@@ -122,6 +136,22 @@ export default function CustomRequestsAdmin() {
                           <select value={form.status} onChange={(e) => setForm((f) => ({ ...f, status: e.target.value }))}>
                             {STATUSES.map((s) => <option key={s} value={s}>{STATUS_LABEL[s]}</option>)}
                           </select>
+                        </AdminField>
+                        <AdminField label="견적 금액 (원)">
+                          <input
+                            type="number"
+                            min="0"
+                            value={form.quoteAmount}
+                            onChange={(e) => setForm((f) => ({ ...f, quoteAmount: e.target.value }))}
+                            placeholder="고객 화면에는 보이지 않습니다"
+                          />
+                        </AdminField>
+                        <AdminField label="기간 메모">
+                          <input
+                            value={form.etaNote}
+                            onChange={(e) => setForm((f) => ({ ...f, etaNote: e.target.value }))}
+                            placeholder="예: 상담 후 3–4주. 메일로 안내"
+                          />
                         </AdminField>
                         <AdminField label="관리자 메모">
                           <textarea
@@ -141,7 +171,7 @@ export default function CustomRequestsAdmin() {
               </Fragment>
             ))}
             {!filtered.length ? (
-              <tr><td colSpan={4} style={{ textAlign: 'center', color: 'var(--pewter)', padding: 24 }}>신청 내역이 없습니다.</td></tr>
+              <tr><td colSpan={5} style={{ textAlign: 'center', color: 'var(--pewter)', padding: 24 }}>신청 내역이 없습니다.</td></tr>
             ) : null}
           </tbody>
         </table>

@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
-import { updateAdminState, resetAdminState } from '../store';
+import { cacheApiSnapshot, resetAdminState } from '../store';
 import { CompactField, ToggleRow } from '../components';
 import { useCatalog } from '../../context/CatalogContext';
 import { useAuth } from '../../context/Auth';
@@ -25,13 +25,13 @@ export default function SettingsAdmin() {
     setError('');
     setSaving(true);
     try {
-      if (isAdmin) {
-        await apiAdminPutContent('settings', settings);
-        updateAdminState((s) => ({ ...s, settings }));
-        await refreshContent();
-      } else {
-        updateAdminState((s) => ({ ...s, settings }));
+      if (!isAdmin) {
+        setError('설정 저장은 ADMIN 로그인이 필요합니다.');
+        return;
       }
+      await apiAdminPutContent('settings', settings);
+      cacheApiSnapshot({ settings });
+      await refreshContent();
       addLog('사이트 설정 저장');
       showToast('설정을 저장했습니다');
     } catch (err) {
@@ -66,6 +66,47 @@ export default function SettingsAdmin() {
             </CompactField>
             <CompactField label="연락 이메일" span>
               <input type="email" value={settings.contactEmail || ''} onChange={(e) => set('contactEmail', e.target.value)} />
+            </CompactField>
+            <CompactField label="A/S 전화" span>
+              <input value={settings.asPhone || ''} onChange={(e) => set('asPhone', e.target.value)} placeholder="없으면 이메일만 표시" />
+            </CompactField>
+          </div>
+        </section>
+        <section className="admin-panel">
+          <div className="admin-panel__head">
+            <span className="admin-panel__title">사업자 · 통신판매 표시</span>
+          </div>
+          <p className="admin-muted" style={{ margin: '0 0 16px', fontSize: 13, color: 'var(--pewter)' }}>
+            값이 있는 항목만 푸터에 나갑니다. 실결제 라이브 키는 사업자·통신판매 번호를 채운 뒤에 넣습니다.
+          </p>
+          <div className="admin-field-grid">
+            <CompactField label="상호">
+              <input value={settings.legalName || ''} onChange={(e) => set('legalName', e.target.value)} />
+            </CompactField>
+            <CompactField label="대표자">
+              <input value={settings.ceoName || ''} onChange={(e) => set('ceoName', e.target.value)} />
+            </CompactField>
+            <CompactField label="사업장 주소" span>
+              <input value={settings.businessAddress || ''} onChange={(e) => set('businessAddress', e.target.value)} />
+            </CompactField>
+            <CompactField label="대표 전화">
+              <input value={settings.businessPhone || ''} onChange={(e) => set('businessPhone', e.target.value)} />
+            </CompactField>
+            <CompactField label="사업자등록번호">
+              <input value={settings.businessNumber || ''} onChange={(e) => set('businessNumber', e.target.value)} />
+            </CompactField>
+            <CompactField label="통신판매업 신고번호">
+              <input value={settings.mailOrderNumber || ''} onChange={(e) => set('mailOrderNumber', e.target.value)} />
+            </CompactField>
+            <CompactField label="신고 기관">
+              <input value={settings.mailOrderOffice || ''} onChange={(e) => set('mailOrderOffice', e.target.value)} placeholder="예: 서울특별시" />
+            </CompactField>
+            <CompactField label="호스팅 제공자" span>
+              <input
+                value={settings.hostingProvider || ''}
+                onChange={(e) => set('hostingProvider', e.target.value)}
+                placeholder="Vercel (웹), Amazon Web Services (API·DB)"
+              />
             </CompactField>
           </div>
         </section>

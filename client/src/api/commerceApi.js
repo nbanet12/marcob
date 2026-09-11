@@ -184,6 +184,31 @@ export const apiUnsubscribeNewsletter = () =>
 export const apiAdminNewsletter = () => request('/api/admin/newsletter');
 export const apiAdminDeleteNewsletter = (id) => request(`/api/admin/newsletter/${id}`, { method: 'DELETE' });
 
+export async function apiAdminNewsletterCsv() {
+  const headers = {};
+  const token = getToken();
+  if (token) headers.Authorization = `Bearer ${token}`;
+  const res = await fetch(`${API_BASE}/api/admin/newsletter.csv`, { headers });
+  if (!res.ok) {
+    let data = {};
+    try {
+      data = await res.json();
+    } catch {
+      data = {};
+    }
+    throw new Error(data.message || data.error || `CSV를 받지 못했습니다. (${res.status})`);
+  }
+  const blob = await res.blob();
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = 'newsletter.csv';
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  URL.revokeObjectURL(url);
+}
+
 export const apiAdminDashboard = () => request('/api/admin/dashboard');
 export const apiAdminUsers = () => request('/api/admin/users');
 export const apiAdminUpdateUserRole = (id, role) =>

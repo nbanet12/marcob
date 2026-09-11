@@ -157,6 +157,13 @@ export function productToApiBody(form) {
       : null,
     showBeforeOpen: !!form.showBeforeOpen,
     sortOrder: Number(form.sortOrder) || 0,
+    weightNote: (form.weightNote || '').trim(),
+    originCountry: (form.originCountry || '').trim(),
+    manufacturer: (form.manufacturer || '').trim(),
+    wearCaution: (form.wearCaution || '').trim(),
+    gemGrade: (form.gemGrade || '').trim(),
+    warrantyNote: (form.warrantyNote || '').trim(),
+    qualityGuarantee: (form.qualityGuarantee || '').trim(),
   };
 }
 

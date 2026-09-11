@@ -21,7 +21,9 @@ import { shopProductPath } from '../lib/productRoutes';
 import PdpGallery from '../components/pdp/PdpGallery';
 import PdpDetailStack from '../components/pdp/PdpDetailStack';
 import PdpImage from '../components/pdp/PdpImage';
+import { disclosureRows } from '../lib/productDisclosure';
 import { setBuyNowItem } from '../lib/buyNow';
+import { hasEngraving, sanitizeEngraving } from '../lib/engraving';
 import {
   apiAddToCart,
   apiAddWishlist,
@@ -62,13 +64,17 @@ export default function Detail({ id }) {
   const [buyBusy, setBuyBusy] = useState(false);
   const [wishBusy, setWishBusy] = useState(false);
   const [sizeGuideOpen, setSizeGuideOpen] = useState(false);
-  const [engravingOpen, setEngravingOpen] = useState(false);
   const [engraving, setEngraving] = useState('');
 
   useEffect(() => {
-    setSize(pickDefaultSize(sizeStock));
     setEngraving('');
-    setEngravingOpen(false);
+  }, [product?.id]);
+
+  useEffect(() => {
+    setSize((current) => {
+      if (sizeStock.some((row) => row.label === current && row.quantity > 0)) return current;
+      return pickDefaultSize(sizeStock);
+    });
   }, [product?.id, sizeStock]);
 
   useEffect(() => {
@@ -120,7 +126,15 @@ export default function Detail({ id }) {
     ? PRODUCTS.filter((p) => p.id !== product.id && p.cat === product.cat).slice(0, 4)
     : [];
 
-  const engravingValue = engraving.trim().slice(0, 12);
+  const engravingValue = sanitizeEngraving(engraving).trim();
+
+  const setEngravingFromInput = (raw, composingNow) => {
+    if (composingNow) {
+      setEngraving(String(raw ?? '').slice(0, 12));
+      return;
+    }
+    setEngraving(sanitizeEngraving(raw));
+  };
 
   const addToCart = async () => {
     if (!canBuy || product.idx == null) return;
@@ -177,7 +191,7 @@ export default function Detail({ id }) {
   };
 
   if (!product) {
-    if (catalogSource === 'static') {
+    if (catalogSource === 'loading') {
       return (
         <main className="page-enter">
           <section style={{ padding: 'calc(var(--nav-h) + 120px) var(--gx)' }}>
@@ -301,28 +315,40 @@ export default function Detail({ id }) {
             </div>
           </div>
 
-          <div className={`pdp-buy__engrave${engravingOpen ? ' is-open' : ''}`}>
+          <div className="pdp-buy__engrave is-open">
             <div style={{ flex: 1, minWidth: 0 }}>
-              <div className="eyebrow" style={{ marginBottom: 6 }}>Engraving</div>
-              <div style={{ fontSize: 13, color: 'var(--ink-2)' }}>Complimentary, up to 12 characters</div>
-              {engravingOpen ? (
-                <input
-                  className="pdp-buy__engrave-input"
-                  value={engraving}
-                  maxLength={12}
-                  autoFocus
-                  placeholder="Your mark"
-                  onChange={(e) => setEngraving(e.target.value.slice(0, 12))}
-                />
-              ) : null}
+              <label className="eyebrow" htmlFor="pdp-engraving" style={{ display: 'block', marginBottom: 6 }}>
+                Engraving
+              </label>
+              <div style={{ fontSize: 13, color: 'var(--ink-2)' }}>Complimentary · 12 characters, Latin only</div>
+              <input
+                id="pdp-engraving"
+                className="pdp-buy__engrave-input"
+                type="text"
+                inputMode="text"
+                autoComplete="off"
+                autoCorrect="off"
+                spellCheck={false}
+                value={engraving}
+                maxLength={12}
+                placeholder="A.B. or 12.01"
+                onChange={(e) => setEngravingFromInput(e.target.value, e.nativeEvent.isComposing)}
+                onCompositionEnd={(e) => setEngraving(sanitizeEngraving(e.currentTarget.value))}
+              />
+              <div style={{ fontSize: 11, color: 'var(--pewter)', marginTop: 8, lineHeight: 1.5 }}>
+                영문, 숫자, 공백, - . 만 가능합니다. 한글은 새기지 않습니다.
+                {hasEngraving(engravingValue) ? ' 각인 상품은 단순 변심 교환·반품이 불가합니다.' : ''}
+              </div>
             </div>
-            <button
-              type="button"
-              className="pdp-buy__engrave-btn"
-              onClick={() => setEngravingOpen((open) => !open)}
-            >
-              {engravingOpen ? (engravingValue ? 'Saved' : 'Close') : (engravingValue ? 'Edit →' : 'Add →')}
-            </button>
+            {engravingValue ? (
+              <button
+                type="button"
+                className="pdp-buy__engrave-btn"
+                onClick={() => setEngraving('')}
+              >
+                Clear
+              </button>
+            ) : null}
           </div>
 
           {settings.reservationEnabled !== false ? (
@@ -386,9 +412,9 @@ export default function Detail({ id }) {
 
           <div className="pdp-buy__trust">
             {[
-              { h: 'Made to order',  s: '14 day lead time' },
-              { h: 'Lifetime care',  s: 'Free repolishing' },
-              { h: 'Worldwide ship.', s: 'EMS, signed' },
+              { h: 'Made to order',  s: '14 business days' },
+              { h: 'Atelier care',  s: 'One complimentary repolish within 24 months' },
+              { h: 'Korea shipping', s: 'Free nationwide, including Jeju' },
               { h: 'Atelier visit',  s: 'By appointment' },
             ].map((x, i) => (
               <div key={i}>
@@ -421,6 +447,25 @@ export default function Detail({ id }) {
                 </div>
               </Reveal>
             ))}
+          </div>
+        </div>
+      </section>
+
+      <section className="pdp-section" aria-labelledby="pdp-disclosure-title">
+        <div className="hr-strong" />
+        <div className="pdp-strip">
+          <div className="pdp-disclosure-wrap">
+            <h2 id="pdp-disclosure-title" className="eyebrow" style={{ marginBottom: 20 }}>상품정보제공고시</h2>
+            <table className="pdp-disclosure">
+              <tbody>
+                {disclosureRows(product, { size, settings }).map(([k, v]) => (
+                  <tr key={k}>
+                    <th scope="row">{k}</th>
+                    <td>{v}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
           </div>
         </div>
       </section>

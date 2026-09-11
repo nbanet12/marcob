@@ -5,11 +5,13 @@ import com.objet.jewelry.auth.AppUserRepository;
 import com.objet.jewelry.cart.CartItemEntity;
 import com.objet.jewelry.cart.CartRepository;
 import com.objet.jewelry.catalog.ProductEntity;
+import com.objet.jewelry.catalog.ProductPurchaseRules;
 import com.objet.jewelry.catalog.ProductRepository;
-import com.objet.jewelry.catalog.ProductSizeEmbeddable;
 import com.objet.jewelry.notification.NotificationService;
 import com.objet.jewelry.order.AdminOrderUpdateRequest;
+import com.objet.jewelry.order.CarrierTracking;
 import com.objet.jewelry.order.CreateOrderRequest;
+import com.objet.jewelry.order.EngravingRules;
 import com.objet.jewelry.order.OrderDto;
 import com.objet.jewelry.order.OrderEntity;
 import com.objet.jewelry.order.OrderItemEntity;
@@ -26,8 +28,9 @@ import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
-import java.util.Optional;
 import java.util.UUID;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -35,6 +38,8 @@ import org.springframework.web.server.ResponseStatusException;
 
 @Service
 public class OrderService {
+
+    private static final Logger log = LoggerFactory.getLogger(OrderService.class);
 
     private static final List<OrderStatus> FORWARD_FLOW = List.of(
             OrderStatus.PLACED, OrderStatus.ACCEPTED, OrderStatus.IN_PRODUCTION,
@@ -80,18 +85,18 @@ public class OrderService {
                 throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "장바구니가 비어 있습니다.");
             }
             for (CartItemEntity cartItem : cartItems) {
-                ProductEntity product = productRepository.findById(cartItem.getProductId())
+                ProductEntity product = productRepository.lockById(cartItem.getProductId())
                         .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "상품을 찾을 수 없습니다."));
-                lines.add(new ResolvedLine(product, cartItem.getSizeLabel(), cartItem.getQuantity(), cartItem.getEngraving()));
+                lines.add(new ResolvedLine(product, cartItem.getSizeLabel(), cartItem.getQuantity(), EngravingRules.normalize(cartItem.getEngraving())));
             }
         } else {
             if (request.items() == null || request.items().isEmpty()) {
                 throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "주문 항목이 없습니다.");
             }
             for (OrderItemRequest item : request.items()) {
-                ProductEntity product = productRepository.findByIdx(item.productIdx())
+                ProductEntity product = productRepository.lockByIdx(item.productIdx())
                         .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "상품을 찾을 수 없습니다: " + item.productIdx()));
-                lines.add(new ResolvedLine(product, item.size(), item.quantity(), item.engraving()));
+                lines.add(new ResolvedLine(product, item.size(), item.quantity(), EngravingRules.normalize(item.engraving())));
             }
         }
 
@@ -112,6 +117,7 @@ public class OrderService {
 
         long total = 0;
         for (ResolvedLine line : lines) {
+            ProductPurchaseRules.requirePurchasable(line.product());
             decrementStock(line.product(), line.sizeLabel(), line.quantity());
             productRepository.save(line.product());
             long unitPrice = line.product().getPrice();
@@ -143,33 +149,84 @@ public class OrderService {
         if (order.getPaymentStatus() == PaymentStatus.PAID) {
             return OrderDto.from(order);
         }
-        if (order.getPaymentStatus() != PaymentStatus.PENDING) {
-            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "결제할 수 없는 주문입니다.");
-        }
         if (request.amount() != null && request.amount() != order.getTotalAmount()) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "결제 금액이 주문 금액과 다릅니다.");
         }
-
         TossConfirmResponse toss = tossPaymentsClient.confirm(
                 request.paymentKey(),
                 order.getRef(),
                 order.getTotalAmount()
         );
+        return settlePaid(order, toss, request.paymentKey());
+    }
+
+    @Transactional
+    public OrderDto confirmFromWebhook(String paymentKey, String orderId) {
+        OrderEntity order = orderRepository.findByRef(orderId)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "주문을 찾을 수 없습니다."));
+        if (order.getPaymentStatus() == PaymentStatus.PAID) {
+            return OrderDto.from(order);
+        }
+        TossConfirmResponse fetched = tossPaymentsClient.getPayment(paymentKey);
+        if (fetched.orderId() != null && !fetched.orderId().equals(order.getRef())) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "주문번호가 결제 정보와 다릅니다.");
+        }
+        if (isDone(fetched.status())) {
+            return settlePaid(order, fetched, paymentKey);
+        }
+        if (isConfirmable(fetched.status())) {
+            TossConfirmResponse confirmed = tossPaymentsClient.confirm(
+                    paymentKey,
+                    order.getRef(),
+                    order.getTotalAmount()
+            );
+            return settlePaid(order, confirmed, paymentKey);
+        }
+        log.warn("toss webhook not settled orderId={} tossStatus={}", orderId, fetched.status());
+        return OrderDto.from(order);
+    }
+
+    private OrderDto settlePaid(OrderEntity order, TossConfirmResponse toss, String fallbackPaymentKey) {
+        if (order.getPaymentStatus() == PaymentStatus.PAID) {
+            return OrderDto.from(order);
+        }
+        if (order.getPaymentStatus() != PaymentStatus.PENDING) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "결제할 수 없는 주문입니다.");
+        }
         if (toss.totalAmount() != null && toss.totalAmount() != order.getTotalAmount()) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "결제 금액이 주문 금액과 다릅니다.");
         }
+        if (toss.status() != null && !isDone(toss.status())) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "결제가 완료되지 않았습니다.");
+        }
 
         order.setPaymentStatus(PaymentStatus.PAID);
-        order.setPaymentKey(toss.paymentKey() != null ? toss.paymentKey() : request.paymentKey());
+        order.setPaymentKey(toss.paymentKey() != null ? toss.paymentKey() : fallbackPaymentKey);
         order.setPaymentMethod(toss.methodLabel());
         order.setPaidAt(Instant.now());
+        if (order.getStatus() == OrderStatus.PLACED) {
+            order.setStatus(OrderStatus.ACCEPTED);
+        }
         order.touch();
         orderRepository.save(order);
 
         if (order.isFromCart()) {
-            cartRepository.deleteAllByUserId(userId);
+            cartRepository.deleteAllByUserId(order.getUserId());
         }
+        notificationService.notifyPaid(order.getRef(), order.getCustomerEmail(), order.getTotalAmount());
         return OrderDto.from(order);
+    }
+
+    private static boolean isDone(String status) {
+        return status != null && "DONE".equalsIgnoreCase(status);
+    }
+
+    private static boolean isConfirmable(String status) {
+        if (status == null || status.isBlank()) {
+            return true;
+        }
+        String normalized = status.trim().toUpperCase(Locale.ROOT);
+        return "READY".equals(normalized) || "IN_PROGRESS".equals(normalized);
     }
 
     @Transactional
@@ -183,6 +240,8 @@ public class OrderService {
             return OrderDto.from(order);
         }
         if (order.getPaymentStatus() == PaymentStatus.PENDING) {
+            log.warn("payment failed orderId={} code={} message={}",
+                    request.orderId(), request.code(), request.message());
             restoreStock(order);
             order.setPaymentStatus(PaymentStatus.FAILED);
             order.setStatus(OrderStatus.CANCELLED);
@@ -236,38 +295,19 @@ public class OrderService {
     }
 
     private void decrementStock(ProductEntity product, String sizeLabel, int quantity) {
-        if (product.getSizes().isEmpty()) {
-            return;
-        }
-        ProductSizeEmbeddable size = findSize(product, sizeLabel)
-                .orElseThrow(() -> new ResponseStatusException(
-                        HttpStatus.BAD_REQUEST,
-                        "선택한 사이즈를 찾을 수 없습니다: " + product.getName() + " (" + sizeLabel + ")"
-                ));
-        if (size.getQuantity() < quantity) {
-            throw new ResponseStatusException(
-                    HttpStatus.BAD_REQUEST,
-                    "재고가 부족합니다: " + product.getName() + " (" + size.getLabel() + ")"
-            );
-        }
-        size.setQuantity(size.getQuantity() - quantity);
+        ProductPurchaseRules.requireStock(product, sizeLabel, quantity);
+        ProductPurchaseRules.findSize(product, sizeLabel)
+                .ifPresent(size -> size.setQuantity(size.getQuantity() - quantity));
     }
 
     private void restoreStock(OrderEntity order) {
         for (OrderItemEntity item : order.getItems()) {
             productRepository.findById(item.getProductId()).ifPresent(product -> {
-                findSize(product, item.getSizeLabel()).ifPresent(size ->
+                ProductPurchaseRules.findSize(product, item.getSizeLabel()).ifPresent(size ->
                         size.setQuantity(size.getQuantity() + item.getQuantity()));
                 productRepository.save(product);
             });
         }
-    }
-
-    private Optional<ProductSizeEmbeddable> findSize(ProductEntity product, String sizeLabel) {
-        String target = sizeLabel == null ? "" : sizeLabel.trim();
-        return product.getSizes().stream()
-                .filter(sz -> sz.getLabel() != null && sz.getLabel().trim().equalsIgnoreCase(target))
-                .findFirst();
     }
 
     private String generateRef() {
@@ -330,32 +370,15 @@ public class OrderService {
             order.setPaymentStatus(parsePaymentStatus(request.paymentStatus()));
         }
 
+        boolean dispatchReady = canAutoShip(order);
         if (request.status() != null && !request.status().isBlank()) {
             OrderStatus target = parseStatus(request.status());
-            validateTransition(order.getStatus(), target);
-
-            if (target == OrderStatus.SHIPPING) {
-                if (order.getTrackingNumber() == null || order.getTrackingNumber().isBlank()) {
-                    throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "운송장 번호가 필요합니다.");
-                }
-                if (order.getShippedAt() == null) {
-                    order.setShippedAt(Instant.now());
-                }
-                order.setStatus(target);
-                if (!order.isNotifiedShipped()) {
-                    notificationService.notifyShipped(order.getRef(), order.getCustomerEmail(), order.getCustomerPhone());
-                    order.setNotifiedShipped(true);
-                }
-            } else if (target == OrderStatus.CANCELLED) {
-                refundPaidIfNeeded(order, "관리자 취소");
-                restoreStock(order);
-                order.setStatus(target);
-            } else if (target == OrderStatus.REFUNDED) {
-                refundPaidIfNeeded(order, "관리자 환불");
-                order.setStatus(target);
-            } else {
-                order.setStatus(target);
+            if (dispatchReady && isPreShip(order.getStatus()) && isPreShip(target)) {
+                target = OrderStatus.SHIPPING;
             }
+            applyStatus(order, target);
+        } else if (dispatchReady) {
+            applyStatus(order, OrderStatus.SHIPPING);
         }
 
         order.touch();
@@ -388,6 +411,7 @@ public class OrderService {
         order.setNote(note);
         order.touch();
         orderRepository.save(order);
+        notificationService.notifyCancelled(order.getRef(), order.getCustomerEmail(), order.getStatus().name());
         return OrderDto.from(order);
     }
 
@@ -407,7 +431,14 @@ public class OrderService {
         if (order.getStatus() != OrderStatus.SHIPPING && order.getStatus() != OrderStatus.DELIVERED) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "배송 중인 주문만 알림을 보낼 수 있습니다.");
         }
-        notificationService.notifyShipped(order.getRef(), order.getCustomerEmail(), order.getCustomerPhone());
+        notificationService.notifyShipped(
+                order.getRef(),
+                order.getCustomerEmail(),
+                order.getCustomerPhone(),
+                order.getCarrier(),
+                order.getTrackingNumber(),
+                CarrierTracking.trackingUrl(order.getCarrier(), order.getTrackingNumber())
+        );
         order.setNotifiedShipped(true);
         order.touch();
         return OrderDto.from(orderRepository.save(order));
@@ -427,6 +458,59 @@ public class OrderService {
         } catch (IllegalArgumentException ex) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "잘못된 결제 상태입니다: " + value);
         }
+    }
+
+    private void applyStatus(OrderEntity order, OrderStatus target) {
+        validateTransition(order.getStatus(), target);
+
+        if (target == OrderStatus.SHIPPING) {
+            if (order.getTrackingNumber() == null || order.getTrackingNumber().isBlank()
+                    || order.getCarrier() == null || order.getCarrier().isBlank()) {
+                throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "운송장 번호와 택배사가 필요합니다.");
+            }
+            if (order.getShippedAt() == null) {
+                order.setShippedAt(Instant.now());
+            }
+            order.setStatus(target);
+            if (!order.isNotifiedShipped()) {
+                notificationService.notifyShipped(
+                        order.getRef(),
+                        order.getCustomerEmail(),
+                        order.getCustomerPhone(),
+                        order.getCarrier(),
+                        order.getTrackingNumber(),
+                        CarrierTracking.trackingUrl(order.getCarrier(), order.getTrackingNumber())
+                );
+                order.setNotifiedShipped(true);
+            }
+            return;
+        }
+        if (target == OrderStatus.CANCELLED) {
+            refundPaidIfNeeded(order, "관리자 취소");
+            restoreStock(order);
+            order.setStatus(target);
+            notificationService.notifyCancelled(order.getRef(), order.getCustomerEmail(), target.name());
+            return;
+        }
+        if (target == OrderStatus.REFUNDED) {
+            refundPaidIfNeeded(order, "관리자 환불");
+            order.setStatus(target);
+            notificationService.notifyCancelled(order.getRef(), order.getCustomerEmail(), target.name());
+            return;
+        }
+        order.setStatus(target);
+    }
+
+    private static boolean canAutoShip(OrderEntity order) {
+        return isPreShip(order.getStatus())
+                && order.getTrackingNumber() != null && !order.getTrackingNumber().isBlank()
+                && order.getCarrier() != null && !order.getCarrier().isBlank();
+    }
+
+    private static boolean isPreShip(OrderStatus status) {
+        return status == OrderStatus.PLACED
+                || status == OrderStatus.ACCEPTED
+                || status == OrderStatus.IN_PRODUCTION;
     }
 
     private void validateTransition(OrderStatus current, OrderStatus target) {

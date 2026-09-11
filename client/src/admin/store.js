@@ -1,7 +1,7 @@
 import { PRODUCTS as DEFAULT_PRODUCTS, COLLECTIONS as DEFAULT_COLLECTIONS } from '../data/index.js';
 
 const STORAGE_KEY = 'marcob-admin-data';
-const VERSION = 1;
+const VERSION = 2;
 
 const DEFAULT_HOME = {
   heroLine1: 'Quiet',
@@ -42,74 +42,31 @@ const DEFAULT_SETTINGS = {
   reservationEnabled: true,
   footerNewsletterEnabled: true,
   contactEmail: 'hello@marcob.studio',
+  hostingProvider: 'Vercel (웹), Amazon Web Services (API·DB)',
+  legalName: '',
+  ceoName: '',
+  businessAddress: '',
+  businessPhone: '',
+  businessNumber: '',
+  mailOrderNumber: '',
+  mailOrderOffice: '',
+  asPhone: '',
   footerCols: [
-    { h: 'Shop', items: ['New edition', 'Rings', 'Necklaces', 'Earrings', 'Objects', 'Archive'] },
-    { h: 'Atelier', items: ['The studio', 'Casting', 'Care guide', 'Engraving', 'Repairs'] },
-    { h: 'House', items: ['Journal', 'Stockists', 'Press', 'Contact', '@marcob.studio'] },
+    { h: 'Shop', items: ['Shop', 'Collections', 'Recommend'] },
+    { h: 'Atelier', items: ['Story', 'Care', 'Visit'] },
+    { h: 'House', items: ['Shipping & returns', 'Terms', 'Privacy', 'Contact'] },
   ],
 };
-
-const DEFAULT_ORDERS = [
-  {
-    id: 'ord-001',
-    ref: 'RSV-2026-0142',
-    customerName: '김서연',
-    customerEmail: 'seoyeon@example.com',
-    productId: 'halo-narrow',
-    productName: 'Halo, narrow',
-    size: '11',
-    status: 'pending',
-    type: 'reservation',
-    amount: 1240000,
-    createdAt: '2026-06-01T10:30:00Z',
-    note: '각인: S.Y.',
-  },
-  {
-    id: 'ord-002',
-    ref: 'RSV-2026-0141',
-    customerName: 'Lee Min',
-    customerEmail: 'min.lee@example.com',
-    productId: 'anchor-chain',
-    productName: 'Anchor chain',
-    size: '45 cm',
-    status: 'confirmed',
-    type: 'reservation',
-    amount: 2180000,
-    createdAt: '2026-05-28T14:00:00Z',
-    note: '',
-  },
-  {
-    id: 'ord-003',
-    ref: 'BAG-2026-0088',
-    customerName: '박지훈',
-    customerEmail: 'jihoon@example.com',
-    productId: 'comma-stud',
-    productName: 'Comma stud',
-    size: 'Pair',
-    status: 'shipped',
-    type: 'order',
-    amount: 320000,
-    createdAt: '2026-05-20T09:15:00Z',
-    note: '',
-  },
-];
-
-const DEFAULT_CUSTOMERS = [
-  { id: 'u-demo-1', name: '김서연', email: 'seoyeon@example.com', role: 'USER', createdAt: '2026-03-12' },
-  { id: 'u-demo-2', name: 'Lee Min', email: 'min.lee@example.com', role: 'USER', createdAt: '2026-02-08' },
-  { id: 'u-demo-3', name: '박지훈', email: 'jihoon@example.com', role: 'USER', createdAt: '2026-01-20' },
-];
-
-const DEFAULT_NEWSLETTER = [
-  { id: 'nl-1', email: 'letters@example.com', subscribedAt: '2026-05-01' },
-  { id: 'nl-2', email: 'studio.fan@example.com', subscribedAt: '2026-04-15' },
-];
 
 function buildDefaultInventory(products) {
   const inv = {};
   products.forEach((p) => {
     const bySize = {};
-    (p.sizes || []).forEach((s) => { bySize[s] = Math.floor(Math.random() * 5) + 1; });
+    (p.sizes || []).forEach((s) => {
+      const label = typeof s === 'string' ? s : s?.label;
+      if (!label) return;
+      bySize[label] = typeof s === 'object' ? Math.max(0, Number(s.quantity) || 0) : 1;
+    });
     inv[p.id] = {
       visible: true,
       total: Object.values(bySize).reduce((a, b) => a + b, 0),
@@ -127,9 +84,6 @@ function defaultState() {
     collections: structuredClone(DEFAULT_COLLECTIONS),
     home: structuredClone(DEFAULT_HOME),
     story: structuredClone(DEFAULT_STORY),
-    orders: structuredClone(DEFAULT_ORDERS),
-    customers: structuredClone(DEFAULT_CUSTOMERS),
-    newsletter: structuredClone(DEFAULT_NEWSLETTER),
     inventory: buildDefaultInventory(products),
     settings: structuredClone(DEFAULT_SETTINGS),
   };
@@ -138,31 +92,52 @@ function defaultState() {
 let cache = null;
 const listeners = new Set();
 
+function persist(next) {
+  cache = { ...defaultState(), ...next, version: VERSION };
+  try {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify({
+      version: VERSION,
+      products: cache.products,
+      collections: cache.collections,
+      home: cache.home,
+      story: cache.story,
+      settings: cache.settings,
+      inventory: cache.inventory,
+    }));
+  } catch { /* quota / private mode */ }
+  listeners.forEach((fn) => fn(cache));
+  window.dispatchEvent(new CustomEvent('marcob-admin-update'));
+  return cache;
+}
+
 export function getAdminState() {
   if (cache) return cache;
   try {
     const raw = localStorage.getItem(STORAGE_KEY);
     if (raw) {
       const parsed = JSON.parse(raw);
-      cache = { ...defaultState(), ...parsed, version: VERSION };
-      return cache;
+      if (parsed?.version === VERSION) {
+        cache = { ...defaultState(), ...parsed, version: VERSION };
+        return cache;
+      }
     }
   } catch { /* ignore */ }
   cache = defaultState();
   return cache;
 }
 
+/** API가 성공했을 때만 호출. 다음 실패 때 스토어프론트 폴백으로 쓴다. */
+export function cacheApiSnapshot(partial) {
+  return persist({ ...getAdminState(), ...partial });
+}
+
 export function saveAdminState(partial) {
-  cache = { ...getAdminState(), ...partial, version: VERSION };
-  localStorage.setItem(STORAGE_KEY, JSON.stringify(cache));
-  listeners.forEach((fn) => fn(cache));
-  window.dispatchEvent(new CustomEvent('marcob-admin-update'));
-  return cache;
+  return persist({ ...getAdminState(), ...partial });
 }
 
 export function updateAdminState(updater) {
   const next = typeof updater === 'function' ? updater(getAdminState()) : updater;
-  return saveAdminState(next);
+  return persist(next);
 }
 
 export function subscribeAdminState(fn) {
@@ -171,8 +146,10 @@ export function subscribeAdminState(fn) {
 }
 
 export function resetAdminState() {
+  try {
+    localStorage.removeItem(STORAGE_KEY);
+  } catch { /* ignore */ }
   cache = defaultState();
-  localStorage.removeItem(STORAGE_KEY);
   listeners.forEach((fn) => fn(cache));
   window.dispatchEvent(new CustomEvent('marcob-admin-update'));
 }

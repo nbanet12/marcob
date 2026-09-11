@@ -1,6 +1,6 @@
 import { useState, useEffect, useCallback } from 'react';
 import { navigate } from '../../hooks/useRoute';
-import { getAdminState, updateAdminState, PRODUCT_TONES, PRODUCT_KINDS } from '../store';
+import { getAdminState, updateAdminState, cacheApiSnapshot, PRODUCT_TONES, PRODUCT_KINDS } from '../store';
 import { AdminLoading, AdminPill, CompactField, FeLink } from '../components';
 import { ADMIN_BASE } from '../features';
 import { useAdminHeader } from '../chrome';
@@ -91,6 +91,7 @@ export default function CollectionsAdmin({ editId }) {
           products: (c.products || []).map((pid) => keyFromProductId(prods, pid)),
         })));
         setApiStatus('api');
+        cacheApiSnapshot({ collections: cols, products: prods });
         setLoading(false);
         return;
       } catch {

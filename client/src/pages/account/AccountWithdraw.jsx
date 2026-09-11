@@ -1,7 +1,7 @@
 import { useState } from 'react';
-import { Reveal, Footer, goLogin, navigate } from '../../components';
+import { Reveal, Footer, navigate } from '../../components';
 import AuthField from '../../components/AuthField';
-import { useAuth } from '../../context/Auth';
+import { AuthLoading, useAuth, useRequireAuth } from '../../context/Auth';
 import { apiDeleteAccount } from '../../api/authApi';
 
 const NOTES = [
@@ -11,7 +11,8 @@ const NOTES = [
 ];
 
 export default function AccountWithdraw() {
-  const { user, ready, logout } = useAuth();
+  const { user, allowed } = useRequireAuth();
+  const { logout } = useAuth();
   const [step, setStep] = useState(0);
   const [password, setPassword] = useState('');
   const [acknowledged, setAcknowledged] = useState(false);
@@ -41,27 +42,7 @@ export default function AccountWithdraw() {
     }
   };
 
-  if (!ready || !user) {
-    return (
-      <main className="page-enter auth-page auth-page--split">
-        <section className="auth-page__inner auth-page__inner--split auth-page__inner--center">
-          {!ready ? (
-            <p className="eyebrow">Loading…</p>
-          ) : (
-            <>
-              <div className="eyebrow" style={{ marginBottom: 20 }}>Account</div>
-              <h1 className="display" style={{ fontSize: 'clamp(32px, 5vw, 48px)', marginBottom: 20 }}>
-                Sign in <span className="display-italic">to continue.</span>
-              </h1>
-              <button type="button" className="btn dark" onClick={() => goLogin()}>
-                Sign in <span className="arr">→</span>
-              </button>
-            </>
-          )}
-        </section>
-      </main>
-    );
-  }
+  if (!allowed) return <AuthLoading />;
 
   return (
     <main className="page-enter auth-page auth-page--split">

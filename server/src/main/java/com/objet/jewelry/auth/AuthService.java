@@ -4,15 +4,26 @@ import com.objet.jewelry.auth.dto.AuthResponse;
 import com.objet.jewelry.auth.dto.ChangePasswordRequest;
 import com.objet.jewelry.auth.dto.ConsentRequest;
 import com.objet.jewelry.auth.dto.DeleteAccountRequest;
+import com.objet.jewelry.auth.dto.ForgotPasswordRequest;
 import com.objet.jewelry.auth.dto.LoginRequest;
 import com.objet.jewelry.auth.dto.RegisterRequest;
+import com.objet.jewelry.auth.dto.ResetPasswordRequest;
 import com.objet.jewelry.auth.dto.UpdateProfileRequest;
 import com.objet.jewelry.auth.dto.UserDto;
 import com.objet.jewelry.cart.CartRepository;
 import com.objet.jewelry.config.AuthProperties;
 import com.objet.jewelry.wishlist.WishlistRepository;
+import java.nio.charset.StandardCharsets;
+import java.security.MessageDigest;
+import java.security.NoSuchAlgorithmException;
+import java.security.SecureRandom;
+import java.time.Duration;
 import java.time.Instant;
+import java.util.HexFormat;
 import java.util.UUID;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
@@ -21,12 +32,18 @@ import org.springframework.transaction.annotation.Transactional;
 @Service
 public class AuthService {
 
+    private static final Logger log = LoggerFactory.getLogger(AuthService.class);
+    private static final Duration RESET_TTL = Duration.ofHours(1);
+    private static final SecureRandom RANDOM = new SecureRandom();
+
     private final AppUserRepository users;
     private final AuthProperties authProps;
     private final PasswordEncoder passwords;
     private final JwtService jwtService;
     private final CartRepository cartRepository;
     private final WishlistRepository wishlistRepository;
+    private final PasswordResetTokenRepository resetTokens;
+    private final String publicOrigin;
 
     public AuthService(
             AppUserRepository users,
@@ -34,7 +51,9 @@ public class AuthService {
             PasswordEncoder passwords,
             JwtService jwtService,
             CartRepository cartRepository,
-            WishlistRepository wishlistRepository
+            WishlistRepository wishlistRepository,
+            PasswordResetTokenRepository resetTokens,
+            @Value("${app.public-origin}") String publicOrigin
     ) {
         this.users = users;
         this.authProps = authProps;
@@ -42,6 +61,8 @@ public class AuthService {
         this.jwtService = jwtService;
         this.cartRepository = cartRepository;
         this.wishlistRepository = wishlistRepository;
+        this.resetTokens = resetTokens;
+        this.publicOrigin = publicOrigin.replaceAll("/$", "");
     }
 
     @Transactional
@@ -77,6 +98,46 @@ public class AuthService {
         verifyPassword(profile, request.password(), "이메일 또는 비밀번호가 올바르지 않습니다.");
         profile = syncAdminRole(profile);
         return new AuthResponse(jwtService.createToken(profile), UserDto.from(profile));
+    }
+
+    @Transactional
+    public void requestPasswordReset(ForgotPasswordRequest request) {
+        String email = authProps.normalizeEmail(request.email());
+        AppUser profile = users.findByEmailIgnoreCase(email).orElse(null);
+        if (profile == null || profile.isWithdrawn() || profile.getPasswordHash() == null) {
+            return;
+        }
+        Instant now = Instant.now();
+        for (PasswordResetToken previous : resetTokens.findAllByUserIdAndUsedAtIsNull(profile.getId())) {
+            previous.markUsed(now);
+        }
+        byte[] raw = new byte[32];
+        RANDOM.nextBytes(raw);
+        String token = HexFormat.of().formatHex(raw);
+        resetTokens.save(new PasswordResetToken(
+                UUID.randomUUID(),
+                profile.getId(),
+                sha256(token),
+                now.plus(RESET_TTL)
+        ));
+        log.info("[NOTIFY] password-reset email={} link={}/auth/reset?token={}", email, publicOrigin, token);
+    }
+
+    @Transactional
+    public void resetPassword(ResetPasswordRequest request) {
+        PasswordResetToken reset = resetTokens.findByTokenHash(sha256(request.token().trim()))
+                .orElseThrow(() -> new AuthException(HttpStatus.BAD_REQUEST, "재설정 링크가 올바르지 않거나 만료되었습니다."));
+        Instant now = Instant.now();
+        if (!reset.isUsable(now)) {
+            throw new AuthException(HttpStatus.BAD_REQUEST, "재설정 링크가 올바르지 않거나 만료되었습니다.");
+        }
+        AppUser profile = users.findById(reset.getUserId())
+                .orElseThrow(() -> new AuthException(HttpStatus.BAD_REQUEST, "재설정 링크가 올바르지 않거나 만료되었습니다."));
+        ensureActive(profile);
+        profile.setPasswordHash(passwords.encode(request.newPassword()));
+        users.save(profile);
+        reset.markUsed(now);
+        resetTokens.save(reset);
     }
 
     @Transactional
@@ -176,6 +237,15 @@ public class AuthService {
         }
         String trimmed = value.trim();
         return trimmed.isEmpty() ? null : trimmed;
+    }
+
+    private static String sha256(String value) {
+        try {
+            byte[] digest = MessageDigest.getInstance("SHA-256").digest(value.getBytes(StandardCharsets.UTF_8));
+            return HexFormat.of().formatHex(digest);
+        } catch (NoSuchAlgorithmException ex) {
+            throw new IllegalStateException(ex);
+        }
     }
 
     private UserRole resolveRoleForNewUser(String email) {

@@ -31,20 +31,27 @@ public class CustomRequestService {
     public CustomRequestDto create(UUID userId, CreateCustomRequestRequest request) {
         CustomRequestEntity entity = new CustomRequestEntity(userId, request.title(), request.description());
         repository.save(entity);
-        return toDto(entity);
+        return toDto(entity, false);
     }
 
     @Transactional(readOnly = true)
     public List<CustomRequestDto> listForUser(UUID userId) {
         return repository.findAllByUserIdOrderByCreatedAtDesc(userId).stream()
-                .map(this::toDto)
+                .map(entity -> toDto(entity, false))
+                .toList();
+    }
+
+    @Transactional(readOnly = true)
+    public List<CustomRequestDto> listForUserAdmin(UUID userId) {
+        return repository.findAllByUserIdOrderByCreatedAtDesc(userId).stream()
+                .map(entity -> toDto(entity, true))
                 .toList();
     }
 
     @Transactional(readOnly = true)
     public List<CustomRequestDto> listForAdmin() {
         return repository.findAllByOrderByCreatedAtDesc().stream()
-                .map(this::toDto)
+                .map(entity -> toDto(entity, true))
                 .toList();
     }
 
@@ -63,13 +70,20 @@ public class CustomRequestService {
         if (request.adminNote() != null) {
             entity.setAdminNote(request.adminNote());
         }
+        if (request.quoteAmount() != null) {
+            entity.setQuoteAmount(request.quoteAmount() > 0 ? request.quoteAmount() : null);
+        }
+        if (request.etaNote() != null) {
+            String eta = request.etaNote().trim();
+            entity.setEtaNote(eta.isEmpty() ? null : eta);
+        }
         entity.touch();
         repository.save(entity);
-        return toDto(entity);
+        return toDto(entity, true);
     }
 
-    private CustomRequestDto toDto(CustomRequestEntity entity) {
+    private CustomRequestDto toDto(CustomRequestEntity entity, boolean includeInternal) {
         AppUser user = users.findById(entity.getUserId()).orElse(null);
-        return CustomRequestDto.from(entity, user);
+        return CustomRequestDto.from(entity, user, includeInternal);
     }
 }

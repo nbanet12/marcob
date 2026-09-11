@@ -109,10 +109,10 @@ export default function CollectionDetail({ id }) {
               {c.sub}
               <span className="display-italic">"</span>
             </p>
-            <p style={{ fontSize: 14, lineHeight: 1.75, color: 'var(--ink-2)', marginTop: 28, maxWidth: 560 }}>
+            <p className="coll-ed-note">
               {c.note}
             </p>
-            <div className="eyebrow" style={{ marginTop: 28 }}>— Atelier note · {seasonRelease(c.season, c.year)}</div>
+            <div className="eyebrow coll-ed-atelier">— Atelier note · {seasonRelease(c.season, c.year)}</div>
           </Reveal>
         </div>
       </section>
@@ -327,6 +327,7 @@ export default function CollectionDetail({ id }) {
         .coll-ed-title {
           position: absolute; bottom: clamp(40px, 6vw, 80px);
           left: clamp(24px, 4vw, 48px); right: clamp(24px, 4vw, 48px);
+          text-align: center;
         }
         .coll-ed-season-label {
           font-family: var(--serif); font-style: italic; font-size: 18px;
@@ -342,12 +343,18 @@ export default function CollectionDetail({ id }) {
         .coll-ed-section-tight { padding-top: clamp(60px, 8vw, 100px); }
 
         .coll-ed-manifesto {
-          display: grid; grid-template-columns: 280px 1fr;
-          gap: clamp(40px, 6vw, 80px); align-items: start;
+          max-width: 720px;
+          margin: 0 auto;
+          text-align: center;
         }
         .coll-ed-quote {
           font-size: clamp(28px, 4vw, 48px); line-height: 1.15; letter-spacing: -0.01em;
         }
+        .coll-ed-note {
+          font-size: 14px; line-height: 1.75; color: var(--ink-2);
+          margin: 28px auto 0; max-width: 560px;
+        }
+        .coll-ed-atelier { margin-top: 28px; }
 
         .coll-ed-principles {
           display: grid; grid-template-columns: repeat(3, 1fr);
@@ -423,7 +430,7 @@ export default function CollectionDetail({ id }) {
         .coll-ed-nav-section { padding-bottom: 60px; }
 
         @media (max-width: 900px) {
-          .coll-ed-manifesto, .coll-ed-facts, .coll-ed-nav { grid-template-columns: 1fr; }
+          .coll-ed-facts, .coll-ed-nav { grid-template-columns: 1fr; }
           .coll-ed-principles { grid-template-columns: 1fr; gap: 48px; }
           .coll-ed-pieces { grid-template-columns: 1fr 1fr; }
           .coll-ed-mood { grid-template-columns: 1fr; gap: 40px; }

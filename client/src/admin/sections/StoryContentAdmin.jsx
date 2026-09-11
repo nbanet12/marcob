@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
-import { updateAdminState } from '../store';
+import { cacheApiSnapshot } from '../store';
 import { CompactField, FeLink } from '../components';
 import { useCatalog } from '../../context/CatalogContext';
 import { useAuth } from '../../context/Auth';
@@ -49,13 +49,13 @@ export default function StoryContentAdmin() {
     setError('');
     setSaving(true);
     try {
-      if (isAdmin) {
-        await apiAdminPutContent('story', story);
-        updateAdminState((s) => ({ ...s, story }));
-        await refreshContent();
-      } else {
-        updateAdminState((s) => ({ ...s, story }));
+      if (!isAdmin) {
+        setError('스토리 저장은 ADMIN 로그인이 필요합니다.');
+        return;
       }
+      await apiAdminPutContent('story', story);
+      cacheApiSnapshot({ story });
+      await refreshContent();
       addLog('스토리 콘텐츠 저장');
       showToast('스토리 콘텐츠를 저장했습니다');
     } catch (err) {

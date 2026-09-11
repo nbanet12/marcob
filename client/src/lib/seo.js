@@ -25,8 +25,10 @@ function upsertLink(rel, href) {
 }
 
 export function siteOrigin() {
-  if (typeof window === 'undefined') return 'https://marcob.onrender.com';
-  return window.location.origin;
+  const fromEnv = (import.meta.env.VITE_PUBLIC_ORIGIN || import.meta.env.VITE_WEB_CLIENT_URL || '').replace(/\/$/, '');
+  if (fromEnv) return fromEnv;
+  if (typeof window !== 'undefined' && window.location?.origin) return window.location.origin;
+  return 'http://localhost:5173';
 }
 
 export function canonicalUrl(path) {

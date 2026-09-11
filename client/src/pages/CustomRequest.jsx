@@ -1,8 +1,8 @@
 import { useCallback, useEffect, useState } from 'react';
-import { Reveal, Footer, goLogin } from '../components';
+import { Reveal, Footer } from '../components';
 import { AccountBack } from './account/AccountLayout';
 import AuthField from '../components/AuthField';
-import { useAuth } from '../context/Auth';
+import { AuthLoading, useRequireAuth } from '../context/Auth';
 import { apiCreateCustomRequest, apiGetMyCustomRequests } from '../api/commerceApi';
 
 const STATUS_LABEL = {
@@ -14,7 +14,7 @@ const STATUS_LABEL = {
 };
 
 export default function CustomRequest() {
-  const { user, ready } = useAuth();
+  const { user, ready, allowed } = useRequireAuth();
   const [items, setItems] = useState([]);
   const [listLoading, setListLoading] = useState(true);
   const [listError, setListError] = useState('');
@@ -60,27 +60,7 @@ export default function CustomRequest() {
     }
   };
 
-  if (!ready || (ready && !user)) {
-    return (
-      <main className="page-enter auth-page">
-        <section className="auth-page__inner auth-page__inner--center">
-          {!ready ? (
-            <p className="eyebrow">Loading…</p>
-          ) : (
-            <>
-              <div className="eyebrow" style={{ marginBottom: 20 }}>Custom</div>
-              <h1 className="display" style={{ fontSize: 'clamp(32px, 5vw, 48px)', marginBottom: 20 }}>
-                로그인이 필요합니다.
-              </h1>
-              <button type="button" className="btn dark" onClick={() => goLogin()}>
-                Sign in <span className="arr">→</span>
-              </button>
-            </>
-          )}
-        </section>
-      </main>
-    );
-  }
+  if (!allowed) return <AuthLoading />;
 
   return (
     <main className="page-enter auth-page">
@@ -92,7 +72,7 @@ export default function CustomRequest() {
             <h1 className="display auth-page__title">
               커스텀 <span className="display-italic">제작신청.</span>
             </h1>
-            <p className="auth-page__lead">원하는 형태·재질·각인을 설명해 주시면 아틀리어에서 검토 후 연락드립니다.</p>
+            <p className="auth-page__lead">원하는 형태·재질·각인을 설명해 주시면 아틀리에에서 검토 후 연락드립니다. 진행 상태는 아래에서 확인할 수 있고, 견적과 일정은 메일로 안내합니다.</p>
           </Reveal>
         </div>
 
@@ -133,11 +113,6 @@ export default function CustomRequest() {
                     </div>
                     <strong>{it.title}</strong>
                     <p style={{ color: 'var(--ink-2)', marginTop: 4 }}>{it.description}</p>
-                    {it.adminNote ? (
-                      <p style={{ marginTop: 8, padding: 12, background: 'var(--bone-2)', fontSize: 13 }}>
-                        <span className="eyebrow">스튜디오 메모</span><br />{it.adminNote}
-                      </p>
-                    ) : null}
                   </li>
                 ))}
               </ul>

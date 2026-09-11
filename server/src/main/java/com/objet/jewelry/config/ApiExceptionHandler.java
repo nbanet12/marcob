@@ -55,6 +55,11 @@ public class ApiExceptionHandler {
     @ExceptionHandler(ResponseStatusException.class)
     public ResponseEntity<Map<String, String>> handleStatus(ResponseStatusException ex) {
         String message = ex.getReason() != null ? ex.getReason() : "요청을 처리할 수 없습니다.";
+        if (ex.getStatusCode().is5xxServerError()) {
+            log.error("API {} {}", ex.getStatusCode().value(), message, ex);
+        } else if (ex.getStatusCode().is4xxClientError()) {
+            log.warn("API {} {}", ex.getStatusCode().value(), message);
+        }
         return ResponseEntity.status(ex.getStatusCode()).body(Map.of("error", message));
     }
 

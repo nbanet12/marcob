@@ -6,7 +6,9 @@ import com.objet.jewelry.cart.CartItemEntity;
 import com.objet.jewelry.cart.CartRepository;
 import com.objet.jewelry.cart.CartResponse;
 import com.objet.jewelry.catalog.ProductEntity;
+import com.objet.jewelry.catalog.ProductPurchaseRules;
 import com.objet.jewelry.catalog.ProductRepository;
+import com.objet.jewelry.order.EngravingRules;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
@@ -73,20 +75,25 @@ public class CartService {
     public CartResponse addItem(UUID userId, AddCartItemRequest request) {
         ProductEntity product = productRepository.findByIdx(request.productIdx())
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "상품을 찾을 수 없습니다."));
+        ProductPurchaseRules.requirePurchasable(product);
         String sizeLabel = normalizeSize(product, request.size());
+        int existingQty = cartRepository.findByUserIdAndProductIdAndSizeLabel(userId, product.getId(), sizeLabel)
+                .map(CartItemEntity::getQuantity)
+                .orElse(0);
+        ProductPurchaseRules.requireStock(product, sizeLabel, existingQty + request.quantity());
 
         cartRepository.findByUserIdAndProductIdAndSizeLabel(userId, product.getId(), sizeLabel)
                 .ifPresentOrElse(
                         existing -> {
                             existing.setQuantity(existing.getQuantity() + request.quantity());
                             if (request.engraving() != null && !request.engraving().isBlank()) {
-                                existing.setEngraving(trimEngraving(request.engraving()));
+                                existing.setEngraving(EngravingRules.normalize(request.engraving()));
                             }
                             existing.touch();
                             cartRepository.save(existing);
                         },
                         () -> cartRepository.save(new CartItemEntity(
-                                userId, product.getId(), sizeLabel, request.quantity(), trimEngraving(request.engraving())
+                                userId, product.getId(), sizeLabel, request.quantity(), EngravingRules.normalize(request.engraving())
                         ))
                 );
         return getCart(userId);
@@ -96,6 +103,12 @@ public class CartService {
     public CartResponse updateItemQuantity(UUID userId, UUID itemId, int quantity) {
         CartItemEntity item = cartRepository.findByIdAndUserId(itemId, userId)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "장바구니 항목을 찾을 수 없습니다."));
+        ProductEntity product = productRepository.findById(item.getProductId())
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "상품을 찾을 수 없습니다."));
+        if (quantity > item.getQuantity()) {
+            ProductPurchaseRules.requirePurchasable(product);
+        }
+        ProductPurchaseRules.requireStock(product, item.getSizeLabel(), quantity);
         item.setQuantity(quantity);
         item.touch();
         cartRepository.save(item);
@@ -113,16 +126,5 @@ public class CartService {
     @Transactional
     public void clearCart(UUID userId) {
         cartRepository.deleteAllByUserId(userId);
-    }
-
-    private static String trimEngraving(String value) {
-        if (value == null) {
-            return null;
-        }
-        String trimmed = value.trim();
-        if (trimmed.isEmpty()) {
-            return null;
-        }
-        return trimmed.length() > 12 ? trimmed.substring(0, 12) : trimmed;
     }
 }

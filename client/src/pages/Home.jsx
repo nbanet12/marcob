@@ -216,30 +216,6 @@ export default function Home() {
         eyebrow="Archive · Selected"
       />
 
-      {/* ===== Journal ===== */}
-      <section style={{ padding: '160px var(--gx) 0' }}>
-        <Reveal>
-          <div style={{ display: 'flex', justifyContent: 'flex-end', marginBottom: 64 }}>
-            <Link className="eyebrow" to="/story" style={{ textDecoration: 'underline', textUnderlineOffset: 6 }}>All dispatches →</Link>
-          </div>
-        </Reveal>
-        <div className="journal-grid">
-          {[
-            { num: 'N° 14', date: 'May 2026', title: 'On the patina of solid gold', kind: 'pendant', tone: 'bone',  read: '6 min' },
-            { num: 'N° 13', date: 'Apr 2026', title: 'A conversation with our caster', kind: 'cuff', tone: 'stone', read: '12 min' },
-            { num: 'N° 12', date: 'Mar 2026', title: 'Why we cast in lost-wax, still', kind: 'ring', tone: 'warm',  read: '4 min' },
-          ].slice(0, home.journalPreviewCount || 3).map((j, i) => (
-            <Reveal key={i} delay={i * 90}>
-              <Link to="/story" style={{ display: 'block', color: 'inherit', textDecoration: 'none' }}>
-                <ProductPhoto tone={j.tone} kind={j.kind} refLabel={j.num} topR="JOURNAL" botL={j.read} ratio="4/3" />
-                <div className="eyebrow" style={{ marginTop: 18, marginBottom: 12 }}>{j.date} · {j.read} read</div>
-                <h3 className="display" style={{ fontSize: 'clamp(22px, 2.4vw, 30px)', lineHeight: 1.1 }}>{j.title}</h3>
-              </Link>
-            </Reveal>
-          ))}
-        </div>
-      </section>
-
       <Footer />
 
       {/* Page-scoped layout */}

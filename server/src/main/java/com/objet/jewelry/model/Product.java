@@ -26,5 +26,12 @@ public record Product(
         Instant preOrderEndAt,
         Boolean preOrderActive,
         Boolean showBeforeOpen,
-        int sortOrder
+        int sortOrder,
+        String weightNote,
+        String originCountry,
+        String manufacturer,
+        String wearCaution,
+        String gemGrade,
+        String warrantyNote,
+        String qualityGuarantee
 ) {}

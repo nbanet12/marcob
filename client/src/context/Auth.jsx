@@ -1,5 +1,6 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
 import { apiChangePassword, apiLogin, apiMe, apiRegister, apiUpdateMe, apiAgreeConsents, getToken, setToken } from '../api/authApi';
+import { goLogin } from '../hooks/useRoute';
 
 const AuthContext = createContext(null);
 
@@ -125,4 +126,23 @@ export function useAuth() {
   const ctx = useContext(AuthContext);
   if (!ctx) throw new Error('useAuth must be used within AuthProvider');
   return ctx;
+}
+
+/** 비로그인이면 로그인 페이지로 보낸다. 로그인 후 next로 돌아온다. */
+export function useRequireAuth() {
+  const { user, ready } = useAuth();
+  useEffect(() => {
+    if (ready && !user) goLogin(undefined, { replace: true });
+  }, [ready, user]);
+  return { user, ready, allowed: Boolean(ready && user) };
+}
+
+export function AuthLoading() {
+  return (
+    <main className="page-enter auth-page">
+      <section className="auth-page__inner auth-page__inner--center">
+        <p className="eyebrow">Loading…</p>
+      </section>
+    </main>
+  );
 }

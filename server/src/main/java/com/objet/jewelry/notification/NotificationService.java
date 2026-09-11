@@ -2,9 +2,16 @@ package com.objet.jewelry.notification;
 
 public interface NotificationService {
 
-    /**
-     * Notify a customer that their order has shipped. Implementations may
-     * send SMS/Kakao/email — the default implementation only logs.
-     */
-    void notifyShipped(String orderRef, String email, String phone);
+    void notifyPaid(String orderRef, String email, long amount);
+
+    void notifyShipped(
+            String orderRef,
+            String email,
+            String phone,
+            String carrier,
+            String trackingNumber,
+            String trackingUrl
+    );
+
+    void notifyCancelled(String orderRef, String email, String status);
 }

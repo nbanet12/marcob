@@ -1,8 +1,8 @@
 import { useCallback, useEffect, useState } from 'react';
-import { Reveal, Footer, goLogin } from '../components';
+import { Reveal, Footer } from '../components';
 import { AccountBack } from './account/AccountLayout';
 import AuthField from '../components/AuthField';
-import { useAuth } from '../context/Auth';
+import { AuthLoading, useRequireAuth } from '../context/Auth';
 import { apiCreateInquiry, apiGetMyInquiries } from '../api/commerceApi';
 
 const TYPES = [
@@ -18,7 +18,7 @@ const TYPE_LABEL = Object.fromEntries(TYPES.map((t) => [t.value, t.label]));
 const STATUS_LABEL = { OPEN: '접수', ANSWERED: '답변완료', CLOSED: '종료' };
 
 export default function Inquiry() {
-  const { user, ready } = useAuth();
+  const { user, ready, allowed } = useRequireAuth();
   const [items, setItems] = useState([]);
   const [listLoading, setListLoading] = useState(true);
   const [listError, setListError] = useState('');
@@ -65,6 +65,10 @@ export default function Inquiry() {
       setError('제목과 내용을 입력하세요.');
       return;
     }
+    if (form.type === 'PRODUCT' && !String(form.productIdx).trim()) {
+      setError('상품 문의는 상품 번호를 입력하세요.');
+      return;
+    }
     setSubmitting(true);
     try {
       await apiCreateInquiry({
@@ -83,27 +87,7 @@ export default function Inquiry() {
     }
   };
 
-  if (!ready || (ready && !user)) {
-    return (
-      <main className="page-enter auth-page">
-        <section className="auth-page__inner auth-page__inner--center">
-          {!ready ? (
-            <p className="eyebrow">Loading…</p>
-          ) : (
-            <>
-              <div className="eyebrow" style={{ marginBottom: 20 }}>Inquiry</div>
-              <h1 className="display" style={{ fontSize: 'clamp(32px, 5vw, 48px)', marginBottom: 20 }}>
-                로그인이 필요합니다.
-              </h1>
-              <button type="button" className="btn dark" onClick={() => goLogin()}>
-                Sign in <span className="arr">→</span>
-              </button>
-            </>
-          )}
-        </section>
-      </main>
-    );
-  }
+  if (!allowed) return <AuthLoading />;
 
   return (
     <main className="page-enter">
@@ -115,7 +99,7 @@ export default function Inquiry() {
             <h1 className="display auth-page__title">
               문의 <span className="display-italic">하기.</span>
             </h1>
-            <p className="auth-page__lead">내 문의 내역을 확인하고, 새 문의를 남겨 주세요.</p>
+            <p className="auth-page__lead">내 문의 내역을 확인하고, 새 문의를 남겨 주세요. 상품 문의는 구매 전에도 남길 수 있습니다.</p>
           </Reveal>
         </div>
 
@@ -169,16 +153,17 @@ export default function Inquiry() {
               </div>
               <form className="auth-form" onSubmit={submit} noValidate>
                 {error ? <p className="auth-form__banner" role="alert">{error}</p> : null}
-                <label className="eyebrow auth-field__label" htmlFor="inquiry-type" style={{ display: 'block', marginBottom: 6 }}>유형</label>
-                <select
-                  id="inquiry-type"
-                  className="auth-field__input"
-                  value={form.type}
-                  onChange={(e) => set('type', e.target.value)}
-                  style={{ marginBottom: 20, width: '100%' }}
-                >
-                  {TYPES.map((t) => <option key={t.value} value={t.value}>{t.label}</option>)}
-                </select>
+                <div className="auth-field">
+                  <label className="eyebrow auth-field__label" htmlFor="inquiry-type">유형</label>
+                  <select
+                    id="inquiry-type"
+                    className="auth-field__input auth-field__select"
+                    value={form.type}
+                    onChange={(e) => set('type', e.target.value)}
+                  >
+                    {TYPES.map((t) => <option key={t.value} value={t.value}>{t.label}</option>)}
+                  </select>
+                </div>
                 <AuthField label="제목" id="inquiry-subject" value={form.subject} onChange={(e) => set('subject', e.target.value)} />
                 <label className="eyebrow auth-field__label" htmlFor="inquiry-body" style={{ display: 'block', marginBottom: 6 }}>내용</label>
                 <textarea

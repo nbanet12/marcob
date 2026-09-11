@@ -29,6 +29,8 @@ export default function QueueAdmin({ initialType = 'all' }) {
   const [activeId, setActiveId] = useState(null);
   const [reply, setReply] = useState('');
   const [status, setStatus] = useState('');
+  const [quoteAmount, setQuoteAmount] = useState('');
+  const [etaNote, setEtaNote] = useState('');
   const [saving, setSaving] = useState(false);
 
   const load = useCallback(async () => {
@@ -83,6 +85,8 @@ export default function QueueAdmin({ initialType = 'all' }) {
     if (!active) return;
     setReply(active.source === 'inquiry' ? (active.adminReply || '') : (active.adminNote || ''));
     setStatus(active.status);
+    setQuoteAmount(active.source === 'custom' && active.quoteAmount != null ? String(active.quoteAmount) : '');
+    setEtaNote(active.source === 'custom' ? (active.etaNote || '') : '');
   }, [active]);
 
   const openCount = items.filter(isOpen).length;
@@ -97,7 +101,12 @@ export default function QueueAdmin({ initialType = 'all' }) {
         updated = await apiAdminPatchInquiry(active.id, { status, adminReply: reply });
         updated = { ...active, ...updated, source: 'inquiry', kind: active.kind, subject: updated.subject || active.subject, body: updated.body || active.body };
       } else {
-        updated = await apiAdminPatchCustomRequest(active.id, { status, adminNote: reply });
+        updated = await apiAdminPatchCustomRequest(active.id, {
+          status,
+          adminNote: reply,
+          quoteAmount: quoteAmount === '' ? 0 : Number(quoteAmount),
+          etaNote,
+        });
         updated = { ...active, ...updated, source: 'custom', kind: '커스텀', subject: updated.title || active.subject, body: updated.description || active.body };
       }
       setItems((prev) => prev.map((it) => (it.id === active.id ? { ...it, ...updated } : it)));
@@ -218,6 +227,30 @@ export default function QueueAdmin({ initialType = 'all' }) {
                   placeholder="답변을 입력하세요"
                   style={{ width: '100%', minHeight: 110, padding: 10, border: '1px solid rgba(0,0,0,.14)', borderRadius: 6, fontSize: 13, lineHeight: 1.6, resize: 'vertical' }}
                 />
+                {active.source === 'custom' ? (
+                  <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 8, marginTop: 10 }}>
+                    <label style={{ fontSize: 11.5, fontWeight: 600, color: '#333' }}>
+                      견적 금액 (원)
+                      <input
+                        type="number"
+                        min="0"
+                        value={quoteAmount}
+                        onChange={(e) => setQuoteAmount(e.target.value)}
+                        placeholder="고객 화면에 안 보임"
+                        style={{ display: 'block', width: '100%', marginTop: 6, padding: '8px 10px', border: '1px solid rgba(0,0,0,.14)', borderRadius: 6, fontSize: 13 }}
+                      />
+                    </label>
+                    <label style={{ fontSize: 11.5, fontWeight: 600, color: '#333' }}>
+                      기간 메모
+                      <input
+                        value={etaNote}
+                        onChange={(e) => setEtaNote(e.target.value)}
+                        placeholder="메일로 안내할 일정"
+                        style={{ display: 'block', width: '100%', marginTop: 6, padding: '8px 10px', border: '1px solid rgba(0,0,0,.14)', borderRadius: 6, fontSize: 13 }}
+                      />
+                    </label>
+                  </div>
+                ) : null}
                 <div style={{ display: 'flex', gap: 8, marginTop: 10 }}>
                   <button type="button" className="admin-btn admin-btn--primary" style={{ flex: 1, padding: 9 }} disabled={saving} onClick={() => save(true)}>
                     {saving ? '저장 중…' : '답변 저장 · 완료 처리'}

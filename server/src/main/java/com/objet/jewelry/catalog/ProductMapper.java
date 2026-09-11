@@ -46,7 +46,14 @@ public final class ProductMapper {
                 entity.getPreOrderEndAt(),
                 entity.isPreOrderWindowOpen(),
                 entity.isShowBeforeOpen(),
-                entity.getSortOrder()
+                entity.getSortOrder(),
+                entity.getWeightNote(),
+                entity.getOriginCountry(),
+                entity.getManufacturer(),
+                entity.getWearCaution(),
+                entity.getGemGrade(),
+                entity.getWarrantyNote(),
+                entity.getQualityGuarantee()
         );
     }
 
@@ -69,6 +76,13 @@ public final class ProductMapper {
         if (request.sortOrder() != null) {
             entity.setSortOrder(request.sortOrder());
         }
+        entity.setWeightNote(trimToNull(request.weightNote()));
+        entity.setOriginCountry(trimToNull(request.originCountry()));
+        entity.setManufacturer(trimToNull(request.manufacturer()));
+        entity.setWearCaution(trimToNull(request.wearCaution()));
+        entity.setGemGrade(trimToNull(request.gemGrade()));
+        entity.setWarrantyNote(trimToNull(request.warrantyNote()));
+        entity.setQualityGuarantee(trimToNull(request.qualityGuarantee()));
 
         if (request.images() != null) {
             List<ProductImageEmbeddable> mapped = request.images().stream()
@@ -97,5 +111,12 @@ public final class ProductMapper {
                     .toList());
         }
         entity.touch();
+    }
+
+    private static String trimToNull(String value) {
+        if (value == null || value.isBlank()) {
+            return null;
+        }
+        return value.trim();
     }
 }

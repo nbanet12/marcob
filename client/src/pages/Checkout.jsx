@@ -1,16 +1,17 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { Reveal, Footer, goLogin, navigate } from '../components';
+import { Reveal, Footer, navigate, Link } from '../components';
 import AuthField from '../components/AuthField';
 import AuthConsent from '../components/AuthConsent';
 import AddressSearch from '../components/AddressSearch';
 import TermsViewer from '../components/TermsViewer';
 import { CHECKOUT_TERMS } from '../content/checkoutTerms';
-import { useAuth } from '../context/Auth';
+import { AuthLoading, useAuth, useRequireAuth } from '../context/Auth';
 import { fmtPrice } from '../data';
 import { apiGetCart, apiCreateOrder, apiPaymentConfig } from '../api/commerceApi';
 import { buyNowLines, readBuyNowItem } from '../lib/buyNow';
 import { defaultAddressLabel, formatShippingAddress, hasDefaultAddress } from '../lib/format';
 import { startTossPayment } from '../lib/toss';
+import { hasEngraving } from '../lib/engraving';
 
 function formFromUser(user) {
   return {
@@ -29,11 +30,13 @@ function formFromUser(user) {
     agreePurchase: false,
     agreePrivacy: false,
     agreeToss: false,
+    agreeEngraving: false,
   };
 }
 
 export default function Checkout() {
-  const { user, ready, refreshUser } = useAuth();
+  const { user, ready, allowed } = useRequireAuth();
+  const { refreshUser } = useAuth();
   const [buyNow] = useState(readBuyNowItem);
   const [cart, setCart] = useState(null);
   const [loading, setLoading] = useState(!buyNow);
@@ -43,8 +46,11 @@ export default function Checkout() {
   const [form, setForm] = useState(() => formFromUser(null));
   const hydrated = useRef(false);
 
+  const buyNowItems = buyNowLines(buyNow);
+  const items = buyNowItems.length ? buyNowItems : (cart?.items || []);
+  const engraved = items.some((it) => hasEngraving(it.engraving));
+  const agreedAll = form.agreePurchase && form.agreePrivacy && form.agreeToss && (!engraved || form.agreeEngraving);
   const openTerm = openTermId ? CHECKOUT_TERMS[openTermId] : null;
-  const agreedAll = form.agreePurchase && form.agreePrivacy && form.agreeToss;
 
   const loadCart = useCallback(async () => {
     setLoading(true);
@@ -99,6 +105,7 @@ export default function Checkout() {
       agreePurchase: checked,
       agreePrivacy: checked,
       agreeToss: checked,
+      agreeEngraving: checked,
     }));
   };
 
@@ -118,7 +125,9 @@ export default function Checkout() {
       return;
     }
     if (!agreedAll) {
-      setError('결제 약관에 모두 동의해 주세요.');
+      setError(engraved && !form.agreeEngraving
+        ? '각인 상품의 교환·반품 제한에 동의해 주세요.'
+        : '결제 약관에 모두 동의해 주세요.');
       return;
     }
     setSubmitting(true);
@@ -174,30 +183,8 @@ export default function Checkout() {
     }
   };
 
-  if (!ready || (ready && !user)) {
-    return (
-      <main className="page-enter auth-page">
-        <section className="auth-page__inner auth-page__inner--center">
-          {!ready ? (
-            <p className="eyebrow">Loading…</p>
-          ) : (
-            <>
-              <div className="eyebrow" style={{ marginBottom: 20 }}>Checkout</div>
-              <h1 className="display" style={{ fontSize: 'clamp(32px, 5vw, 48px)', marginBottom: 20 }}>
-                로그인이 필요합니다.
-              </h1>
-              <button type="button" className="btn dark" onClick={() => goLogin()}>
-                Sign in <span className="arr">→</span>
-              </button>
-            </>
-          )}
-        </section>
-      </main>
-    );
-  }
+  if (!allowed) return <AuthLoading />;
 
-  const buyNowItems = buyNowLines(buyNow);
-  const items = buyNowItems.length ? buyNowItems : (cart?.items || []);
   const total = buyNowItems.length
     ? buyNowItems.reduce((sum, it) => sum + (it.price || 0) * (it.quantity || 1), 0)
     : (cart?.totalAmount || 0);
@@ -377,7 +364,21 @@ export default function Checkout() {
                     label="에 동의합니다 (필수)"
                     onViewLink={() => setOpenTermId('toss')}
                   />
+                  {engraved ? (
+                    <AuthConsent
+                      id="checkout-engraving"
+                      checked={form.agreeEngraving}
+                      onChange={(v) => set('agreeEngraving', v)}
+                      linkLabel="각인 상품 교환·반품 제한"
+                      label="에 동의합니다 (필수)"
+                      onViewLink={() => setOpenTermId('shipping')}
+                    />
+                  ) : null}
                 </div>
+                <p className="checkout-policy-note">
+                  국내 전 지역 무료 배송 · 제작 전 전액 취소.{' '}
+                  <Link to="/shipping-returns">배송·교환 안내</Link>
+                </p>
               </section>
 
               <button
@@ -425,7 +426,7 @@ export default function Checkout() {
                 </div>
                 <div className="checkout-summary__row">
                   <span>배송비</span>
-                  <span>무료</span>
+                  <span>무료 · 대한민국</span>
                 </div>
                 <div className="checkout-summary__total">
                   <span className="eyebrow">Total</span>

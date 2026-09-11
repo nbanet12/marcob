@@ -4,7 +4,6 @@ import com.objet.jewelry.auth.AppUser;
 import com.objet.jewelry.auth.AppUserRepository;
 import com.objet.jewelry.catalog.ProductEntity;
 import com.objet.jewelry.catalog.ProductRepository;
-import com.objet.jewelry.order.OrderItemRepository;
 import com.objet.jewelry.support.AdminInquiryUpdateRequest;
 import com.objet.jewelry.support.CreateInquiryRequest;
 import com.objet.jewelry.support.InquiryDto;
@@ -25,18 +24,15 @@ public class InquiryService {
 
     private final InquiryRepository inquiryRepository;
     private final ProductRepository productRepository;
-    private final OrderItemRepository orderItemRepository;
     private final AppUserRepository users;
 
     public InquiryService(
             InquiryRepository inquiryRepository,
             ProductRepository productRepository,
-            OrderItemRepository orderItemRepository,
             AppUserRepository users
     ) {
         this.inquiryRepository = inquiryRepository;
         this.productRepository = productRepository;
-        this.orderItemRepository = orderItemRepository;
         this.users = users;
     }
 
@@ -44,16 +40,13 @@ public class InquiryService {
     public InquiryDto create(UUID userId, CreateInquiryRequest request) {
         String productId = null;
 
-        if (request.type() == InquiryType.PRODUCT) {
-            if (request.productIdx() == null) {
-                throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "상품 문의는 productIdx가 필요합니다.");
-            }
+        if (request.type() == InquiryType.PRODUCT && request.productIdx() == null) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "상품 문의는 productIdx가 필요합니다.");
+        }
+        if (request.productIdx() != null) {
             ProductEntity product = productRepository.findByIdx(request.productIdx())
                     .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "상품을 찾을 수 없습니다."));
             productId = product.getId();
-            if (!orderItemRepository.existsPurchase(userId, productId)) {
-                throw new ResponseStatusException(HttpStatus.FORBIDDEN, "구매한 상품에 대해서만 문의할 수 있습니다.");
-            }
         }
 
         InquiryEntity entity = new InquiryEntity(

@@ -1,14 +1,14 @@
 import { useCallback, useEffect, useState } from 'react';
-import { Reveal, Footer, Link, goLogin } from '../components';
+import { Reveal, Footer, Link } from '../components';
 import { AccountBack } from './account/AccountLayout';
 import ProductThumbnail from '../components/ProductThumbnail';
-import { useAuth } from '../context/Auth';
+import { AuthLoading, useRequireAuth } from '../context/Auth';
 import { fmtPrice } from '../data';
 import { apiGetWishlist, apiRemoveWishlist } from '../api/commerceApi';
 import { shopProductPath } from '../lib/productRoutes';
 
 export default function Wishlist() {
-  const { user, ready } = useAuth();
+  const { user, ready, allowed } = useRequireAuth();
   const [items, setItems] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
@@ -43,27 +43,7 @@ export default function Wishlist() {
     }
   };
 
-  if (!ready || (ready && !user)) {
-    return (
-      <main className="page-enter auth-page">
-        <section className="auth-page__inner auth-page__inner--center">
-          {!ready ? (
-            <p className="eyebrow">Loading…</p>
-          ) : (
-            <>
-              <div className="eyebrow" style={{ marginBottom: 20 }}>Wishlist</div>
-              <h1 className="display" style={{ fontSize: 'clamp(32px, 5vw, 48px)', marginBottom: 20 }}>
-                로그인이 필요합니다.
-              </h1>
-              <button type="button" className="btn dark" onClick={() => goLogin()}>
-                Sign in <span className="arr">→</span>
-              </button>
-            </>
-          )}
-        </section>
-      </main>
-    );
-  }
+  if (!allowed) return <AuthLoading />;
 
   return (
     <main className="page-enter">

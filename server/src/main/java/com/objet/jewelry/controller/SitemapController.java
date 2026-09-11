@@ -36,6 +36,10 @@ public class SitemapController {
         loc(xml, "/collections", "0.8");
         loc(xml, "/story", "0.7");
         loc(xml, "/recommend", "0.6");
+        loc(xml, "/terms", "0.4");
+        loc(xml, "/privacy", "0.4");
+        loc(xml, "/shipping-returns", "0.5");
+        loc(xml, "/care", "0.5");
         for (ProductEntity p : products.findAllByVisibleTrueOrderBySortOrderAscNameAsc()) {
             if (p.getIdx() != null) {
                 loc(xml, "/shop/" + p.getIdx(), "0.8");
@@ -46,6 +50,27 @@ public class SitemapController {
         }
         xml.append("</urlset>\n");
         return xml.toString();
+    }
+
+    @GetMapping(value = "/api/robots.txt", produces = MediaType.TEXT_PLAIN_VALUE)
+    public String robots() {
+        return """
+                User-agent: *
+                Allow: /
+                Disallow: /admin
+                Disallow: /test
+                Disallow: /account
+                Disallow: /checkout
+                Disallow: /cart
+                Disallow: /login
+                Disallow: /signup
+                Disallow: /orders
+                Disallow: /wishlist
+                Disallow: /inquiry
+                Disallow: /custom
+
+                Sitemap: %s/sitemap.xml
+                """.formatted(publicOrigin);
     }
 
     private void loc(StringBuilder xml, String path, String priority) {

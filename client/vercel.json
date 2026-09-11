@@ -7,6 +7,14 @@
       "source": "/api/:path*",
       "destination": "http://ec2-3-38-154-216.ap-northeast-2.compute.amazonaws.com:8080/api/:path*"
     },
+    {
+      "source": "/sitemap.xml",
+      "destination": "http://ec2-3-38-154-216.ap-northeast-2.compute.amazonaws.com:8080/api/sitemap.xml"
+    },
+    {
+      "source": "/robots.txt",
+      "destination": "http://ec2-3-38-154-216.ap-northeast-2.compute.amazonaws.com:8080/api/robots.txt"
+    },
     { "source": "/(.*)", "destination": "/index.html" }
   ]
 }

@@ -6,8 +6,10 @@ import com.objet.jewelry.auth.dto.AuthResponse;
 import com.objet.jewelry.auth.dto.ChangePasswordRequest;
 import com.objet.jewelry.auth.dto.ConsentRequest;
 import com.objet.jewelry.auth.dto.DeleteAccountRequest;
+import com.objet.jewelry.auth.dto.ForgotPasswordRequest;
 import com.objet.jewelry.auth.dto.LoginRequest;
 import com.objet.jewelry.auth.dto.RegisterRequest;
+import com.objet.jewelry.auth.dto.ResetPasswordRequest;
 import com.objet.jewelry.auth.dto.UpdateProfileRequest;
 import com.objet.jewelry.auth.dto.UserDto;
 import jakarta.validation.Valid;
@@ -39,6 +41,18 @@ public class AuthController {
     @PostMapping("/login")
     public AuthResponse login(@Valid @RequestBody LoginRequest request) {
         return authService.login(request);
+    }
+
+    @PostMapping("/forgot")
+    public Map<String, Boolean> forgot(@Valid @RequestBody ForgotPasswordRequest request) {
+        authService.requestPasswordReset(request);
+        return Map.of("ok", true);
+    }
+
+    @PostMapping("/reset")
+    public Map<String, Boolean> reset(@Valid @RequestBody ResetPasswordRequest request) {
+        authService.resetPassword(request);
+        return Map.of("ok", true);
     }
 
     @GetMapping("/me")

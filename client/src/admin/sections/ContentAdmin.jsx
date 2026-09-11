@@ -38,15 +38,6 @@ export default function ContentAdmin() {
       hint: '브랜드 내러티브와 연혁',
       path: `${ADMIN_BASE}/story`,
     },
-    {
-      title: '저널 프리뷰',
-      status: 'LIVE',
-      fields: [
-        { label: '미리보기 수', value: String(home?.journalPreviewCount ?? 3) },
-      ],
-      hint: '홈 하단 저널 영역',
-      path: `${ADMIN_BASE}/home`,
-    },
   ];
 
   return (

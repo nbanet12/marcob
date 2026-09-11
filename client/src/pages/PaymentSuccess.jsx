@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
-import { Footer, goLogin, navigate } from '../components';
-import { useAuth } from '../context/Auth';
+import { Footer, navigate } from '../components';
+import { AuthLoading, useAuth, useRequireAuth } from '../context/Auth';
 import { fmtPrice } from '../data';
 import { apiConfirmPayment, ORDER_STATUS_LABEL, PAYMENT_STATUS_LABEL } from '../api/commerceApi';
 import { clearBuyNowItem } from '../lib/buyNow';
@@ -21,7 +21,8 @@ function ReceiptRow({ label, children }) {
 }
 
 export default function PaymentSuccess() {
-  const { user, ready, refreshUser } = useAuth();
+  const { user, ready, allowed } = useRequireAuth();
+  const { refreshUser } = useAuth();
   const [order, setOrder] = useState(null);
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(true);
@@ -66,25 +67,7 @@ export default function PaymentSuccess() {
     return () => { cancelled = true; };
   }, [ready, user]);
 
-  if (!ready || (ready && !user && !error)) {
-    return (
-      <main className="page-enter auth-page">
-        <section className="auth-page__inner auth-page__inner--center">
-          {!ready ? <p className="eyebrow">Loading…</p> : (
-            <>
-              <div className="eyebrow" style={{ marginBottom: 20 }}>Payment</div>
-              <h1 className="display" style={{ fontSize: 'clamp(32px, 5vw, 48px)', marginBottom: 20 }}>
-                로그인이 필요합니다.
-              </h1>
-              <button type="button" className="btn dark" onClick={() => goLogin()}>
-                Sign in <span className="arr">→</span>
-              </button>
-            </>
-          )}
-        </section>
-      </main>
-    );
-  }
+  if (!allowed) return <AuthLoading />;
 
   return (
     <main className="page-enter checkout-page">

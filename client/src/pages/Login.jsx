@@ -1,7 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Reveal, Footer, navigate } from '../components';
 import AuthField from '../components/AuthField';
-import SocialAuthButtons from '../components/SocialAuthButtons';
 import { useAuth } from '../context/Auth';
 
 function safeNextPath() {
@@ -99,7 +98,11 @@ export default function Login() {
               >
                 {submitting ? 'Signing in…' : 'Sign in'} <span className="arr">→</span>
               </button>
-              <SocialAuthButtons onError={setError} />
+              <p className="auth-form__foot">
+                <button type="button" className="auth-link" onClick={() => navigate('/auth/forgot')}>
+                  비밀번호를 잊으셨나요?
+                </button>
+              </p>
               <p className="auth-form__foot">
                 계정이 없으신가요?{' '}
                 <button type="button" className="auth-link" onClick={() => navigate('/signup')}>

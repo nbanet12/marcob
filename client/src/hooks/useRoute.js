@@ -42,8 +42,8 @@ export function loginPath(next) {
   return `/login?next=${encodeURIComponent(path)}`;
 }
 
-export function goLogin(next) {
-  navigate(loginPath(next));
+export function goLogin(next, { replace = false } = {}) {
+  navigate(loginPath(next), { replace });
 }
 
 export function Link({ to, className, children, onClick, ...rest }) {

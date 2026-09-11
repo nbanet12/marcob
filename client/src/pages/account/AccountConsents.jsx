@@ -52,7 +52,7 @@ export default function AccountConsents() {
       title="Agreed"
       italic="terms."
       lead={missing
-        ? '소셜 로그인 후 필수 약관 동의가 필요합니다.'
+        ? '필수 약관 동의가 필요합니다.'
         : '가입 시 동의한 약관입니다. 전문은 각 항목에서 다시 볼 수 있습니다.'}
     >
       {error ? <p className="auth-form__banner" role="alert">{error}</p> : null}

@@ -27,6 +27,13 @@ public record ProductUpsertRequest(
         Instant preOrderStartAt,
         Instant preOrderEndAt,
         Boolean showBeforeOpen,
-        Integer sortOrder
+        Integer sortOrder,
+        String weightNote,
+        String originCountry,
+        String manufacturer,
+        String wearCaution,
+        String gemGrade,
+        String warrantyNote,
+        String qualityGuarantee
 ) {
 }

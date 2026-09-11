@@ -49,10 +49,19 @@ public final class SiteContentDefaults {
               "reservationEnabled": true,
               "footerNewsletterEnabled": true,
               "contactEmail": "hello@marcob.studio",
+              "hostingProvider": "Vercel (웹), Amazon Web Services (API·DB)",
+              "legalName": "",
+              "ceoName": "",
+              "businessAddress": "",
+              "businessPhone": "",
+              "businessNumber": "",
+              "mailOrderNumber": "",
+              "mailOrderOffice": "",
+              "asPhone": "",
               "footerCols": [
-                { "h": "Shop", "items": ["New edition", "Rings", "Necklaces", "Earrings", "Objects", "Archive"] },
-                { "h": "Atelier", "items": ["The studio", "Casting", "Care guide", "Engraving", "Repairs"] },
-                { "h": "House", "items": ["Journal", "Stockists", "Press", "Contact", "@marcob.studio"] }
+                { "h": "Shop", "items": ["Shop", "Collections", "Recommend"] },
+                { "h": "Atelier", "items": ["Story", "Care", "Visit"] },
+                { "h": "House", "items": ["Shipping & returns", "Terms", "Privacy", "Contact"] }
               ]
             }
             """;

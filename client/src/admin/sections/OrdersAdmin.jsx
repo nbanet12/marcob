@@ -12,6 +12,7 @@ import { ADMIN_BASE } from '../features';
 import { AdminChip, AdminLoading, AdminPill, AdminSearch, CompactField, PriceCell } from '../components';
 import { useAdminChrome, useAdminHeader } from '../chrome';
 import { fmtPrice } from '../../data';
+import { CARRIERS } from '../../lib/carriers';
 
 const PAYMENT_STATUSES = ['PENDING', 'PAID', 'FAILED', 'CANCELED', 'REFUNDED'];
 const PAYMENT_LABEL = { PENDING: '결제대기', PAID: '결제완료', FAILED: '결제실패', CANCELED: '결제취소', REFUNDED: '환불' };
@@ -308,14 +309,27 @@ export default function OrdersAdmin({ viewId }) {
                         </select>
                       </CompactField>
                       <CompactField label="택배사">
-                        <input value={form.carrier} onChange={(e) => setForm((f) => ({ ...f, carrier: e.target.value }))} placeholder="CJ대한통운" />
+                        <select value={form.carrier} onChange={(e) => setForm((f) => ({ ...f, carrier: e.target.value }))}>
+                          <option value="">선택</option>
+                          {CARRIERS.map((c) => (
+                            <option key={c.code} value={c.label}>{c.label}</option>
+                          ))}
+                          {form.carrier && !CARRIERS.some((c) => c.label === form.carrier)
+                            ? <option value={form.carrier}>{form.carrier}</option>
+                            : null}
+                        </select>
                       </CompactField>
                       <CompactField label="운송장 번호">
                         <input value={form.trackingNumber} onChange={(e) => setForm((f) => ({ ...f, trackingNumber: e.target.value }))} />
                       </CompactField>
                       <p className="admin-compact-field__hint" style={{ gridColumn: '1 / -1', margin: 0 }}>
-                        택배사 운송장 조회·SMS 알림은 아직 연동 전입니다. 배송중 저장 시 서버에 발송 기록이 남고, 아래 버튼으로 같은 알림을 다시 보낼 수 있습니다.
+                        운송장과 택배사를 저장하면 상태가 배송중으로 바뀌고, 고객 주문 상세에 조회 링크가 생깁니다. 알림은 서버 로그에 남습니다.
                       </p>
+                      {order.trackingUrl ? (
+                        <p style={{ gridColumn: '1 / -1', margin: 0 }}>
+                          <a className="auth-link" href={order.trackingUrl} target="_blank" rel="noreferrer">운송장 조회 →</a>
+                        </p>
+                      ) : null}
                       <CompactField label="관리자 메모" span>
                         <textarea value={form.note} onChange={(e) => setForm((f) => ({ ...f, note: e.target.value }))} />
                       </CompactField>

@@ -1,8 +1,7 @@
 import { useState, useEffect, useRef } from 'react';
-import { navigate } from '../hooks/useRoute';
+import { navigate, Link } from '../hooks/useRoute';
 import { useAuth } from '../context/Auth';
 import { useCatalog } from '../context/CatalogContext';
-import { updateAdminState } from '../admin/store';
 import { apiGetCart, apiSubscribeNewsletter } from '../api/commerceApi';
 
 export { navigate, Link, loginPath, goLogin } from '../hooks/useRoute';
@@ -185,7 +184,6 @@ export function Nav({ tone = 'transparent' }) {
         <div className="wordmark" onClick={() => go('/')} role="link" tabIndex={0}>Marcob.</div>
         <div className="right">
           <a className="desktop-only" href="/recommend" onClick={(e) => { e.preventDefault(); go('/recommend'); }}>Recommend</a>
-          <a className="desktop-only" href="/story" onClick={(e) => { e.preventDefault(); go('/story'); }}>Journal</a>
           {user ? <a className="desktop-only" href="/wishlist" onClick={(e) => { e.preventDefault(); go('/wishlist'); }}>Wishlist</a> : null}
           <a className="desktop-only" href={accountPath} onClick={(e) => { e.preventDefault(); go(accountPath); }}>
             {ready && user ? user.name.split(' ')[0] : 'Account'}
@@ -205,24 +203,82 @@ export function Nav({ tone = 'transparent' }) {
           <a className="item" href="/collections" onClick={(e) => { e.preventDefault(); go('/collections'); }}>Collections <span className="it">— the archive</span></a>
           <a className="item" href="/story" onClick={(e) => { e.preventDefault(); go('/story'); }}>Atelier <span className="it">— our house</span></a>
           <a className="item" href="/recommend" onClick={(e) => { e.preventDefault(); go('/recommend'); }}>Recommend <span className="it">— curated</span></a>
-          <a className="item" href="/story" onClick={(e) => { e.preventDefault(); go('/story'); }}>Journal <span className="it">— dispatches</span></a>
           {user ? <a className="item" href="/wishlist" onClick={(e) => { e.preventDefault(); go('/wishlist'); }}>Wishlist <span className="it">— saved</span></a> : null}
           <a className="item" href="/cart" onClick={(e) => { e.preventDefault(); go('/cart'); }}>Bag <span className="it">— {cartCount} items</span></a>
           <a className="item" href={accountPath} onClick={(e) => { e.preventDefault(); go(accountPath); }}>Account <span className="it">— {user ? 'your profile' : 'sign in'}</span></a>
         </div>
         <div style={{ marginTop: 'auto', display: 'flex', justifyContent: 'space-between', fontFamily: 'var(--mono)', fontSize: 10, letterSpacing: '0.16em', textTransform: 'uppercase', color: 'var(--pewter)' }}>
           <span>© Marcob. 2026</span>
-          <span>KO · EN · JP</span>
+          <span>Seoul</span>
         </div>
       </div>
     </>
   );
 }
 
+function FooterNavItem({ item }) {
+  const style = { fontSize: 14, color: 'var(--ink-2)' };
+  if (item.href.startsWith('mailto:') || item.href.startsWith('http')) {
+    return (
+      <a href={item.href} style={style}>
+        {item.label}
+      </a>
+    );
+  }
+  return (
+    <Link to={item.href} style={style}>
+      {item.label}
+    </Link>
+  );
+}
+
+function legalBits(settings) {
+  const bits = [];
+  if (settings.legalName) bits.push(settings.legalName);
+  if (settings.ceoName) bits.push(`대표 ${settings.ceoName}`);
+  if (settings.businessAddress) bits.push(settings.businessAddress);
+  if (settings.businessPhone) bits.push(settings.businessPhone);
+  if (settings.businessNumber) bits.push(`사업자등록번호 ${settings.businessNumber}`);
+  if (settings.mailOrderNumber) {
+    const office = settings.mailOrderOffice ? ` (${settings.mailOrderOffice})` : '';
+    bits.push(`통신판매업 ${settings.mailOrderNumber}${office}`);
+  }
+  return bits;
+}
+
 export function Footer() {
   const { settings } = useCatalog();
   const [email, setEmail] = useState('');
   const [status, setStatus] = useState('');
+  const contact = settings.contactEmail || 'hello@marcob.studio';
+  const imprint = legalBits(settings);
+  const columns = [
+    {
+      h: 'Shop',
+      items: [
+        { label: 'Shop', href: '/shop' },
+        { label: 'Collections', href: '/collections' },
+        { label: 'Recommend', href: '/recommend' },
+      ],
+    },
+    {
+      h: 'Atelier',
+      items: [
+        { label: 'Story', href: '/story' },
+        { label: 'Care', href: '/care' },
+        { label: 'Visit', href: '/story' },
+      ],
+    },
+    {
+      h: 'House',
+      items: [
+        { label: 'Shipping & returns', href: '/shipping-returns' },
+        { label: 'Terms', href: '/terms' },
+        { label: 'Privacy', href: '/privacy' },
+        { label: 'Contact', href: `mailto:${contact}` },
+      ],
+    },
+  ];
 
   const subscribe = async (e) => {
     e.preventDefault();
@@ -231,13 +287,6 @@ export function Footer() {
     setStatus('');
     try {
       await apiSubscribeNewsletter(val);
-      updateAdminState((s) => ({
-        ...s,
-        newsletter: [
-          ...s.newsletter,
-          { id: `nl-${Date.now()}`, email: val, subscribedAt: new Date().toISOString().slice(0, 10) },
-        ],
-      }));
       setEmail('');
       setStatus('구독해 주셔서 감사합니다.');
     } catch (err) {
@@ -270,19 +319,31 @@ export function Footer() {
           ) : null}
           {status ? <p className="eyebrow" style={{ marginTop: 12 }}>{status}</p> : null}
         </div>
-        {(settings.footerCols || []).map((col, i) => (
-          <div key={i}>
+        {columns.map((col) => (
+          <div key={col.h}>
             <div className="eyebrow" style={{ marginBottom: 20 }}>{col.h}</div>
             <ul style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
-              {col.items.map((x, j) => <li key={j} style={{ fontSize: 14, color: 'var(--ink-2)', cursor: 'pointer' }}>{x}</li>)}
+              {col.items.map((item) => (
+                <li key={item.label}>
+                  <FooterNavItem item={item} />
+                </li>
+              ))}
             </ul>
           </div>
         ))}
       </div>
+      {imprint.length ? (
+        <p className="footer-legal">{imprint.join(' · ')}</p>
+      ) : null}
       <div className="meta">
         <span>© Marcob. · Seoul, since 2018</span>
-        <span className="desktop-only">KO · EN · JP</span>
-        <span>Terms · Privacy · Imprint</span>
+        <span>
+          <Link to="/terms">Terms</Link>
+          {' · '}
+          <Link to="/privacy">Privacy</Link>
+          {' · '}
+          <Link to="/shipping-returns">Shipping</Link>
+        </span>
       </div>
     </section>
   );

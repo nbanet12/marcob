@@ -3,6 +3,7 @@ import { navigate } from '../../hooks/useRoute';
 import {
   getAdminState,
   updateAdminState,
+  cacheApiSnapshot,
   PRODUCT_CATEGORIES,
   PRODUCT_MATERIALS,
 } from '../store';
@@ -24,6 +25,7 @@ import {
   IMAGE_ROLE_DETAIL,
   IMAGE_ROLE_GALLERY,
 } from '../../api/catalogApi';
+import { apiAdminCollections } from '../../api/commerceApi';
 import { useAuth } from '../../context/Auth';
 import { shopProductPath } from '../../lib/productRoutes';
 import { AdminChip, AdminLoading, AdminPill, AdminSearch, AdminSwitch, CompactField, FeLink, PriceCell, ToggleRow } from '../components';
@@ -63,6 +65,13 @@ const NEW_PRODUCT = {
   preOrderEndAt: '',
   showBeforeOpen: false,
   sortOrder: 0,
+  weightNote: '',
+  originCountry: '',
+  manufacturer: '',
+  wearCaution: '',
+  gemGrade: '',
+  warrantyNote: '',
+  qualityGuarantee: '',
 };
 
 function initForm(product) {
@@ -72,7 +81,7 @@ function initForm(product) {
     ...product,
     visible: product?.visible !== false,
     images,
-    sizeRows: sizeRowsFromProduct(product, getAdminState().inventory),
+    sizeRows: sizeRowsFromProduct(product),
     publishAt: product?.publishAt ? toDatetimeLocal(product.publishAt) : '',
     preOrder: !!product?.preOrder,
     preOrderStartAt: product?.preOrderStartAt ? toDatetimeLocal(product.preOrderStartAt) : '',
@@ -89,15 +98,17 @@ export default function ProductsAdmin({ editId }) {
   const [listLoading, setListLoading] = useState(true);
   const [saveError, setSaveError] = useState('');
   const [uploadingSlot, setUploadingSlot] = useState(null);
+  const [uploadProgress, setUploadProgress] = useState(null);
   const [togglingId, setTogglingId] = useState(null);
   const [listError, setListError] = useState('');
   const [prodView, setProdView] = useState('all');
   const [prodQuery, setProdQuery] = useState('');
   const [prodCat, setProdCat] = useState('all');
-  const localState = getAdminState();
+  const fallback = getAdminState();
+  const [collections, setCollections] = useState(() => fallback.collections || []);
   const editing = editId && editId !== 'new'
     ? products.find((p) => String(p.idx) === String(editId) || p.id === editId)
-      || localState.products.find((p) => String(p.idx) === String(editId) || p.id === editId)
+      || (apiStatus === 'local' ? fallback.products.find((p) => String(p.idx) === String(editId) || p.id === editId) : null)
     : null;
   const [form, setForm] = useState(null);
 
@@ -114,9 +125,14 @@ export default function ProductsAdmin({ editId }) {
     try {
       if (isAdmin) {
         try {
-          const data = await apiAdminProducts();
+          const [data, cols] = await Promise.all([
+            apiAdminProducts(),
+            apiAdminCollections().catch(() => getAdminState().collections || []),
+          ]);
           setProducts(data);
+          setCollections(cols);
           setApiStatus('api');
+          cacheApiSnapshot({ products: data, collections: cols });
           return;
         } catch {
           /* fallback */
@@ -125,15 +141,19 @@ export default function ProductsAdmin({ editId }) {
       try {
         const data = await apiFetchProducts();
         setProducts(data);
+        setCollections(getAdminState().collections || []);
         setApiStatus('api-readonly');
+        cacheApiSnapshot({ products: data });
       } catch {
-        setProducts(localState.products);
+        const local = getAdminState();
+        setProducts(local.products);
+        setCollections(local.collections || []);
         setApiStatus('local');
       }
     } finally {
       setListLoading(false);
     }
-  }, [isAdmin, localState.products]);
+  }, [isAdmin]);
 
   useEffect(() => { loadProducts(); }, [loadProducts]);
 
@@ -144,7 +164,7 @@ export default function ProductsAdmin({ editId }) {
   }, [editId, editing?.idx]);
 
   const syncLocalStore = (list) => {
-    updateAdminState((s) => ({ ...s, products: list }));
+    cacheApiSnapshot({ products: list });
     window.dispatchEvent(new CustomEvent('marcob-catalog-refresh'));
   };
 
@@ -324,24 +344,40 @@ export default function ProductsAdmin({ editId }) {
   };
 
   const onImagePick = async (role, e) => {
-    const file = e.target.files?.[0];
+    const files = [...(e.target.files || [])].filter((file) => file.type.startsWith('image/'));
     e.target.value = '';
-    if (!file || !form) return;
+    if (!files.length || !form) return;
     if (!isAdmin) {
       setSaveError('이미지 업로드는 ADMIN 로그인 후 사용할 수 있습니다.');
       return;
     }
     setUploadingSlot(role);
+    setUploadProgress({ done: 0, total: files.length });
     setSaveError('');
     try {
       const idx = await ensureProductForUpload();
-      const res = await apiAdminUploadProductImage(idx, file, { role });
-      const images = normalizeProductImages(res.product);
-      setForm((f) => ({ ...f, images, imageUrl: res.imageUrl || f.imageUrl }));
+      const failed = [];
+      for (let i = 0; i < files.length; i += 1) {
+        setUploadProgress({ done: i + 1, total: files.length });
+        try {
+          const res = await apiAdminUploadProductImage(idx, files[i], { role });
+          const images = normalizeProductImages(res.product);
+          setForm((f) => ({ ...f, images, imageUrl: res.imageUrl || f.imageUrl }));
+        } catch (err) {
+          failed.push(`${files[i].name}: ${err.message || '실패'}`);
+        }
+      }
+      if (failed.length) {
+        const ok = files.length - failed.length;
+        setSaveError(ok
+          ? `${ok}장 업로드됨. 실패 ${failed.length}장 — ${failed.join(' · ')}`
+          : failed.join(' · '));
+      }
     } catch (err) {
       setSaveError(err.message);
     } finally {
       setUploadingSlot(null);
+      setUploadProgress(null);
     }
   };
 
@@ -361,7 +397,7 @@ export default function ProductsAdmin({ editId }) {
   if (form) {
     const set = (key, val) => setForm((f) => ({ ...f, [key]: val }));
     const linkedEdition = formatEditionLabel(
-      findCollectionForProduct(localState.collections, form),
+      findCollectionForProduct(collections, form),
     );
     const previewForm = {
       ...buildPayload(form),
@@ -432,6 +468,73 @@ export default function ProductsAdmin({ editId }) {
                 {!matKnown && form.mat ? <option value={form.mat}>{form.mat} (기존)</option> : null}
                 {PRODUCT_MATERIALS.map((m) => <option key={m.value} value={m.value}>{m.label}</option>)}
               </select>
+            </CompactField>
+          </div>
+        </section>
+
+        <section className="admin-panel">
+          <div className="admin-panel__head">
+            <span className="admin-panel__title">상품정보고시</span>
+            <span className="admin-panel__hint">비우면 기본 문구</span>
+          </div>
+          <div className="admin-field-grid">
+            <CompactField label="중량" note="비우면 피스별 상이" span>
+              <input
+                className="admin-input"
+                value={form.weightNote || ''}
+                onChange={(e) => set('weightNote', e.target.value)}
+                placeholder="수작업 소량 제작으로 피스별 상이, 문의"
+              />
+            </CompactField>
+            <CompactField label="제조자">
+              <input
+                className="admin-input"
+                value={form.manufacturer || ''}
+                onChange={(e) => set('manufacturer', e.target.value)}
+                placeholder="Atelier Marcob., Seoul"
+              />
+            </CompactField>
+            <CompactField label="제조국">
+              <input
+                className="admin-input"
+                value={form.originCountry || ''}
+                onChange={(e) => set('originCountry', e.target.value)}
+                placeholder="대한민국"
+              />
+            </CompactField>
+            <CompactField label="등급" note="보석 없으면 해당 없음">
+              <input
+                className="admin-input"
+                value={form.gemGrade || ''}
+                onChange={(e) => set('gemGrade', e.target.value)}
+                placeholder="해당 없음"
+              />
+            </CompactField>
+            <CompactField label="보증서">
+              <input
+                className="admin-input"
+                value={form.warrantyNote || ''}
+                onChange={(e) => set('warrantyNote', e.target.value)}
+                placeholder="별도 보증서 미동봉"
+              />
+            </CompactField>
+            <CompactField label="품질보증">
+              <input
+                className="admin-input"
+                value={form.qualityGuarantee || ''}
+                onChange={(e) => set('qualityGuarantee', e.target.value)}
+                placeholder="24개월 무상 재폴리싱 1회"
+              />
+            </CompactField>
+            <CompactField label="착용 주의" span>
+              <textarea
+                className="admin-input"
+                rows={3}
+                value={form.wearCaution || ''}
+                onChange={(e) => set('wearCaution', e.target.value)}
+                placeholder="금속 알레르기·화학물질·수분…"
+                style={{ resize: 'vertical' }}
+              />
             </CompactField>
           </div>
         </section>
@@ -521,12 +624,13 @@ export default function ProductsAdmin({ editId }) {
         <section className="admin-panel">
           <div className="admin-panel__head">
             <span className="admin-panel__title">상품 이미지</span>
-            <span className="admin-panel__hint">첫 번째가 목록 대표 · {imageCount}장</span>
+            <span className="admin-panel__hint">첫 번째가 목록 대표 · {imageCount}장 · 여러 장 선택 가능</span>
           </div>
           <ProductImageLists
             gallery={splitProductImages(form).gallery}
             details={splitProductImages(form).details}
             uploading={uploadingSlot}
+            uploadProgress={uploadProgress}
             disabled={!form.name?.trim()}
             onBlocked={() => {
               setSaveError('상품명을 먼저 입력한 뒤 이미지를 추가하세요.');
@@ -714,7 +818,7 @@ export default function ProductsAdmin({ editId }) {
         {visibleProducts.length === 0 && !listLoading ? <div className="admin-empty">조건에 맞는 상품이 없습니다.</div> : null}
         <div className="admin-toolbar" style={{ borderBottom: 'none', borderTop: '1px solid rgba(0,0,0,.08)' }}>
           <span style={{ fontSize: 11.5, color: '#666' }}>
-            데이터: {apiStatus === 'api' ? 'API' : apiStatus === 'api-readonly' ? 'API (읽기)' : 'localStorage'}
+            데이터: {apiStatus === 'api' ? 'API' : apiStatus === 'api-readonly' ? 'API (읽기)' : '폴백 (API 실패)'}
             {!isAdmin ? ' · ADMIN 로그인 시 저장·노출 변경' : ''}
           </span>
           <span style={{ marginLeft: 'auto', fontSize: 11.5, color: '#666' }}>노출 전환은 즉시 적용됩니다</span>

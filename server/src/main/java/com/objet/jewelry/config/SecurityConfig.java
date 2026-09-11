@@ -38,16 +38,20 @@ public class SecurityConfig {
                         .requestMatchers(
                                 "/api/health",
                                 "/api/auth/register",
-                                "/api/auth/login"
+                                "/api/auth/login",
+                                "/api/auth/forgot",
+                                "/api/auth/reset"
                         ).permitAll()
                         .requestMatchers(HttpMethod.POST, "/api/newsletter").permitAll()
+                        .requestMatchers(HttpMethod.POST, "/api/payments/webhook").permitAll()
                         .requestMatchers(
                                 HttpMethod.GET,
                                 "/api/products/**",
                                 "/api/collections/**",
                                 "/api/placements/**",
                                 "/api/content/**",
-                                "/api/sitemap.xml"
+                                "/api/sitemap.xml",
+                                "/api/robots.txt"
                         ).permitAll()
                         .requestMatchers("/api/admin/**").hasRole("ADMIN")
                         .requestMatchers(

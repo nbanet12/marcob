@@ -35,6 +35,12 @@ public class CustomRequestEntity {
     @Column(name = "admin_note", length = 4000)
     private String adminNote;
 
+    @Column(name = "quote_amount")
+    private Long quoteAmount;
+
+    @Column(name = "eta_note", length = 500)
+    private String etaNote;
+
     @Column(name = "created_at", nullable = false)
     private Instant createdAt = Instant.now();
 
@@ -80,6 +86,22 @@ public class CustomRequestEntity {
 
     public void setAdminNote(String adminNote) {
         this.adminNote = adminNote;
+    }
+
+    public Long getQuoteAmount() {
+        return quoteAmount;
+    }
+
+    public void setQuoteAmount(Long quoteAmount) {
+        this.quoteAmount = quoteAmount;
+    }
+
+    public String getEtaNote() {
+        return etaNote;
+    }
+
+    public void setEtaNote(String etaNote) {
+        this.etaNote = etaNote;
     }
 
     public Instant getCreatedAt() {

@@ -86,6 +86,27 @@ public class ProductEntity {
     @Column(name = "sort_order", nullable = false)
     private int sortOrder = 0;
 
+    @Column(name = "weight_note", length = 500)
+    private String weightNote;
+
+    @Column(name = "origin_country", length = 120)
+    private String originCountry;
+
+    @Column(length = 255)
+    private String manufacturer;
+
+    @Column(name = "wear_caution", length = 2000)
+    private String wearCaution;
+
+    @Column(name = "gem_grade", length = 120)
+    private String gemGrade;
+
+    @Column(name = "warranty_note", length = 500)
+    private String warrantyNote;
+
+    @Column(name = "quality_guarantee", length = 500)
+    private String qualityGuarantee;
+
     public ProductEntity() {
     }
 
@@ -319,5 +340,61 @@ public class ProductEntity {
 
     public void setSortOrder(int sortOrder) {
         this.sortOrder = sortOrder;
+    }
+
+    public String getWeightNote() {
+        return weightNote;
+    }
+
+    public void setWeightNote(String weightNote) {
+        this.weightNote = weightNote;
+    }
+
+    public String getOriginCountry() {
+        return originCountry;
+    }
+
+    public void setOriginCountry(String originCountry) {
+        this.originCountry = originCountry;
+    }
+
+    public String getManufacturer() {
+        return manufacturer;
+    }
+
+    public void setManufacturer(String manufacturer) {
+        this.manufacturer = manufacturer;
+    }
+
+    public String getWearCaution() {
+        return wearCaution;
+    }
+
+    public void setWearCaution(String wearCaution) {
+        this.wearCaution = wearCaution;
+    }
+
+    public String getGemGrade() {
+        return gemGrade;
+    }
+
+    public void setGemGrade(String gemGrade) {
+        this.gemGrade = gemGrade;
+    }
+
+    public String getWarrantyNote() {
+        return warrantyNote;
+    }
+
+    public void setWarrantyNote(String warrantyNote) {
+        this.warrantyNote = warrantyNote;
+    }
+
+    public String getQualityGuarantee() {
+        return qualityGuarantee;
+    }
+
+    public void setQualityGuarantee(String qualityGuarantee) {
+        this.qualityGuarantee = qualityGuarantee;
     }
 }
