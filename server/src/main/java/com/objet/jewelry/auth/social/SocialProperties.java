@@ -9,17 +9,17 @@ public class SocialProperties {
     private String naverClientId = "", naverClientSecret = "", naverRedirectUri = "";
     private String kakaoClientId = "", kakaoClientSecret = "", kakaoRedirectUri = "";
     public String getNaverClientId() { return naverClientId; }
-    public void setNaverClientId(String v) { naverClientId = v; }
+    public void setNaverClientId(String v) { naverClientId = trim(v); }
     public String getNaverClientSecret() { return naverClientSecret; }
-    public void setNaverClientSecret(String v) { naverClientSecret = v; }
+    public void setNaverClientSecret(String v) { naverClientSecret = trim(v); }
     public String getNaverRedirectUri() { return naverRedirectUri; }
-    public void setNaverRedirectUri(String v) { naverRedirectUri = v; }
+    public void setNaverRedirectUri(String v) { naverRedirectUri = trim(v); }
     public String getKakaoClientId() { return kakaoClientId; }
-    public void setKakaoClientId(String v) { kakaoClientId = v; }
+    public void setKakaoClientId(String v) { kakaoClientId = trim(v); }
     public String getKakaoClientSecret() { return kakaoClientSecret; }
-    public void setKakaoClientSecret(String v) { kakaoClientSecret = v; }
+    public void setKakaoClientSecret(String v) { kakaoClientSecret = trim(v); }
     public String getKakaoRedirectUri() { return kakaoRedirectUri; }
-    public void setKakaoRedirectUri(String v) { kakaoRedirectUri = v; }
+    public void setKakaoRedirectUri(String v) { kakaoRedirectUri = trim(v); }
     public boolean enabled(String provider) {
         return switch (provider) {
             case "naver" -> !naverClientId.isBlank() && !naverClientSecret.isBlank() && !naverRedirectUri.isBlank();
@@ -30,4 +30,5 @@ public class SocialProperties {
     public String clientId(String p) { return p.equals("naver") ? naverClientId : kakaoClientId; }
     public String clientSecret(String p) { return p.equals("naver") ? naverClientSecret : kakaoClientSecret; }
     public String redirectUri(String p) { return p.equals("naver") ? naverRedirectUri : kakaoRedirectUri; }
+    private static String trim(String v) { return v == null ? "" : v.trim(); }
 }

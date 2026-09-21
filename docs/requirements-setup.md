@@ -100,7 +100,7 @@ WEB_CLIENT_URL=https://www.marcobco.com
 https://www.marcobco.com/api/auth/oauth/kakao/callback
 ```
 
-3. 동의 항목: 닉네임, (가능하면) 계정 이메일. 이메일을 안 주면 내부용 `@social.invalid` 주소가 생긴다.
+3. 동의 항목: 닉네임. 이메일은 카카오 콘솔에서 사용 설정한 뒤에만 받을 수 있다. 인가 요청에 콘솔에 없는 scope를 넣지 않는다(KOE205).
 4. 개발 단계에서는 자신의 카카오 계정을 앱의 팀원/테스트 사용자로 넣는다.
 5. Client Secret을 앱에서 켰으면 서버에도 넣는다. 끄면 `KAKAO_CLIENT_SECRET`은 비워 둔다.
 

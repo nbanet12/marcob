@@ -3,7 +3,7 @@ import { useRoute, navigate } from './hooks/useRoute';
 import { Nav } from './components';
 import { TWEAK_DEFAULTS, normalizeTweaks } from './tweaks/settings';
 import { trackPageView } from './lib/analytics';
-import { AuthProvider } from './context/Auth';
+import { AuthProvider, useAuth } from './context/Auth';
 import { CatalogProvider, useCatalog } from './context/CatalogContext';
 import { applySeo, jsonLd } from './lib/seo';
 import { HomeImageEditProvider } from './context/HomeImageEdit';
@@ -17,6 +17,8 @@ import Collections from './pages/Collections';
 import CollectionDetail from './pages/CollectionDetail';
 import Login from './pages/Login';
 import Signup from './pages/Signup';
+import AgreeTerms from './pages/AgreeTerms';
+import { needsConsents, isConsentExemptPath, agreePath } from './lib/consents';
 import Account from './pages/Account';
 import AccountProfile from './pages/account/AccountProfile';
 import AccountAddresses from './pages/account/AccountAddresses';
@@ -162,6 +164,7 @@ function Storefront() {
   const route = useRoute();
   const { parts } = route;
   const { appearance } = useCatalog();
+  const { user, ready } = useAuth();
   const t = normalizeTweaks(appearance);
 
   const base = normalizeScale(t.baseScale ?? t.fontScale, 100);
@@ -223,6 +226,13 @@ function Storefront() {
     navigate(rest ? `/admin/${rest}` : '/admin', { replace: true });
   }, [parts]);
 
+  useEffect(() => {
+    if (!ready || !user || !needsConsents(user)) return;
+    const here = `${window.location.pathname}${window.location.search}`;
+    if (isConsentExemptPath(window.location.pathname)) return;
+    navigate(agreePath(here), { replace: true });
+  }, [ready, user, route.path]);
+
   let page;
   if (parts.length === 0 || parts[0] === '') {
     page = <Home />;
@@ -246,6 +256,8 @@ function Storefront() {
     page = <ForgotPassword />;
   } else if (parts[0] === 'auth' && parts[1] === 'reset') {
     page = <ResetPassword />;
+  } else if (parts[0] === 'auth' && parts[1] === 'agree') {
+    page = <AgreeTerms />;
   } else if (parts[0] === 'account') {
     const sub = parts[1];
     if (sub === 'profile') page = <AccountProfile />;
