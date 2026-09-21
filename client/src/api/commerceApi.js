@@ -1,4 +1,4 @@
-import { getToken } from './authApi';
+import { getValidToken } from './authApi';
 
 const API_BASE = (import.meta.env.VITE_API_BASE_URL || '').replace(/\/$/, '');
 
@@ -25,7 +25,7 @@ async function request(path, options = {}) {
   if (!(options.body instanceof FormData)) {
     headers['Content-Type'] = headers['Content-Type'] || 'application/json';
   }
-  const token = getToken();
+  const token = await getValidToken();
   if (token) headers.Authorization = `Bearer ${token}`;
   const res = await fetch(`${API_BASE}${path}`, { ...options, headers });
   return parseResponse(res);
@@ -46,6 +46,7 @@ export const apiAddWishlist = (productIdx) =>
 export const apiRemoveWishlist = (productIdx) => request(`/api/wishlist/${productIdx}`, { method: 'DELETE' });
 
 /* —— Orders —— */
+export const apiQuoteOrder = (items) => request('/api/orders/quote', { method: 'POST', body: JSON.stringify({ items }) });
 export const apiCreateOrder = (body) => request('/api/orders', { method: 'POST', body: JSON.stringify(body) });
 export const apiGetMyOrders = () => request('/api/orders');
 export const apiGetOrder = (id) => request(`/api/orders/${id}`);
@@ -170,44 +171,11 @@ export function collectionToApiBody(form) {
   };
 }
 
-/* —— CMS / newsletter / admin ops —— */
+/* —— CMS / admin ops —— */
 export const apiFetchContent = (id) => request(`/api/content/${id}`);
 export const apiAdminContent = (id) => request(`/api/admin/content/${id}`);
 export const apiAdminPutContent = (id, body) =>
   request(`/api/admin/content/${id}`, { method: 'PUT', body: JSON.stringify(body) });
-
-export const apiSubscribeNewsletter = (email) =>
-  request('/api/newsletter', { method: 'POST', body: JSON.stringify({ email }) });
-export const apiGetNewsletterMe = () => request('/api/newsletter/me');
-export const apiUnsubscribeNewsletter = () =>
-  request('/api/newsletter/me', { method: 'DELETE' });
-export const apiAdminNewsletter = () => request('/api/admin/newsletter');
-export const apiAdminDeleteNewsletter = (id) => request(`/api/admin/newsletter/${id}`, { method: 'DELETE' });
-
-export async function apiAdminNewsletterCsv() {
-  const headers = {};
-  const token = getToken();
-  if (token) headers.Authorization = `Bearer ${token}`;
-  const res = await fetch(`${API_BASE}/api/admin/newsletter.csv`, { headers });
-  if (!res.ok) {
-    let data = {};
-    try {
-      data = await res.json();
-    } catch {
-      data = {};
-    }
-    throw new Error(data.message || data.error || `CSV를 받지 못했습니다. (${res.status})`);
-  }
-  const blob = await res.blob();
-  const url = URL.createObjectURL(blob);
-  const a = document.createElement('a');
-  a.href = url;
-  a.download = 'newsletter.csv';
-  document.body.appendChild(a);
-  a.click();
-  a.remove();
-  URL.revokeObjectURL(url);
-}
 
 export const apiAdminDashboard = () => request('/api/admin/dashboard');
 export const apiAdminUsers = () => request('/api/admin/users');

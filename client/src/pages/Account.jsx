@@ -1,9 +1,10 @@
 import { useCallback, useEffect, useState } from 'react';
 import { navigate } from '../components';
 import { useAuth } from '../context/Auth';
-import { apiGetMyOrders, apiSubscribeNewsletter, ORDER_STATUS_LABEL, PAYMENT_STATUS_LABEL } from '../api/commerceApi';
+import { apiGetMyOrders, ORDER_STATUS_LABEL, PAYMENT_STATUS_LABEL } from '../api/commerceApi';
 import { fmtPrice } from '../data';
 import { defaultAddressLabel } from '../lib/format';
+import { useCatalog } from '../context/CatalogContext';
 import AccountLayout from './account/AccountLayout';
 
 const LINKS = [
@@ -19,11 +20,10 @@ const LINKS = [
 
 export default function Account() {
   const { user, ready } = useAuth();
+  const { settings } = useCatalog();
   const [orders, setOrders] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
-  const [newsMsg, setNewsMsg] = useState('');
-  const [newsBusy, setNewsBusy] = useState(false);
 
   const loadOrders = useCallback(async () => {
     setLoading(true);
@@ -40,20 +40,6 @@ export default function Account() {
   useEffect(() => {
     if (ready && user) loadOrders();
   }, [ready, user, loadOrders]);
-
-  const subscribeLetter = async () => {
-    if (!user?.email) return;
-    setNewsBusy(true);
-    setNewsMsg('');
-    try {
-      await apiSubscribeNewsletter(user.email);
-      setNewsMsg('아틀리에 레터 구독이 완료되었습니다.');
-    } catch (err) {
-      setNewsMsg(err.message || '구독에 실패했습니다.');
-    } finally {
-      setNewsBusy(false);
-    }
-  };
 
   const firstName = user?.name?.split(' ')[0] || '';
   const recent = orders.slice(0, 3);
@@ -77,7 +63,7 @@ export default function Account() {
       )}
 
       <div className="account-link-grid">
-        {LINKS.map((item) => (
+        {LINKS.filter((item) => item.path !== '/custom' || settings.customPageEnabled === true).map((item) => (
           <button key={item.path} type="button" className="account-link-card" onClick={() => navigate(item.path)}>
             <span className="account-link-card__label">{item.label}</span>
             <span className="account-link-card__hint">{item.hint}</span>
@@ -107,7 +93,7 @@ export default function Account() {
             {recent.map((o) => (
               <li key={o.id}>
                 <button type="button" className="account-order-row" onClick={() => navigate(`/orders/${o.id}`)}>
-                  <span className="account-order-row__ref">{o.ref}</span>
+                  <span className="account-order-row__ref" title={o.ref}>{o.ref}</span>
                   <span className="account-order-row__name">
                     {(o.items || []).map((it) => it.productName).join(', ') || '주문 상품'}
                   </span>
@@ -121,22 +107,6 @@ export default function Account() {
         )}
       </section>
 
-      <section className="account-panel">
-        <div className="account-panel__head">
-          <span className="eyebrow">Atelier letters</span>
-        </div>
-        <p className="account-muted">에디션 소식과 아틀리에 레터를 이메일로 받습니다.</p>
-        <button
-          type="button"
-          className="btn ghost"
-          style={{ marginTop: 16 }}
-          disabled={newsBusy}
-          onClick={subscribeLetter}
-        >
-          {newsBusy ? '구독 중…' : '이메일로 구독'} <span className="arr">→</span>
-        </button>
-        {newsMsg ? <p className="account-muted" style={{ marginTop: 12 }}>{newsMsg}</p> : null}
-      </section>
     </AccountLayout>
   );
 }

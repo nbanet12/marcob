@@ -1,11 +1,12 @@
 import { useEffect, useState } from 'react';
 import { Reveal, Footer, navigate } from '../components';
 import AuthField from '../components/AuthField';
+import SocialLoginButtons from '../components/SocialLoginButtons';
 import { useAuth } from '../context/Auth';
 
 function safeNextPath() {
   const raw = new URLSearchParams(window.location.search).get('next') || '';
-  if (!raw.startsWith('/') || raw.startsWith('//')) return '';
+  if (!raw.startsWith('/') || raw.startsWith('//') || raw.includes('\\')) return '';
   return raw;
 }
 
@@ -13,10 +14,19 @@ export default function Login() {
   const { user, ready, login, isAdmin } = useAuth();
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
-  const [error, setError] = useState('');
+  const [rememberMe, setRememberMe] = useState(false);
+  const [error, setError] = useState(() => {
+    const reason = new URLSearchParams(window.location.search).get('oauth_error');
+    return reason === 'email_exists' ? '이미 사용 중인 이메일입니다. 기존 로그인 방법을 이용해 주세요.'
+      : reason ? '소셜 로그인에 실패했거나 취소되었습니다. 다시 시도해 주세요.' : '';
+  });
   const [submitting, setSubmitting] = useState(false);
 
-  const redirectAfterAuth = (admin) => {
+  const redirectAfterAuth = (admin, profile = user) => {
+    if (profile && (!profile.agreedTermsAt || !profile.agreedPrivacyAt || !profile.agreedThirdPartyAt)) {
+      navigate('/account/consents');
+      return;
+    }
     const next = safeNextPath();
     if (next.startsWith('/admin')) {
       navigate(admin ? next : '/account');
@@ -33,13 +43,13 @@ export default function Login() {
     e.preventDefault();
     setError('');
     setSubmitting(true);
-    const result = await login({ email, password });
+    const result = await login({ email, password, rememberMe });
     setSubmitting(false);
     if (!result.ok) {
       setError(result.error);
       return;
     }
-    redirectAfterAuth(result.user?.role === 'ADMIN');
+    redirectAfterAuth(result.user?.role === 'ADMIN', result.user);
   };
 
   if (!ready) {
@@ -91,6 +101,10 @@ export default function Login() {
                 autoComplete="current-password"
                 placeholder="••••••••"
               />
+              <label className="checkout-agree-all">
+                <input type="checkbox" checked={rememberMe} onChange={(e) => setRememberMe(e.target.checked)} />
+                <span>로그인 상태 유지 (공용 기기에서는 해제해 주세요)</span>
+              </label>
               <button
                 type="submit"
                 className="btn dark auth-form__submit"
@@ -98,6 +112,7 @@ export default function Login() {
               >
                 {submitting ? 'Signing in…' : 'Sign in'} <span className="arr">→</span>
               </button>
+              <SocialLoginButtons rememberMe={rememberMe} />
               <p className="auth-form__foot">
                 <button type="button" className="auth-link" onClick={() => navigate('/auth/forgot')}>
                   비밀번호를 잊으셨나요?

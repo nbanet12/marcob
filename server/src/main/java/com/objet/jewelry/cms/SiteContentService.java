@@ -3,6 +3,8 @@ package com.objet.jewelry.cms;
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.fasterxml.jackson.databind.node.ObjectNode;
+import java.util.Set;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -27,7 +29,12 @@ public class SiteContentService {
             return repository.save(created);
         });
         try {
-            return objectMapper.readTree(entity.getPayload());
+            JsonNode content = objectMapper.readTree(entity.getPayload());
+            if ("settings".equals(id) && content instanceof ObjectNode settings) {
+                settings.put("footerNewsletterEnabled", false);
+                if (!settings.has("customPageEnabled")) settings.put("customPageEnabled", false);
+            }
+            return content;
         } catch (JsonProcessingException e) {
             throw new ResponseStatusException(HttpStatus.INTERNAL_SERVER_ERROR, "Invalid site content JSON");
         }
@@ -36,9 +43,18 @@ public class SiteContentService {
     @Transactional
     public JsonNode put(String id, JsonNode body) {
         requireKnown(id);
-        if (body == null || body.isNull()) {
-            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Body required");
+        if (body == null || !body.isObject()) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "JSON object required");
         }
+        if ("settings".equals(id)) {
+            ObjectNode settings = (ObjectNode) body;
+            if (settings.has("customPageEnabled") && !settings.get("customPageEnabled").isBoolean()) {
+                throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "customPageEnabled must be boolean");
+            }
+            settings.put("footerNewsletterEnabled", false);
+            if (!settings.has("customPageEnabled")) settings.put("customPageEnabled", false);
+        }
+        if ("appearance".equals(id)) validateAppearance(body);
         String json;
         try {
             json = objectMapper.writeValueAsString(body);
@@ -53,8 +69,54 @@ public class SiteContentService {
     }
 
     private static void requireKnown(String id) {
-        if (!"home".equals(id) && !"story".equals(id) && !"settings".equals(id)) {
+        if (!Set.of("home", "story", "settings", "appearance").contains(id)) {
             throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Unknown content: " + id);
         }
+    }
+
+    @Transactional
+    public void requireCustomPageEnabled() {
+        if (!get("settings").path("customPageEnabled").asBoolean(false)) {
+            throw new ResponseStatusException(HttpStatus.NOT_FOUND, "커스텀 제작 페이지는 현재 운영하지 않습니다.");
+        }
+    }
+
+    private void validateAppearance(JsonNode body) {
+        JsonNode defaults;
+        try { defaults = objectMapper.readTree(SiteContentDefaults.APPEARANCE); }
+        catch (JsonProcessingException e) { throw new IllegalStateException(e); }
+        body.fields().forEachRemaining(field -> {
+            String key = field.getKey();
+            JsonNode value = field.getValue();
+            boolean valid = defaults.has(key);
+            if (valid && (key.endsWith("Color") || Set.of("heroBgTop", "heroBgBottom", "productCardBg").contains(key))) {
+                valid = value.isTextual() && value.asText().matches("#[0-9a-fA-F]{6}");
+            } else if (valid && Set.of("revealMotion", "heroHeadlineVisible", "liveImages").contains(key)) {
+                valid = value.isBoolean();
+            } else if (valid && key.endsWith("Scale")) {
+                valid = inRange(value, 50, 200);
+            } else if (valid && "shopCols".equals(key)) {
+                valid = inRange(value, 1, 6);
+            } else if (valid && "pagePadding".equals(key)) {
+                valid = inRange(value, 0, 200);
+            } else if (valid && "grainIntensity".equals(key)) {
+                valid = inRange(value, 0, 150);
+            } else if (valid && "lineWeight".equals(key)) {
+                valid = inRange(value, 0, 100);
+            } else if (valid && "gridLayout".equals(key)) {
+                valid = Set.of("aligned", "editorial").contains(value.asText());
+            } else if (valid && "navTone".equals(key)) {
+                valid = Set.of("transparent", "solid", "dark", "darkHeader").contains(value.asText());
+            } else if (valid && "productCardMode".equals(key)) {
+                valid = Set.of("tone", "solid").contains(value.asText());
+            } else if (valid && "stylePreset".equals(key)) {
+                valid = value.isNull() || Set.of("cool", "cool2").contains(value.asText());
+            }
+            if (!valid) throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Invalid appearance field: " + key);
+        });
+    }
+
+    private static boolean inRange(JsonNode value, int min, int max) {
+        return value.isIntegralNumber() && value.canConvertToInt() && value.asInt() >= min && value.asInt() <= max;
     }
 }

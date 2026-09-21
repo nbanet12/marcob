@@ -15,6 +15,15 @@
       "source": "/robots.txt",
       "destination": "http://ec2-3-38-154-216.ap-northeast-2.compute.amazonaws.com:8080/api/robots.txt"
     },
-    { "source": "/(.*)", "destination": "/index.html" }
-  ]
+    {
+      "source": "/(.*)",
+      "destination": "/api/storefront?path=$1"
+    }
+  ],
+  "functions": {
+    "api/storefront.mjs": {
+      "includeFiles": "{dist/index.html,vercel.json}",
+      "maxDuration": 15
+    }
+  }
 }

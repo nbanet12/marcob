@@ -4,6 +4,9 @@ Vite React 스토어(`client/`)와 Spring Boot 3 / Java 17 API(`server/`) 모노
 
 ## 문서
 
+- [`docs/requirements-progress.md`](docs/requirements-progress.md) — 9월 요구사항 구현·검증 현황
+- [`docs/requirements-setup.md`](docs/requirements-setup.md) — 소셜·알림톡·GA 등 콘솔/환경변수 적용
+- [`docs/requirements-issues.md`](docs/requirements-issues.md) — 배포 순서와 후속 이슈
 - [`docs/planning.md`](docs/planning.md) — 운영 기획 (배송·취소·케어·법무)
 - [`docs/dev-roadmap.md`](docs/dev-roadmap.md) — 스프린트 1–4
 - [`docs/infra.md`](docs/infra.md) — SMTP·HTTPS·토스 라이브 키 등 **코드 밖의 인프라**
@@ -58,11 +61,14 @@ npm run dev:client
 | POST | `/api/auth/register` · `/login` | 회원가입·로그인 |
 | POST | `/api/auth/forgot` · `/reset` | 비밀번호 재설정 (메일 미연결 시 서버 로그) |
 | POST | `/api/payments/webhook` | 토스 웹훅 (테스트 키) |
-| GET | `/api/admin/newsletter.csv` | 구독자 CSV (ADMIN) |
+| GET | `/api/admin/events` | 관리자 실시간 변경 알림 (SSE) |
+| POST | `/api/auth/refresh` | HttpOnly 쿠키로 로그인 갱신 |
+| GET | `/api/auth/oauth/{provider}/start` | 네이버·카카오 로그인 시작 |
 
 ## 빌드
 
 ```bash
+npm test --prefix client
 npm run build:client
 npm run build:server   # server/build/libs/*.jar
 ```
@@ -100,7 +106,7 @@ docker run --rm -p 8080:8080 --env-file ../.env marcob-api
 | `SPRING_DATASOURCE_USERNAME` / `PASSWORD` | DB |
 | `JWT_SECRET` | 32바이트 이상. 기본값 금지 |
 | `BOOTSTRAP_ADMIN_ID` / `PASSWORD` | 최초 관리자 |
-| `ADMIN_EMAILS` | 관리자 이메일 |
+| `BOOTSTRAP_ADMIN2_ID` / `PASSWORD` | 두 번째 관리자 (선택) |
 | `CORS_ALLOWED_ORIGINS` | 공개 프론트 오리진 |
 | `WEB_CLIENT_URL` | sitemap·OG·비밀번호 링크 |
 | `TOSS_CLIENT_KEY` / `TOSS_SECRET_KEY` | 지금은 테스트 키 |

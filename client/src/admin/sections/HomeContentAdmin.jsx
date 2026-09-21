@@ -1,4 +1,5 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useAdminDraft } from '../useAdminDraft';
+import { useCallback, useState } from 'react';
 import { getAdminState, cacheApiSnapshot } from '../store';
 import { CompactField, FeLink } from '../components';
 import { AdminSplit } from '../AdminSplit';
@@ -41,13 +42,10 @@ export default function HomeContentAdmin() {
   const { products, home: liveHome, refreshContent } = useCatalog();
   const { isAdmin } = useAuth();
   const { addLog, showToast } = useAdminChrome();
-  const [home, setHome] = useState({ ...liveHome });
+  const [home, setHome, { remoteChanged, markSaved, acceptRemote }] = useAdminDraft({ ...liveHome });
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState('');
 
-  useEffect(() => {
-    setHome({ ...liveHome });
-  }, [liveHome]);
 
   const set = (key, val) => setHome((h) => ({ ...h, [key]: val }));
 
@@ -65,6 +63,7 @@ export default function HomeContentAdmin() {
 
   const save = useCallback(async (e) => {
     e?.preventDefault?.();
+    if (remoteChanged) { setError('다른 관리자가 내용을 수정했습니다. 최신 내용을 불러온 뒤 다시 저장해 주세요.'); return; }
     setError('');
     setSaving(true);
     try {
@@ -72,7 +71,8 @@ export default function HomeContentAdmin() {
         setError('홈 콘텐츠 저장은 ADMIN 로그인이 필요합니다.');
         return;
       }
-      await apiAdminPutContent('home', home);
+      const savedContent = await apiAdminPutContent('home', home);
+      markSaved(savedContent);
       cacheApiSnapshot({ home });
       await refreshContent();
       addLog('홈 콘텐츠 저장');
@@ -82,7 +82,7 @@ export default function HomeContentAdmin() {
     } finally {
       setSaving(false);
     }
-  }, [isAdmin, home, refreshContent, addLog, showToast]);
+  }, [isAdmin, home, remoteChanged, markSaved, refreshContent, addLog, showToast]);
 
   useAdminHeader({
     primaryLabel: saving ? '저장 중…' : '저장',
@@ -110,7 +110,8 @@ export default function HomeContentAdmin() {
           <button type="button" className="admin-btn" onClick={() => navigate(`${ADMIN_BASE}/content`)}>← 콘텐츠</button>
           <span style={{ fontSize: 12, color: '#666' }}>저장하면 스토어프론트 홈에 반영됩니다</span>
         </div>
-        {error ? <div className="admin-alert admin-alert--error">{error}</div> : null}
+        {remoteChanged ? <div className="admin-draft-notice" role="status">다른 관리자의 변경사항이 있습니다. 입력값은 보존했습니다. <button type="button" className="admin-btn" onClick={acceptRemote}>최신 내용 불러오기</button></div> : null}
+      {error ? <div className="admin-alert admin-alert--error">{error}</div> : null}
 
         <section className="admin-panel">
           <div className="admin-panel__head">

@@ -1,4 +1,5 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useAdminDraft } from '../useAdminDraft';
+import { useCallback, useState } from 'react';
 import { cacheApiSnapshot } from '../store';
 import { CompactField, FeLink } from '../components';
 import { useCatalog } from '../../context/CatalogContext';
@@ -12,13 +13,10 @@ export default function StoryContentAdmin() {
   const { story: liveStory, refreshContent } = useCatalog();
   const { isAdmin } = useAuth();
   const { addLog, showToast } = useAdminChrome();
-  const [story, setStory] = useState({ ...liveStory, chronology: liveStory.chronology || [] });
+  const [story, setStory, { remoteChanged, markSaved, acceptRemote }] = useAdminDraft({ ...liveStory, chronology: liveStory.chronology || [] });
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState('');
 
-  useEffect(() => {
-    setStory({ ...liveStory, chronology: liveStory.chronology || [] });
-  }, [liveStory]);
 
   const set = (key, val) => setStory((s) => ({ ...s, [key]: val }));
 
@@ -46,6 +44,7 @@ export default function StoryContentAdmin() {
 
   const save = useCallback(async (e) => {
     e?.preventDefault?.();
+    if (remoteChanged) { setError('다른 관리자가 내용을 수정했습니다. 최신 내용을 불러온 뒤 다시 저장해 주세요.'); return; }
     setError('');
     setSaving(true);
     try {
@@ -53,7 +52,8 @@ export default function StoryContentAdmin() {
         setError('스토리 저장은 ADMIN 로그인이 필요합니다.');
         return;
       }
-      await apiAdminPutContent('story', story);
+      const savedContent = await apiAdminPutContent('story', story);
+      markSaved(savedContent);
       cacheApiSnapshot({ story });
       await refreshContent();
       addLog('스토리 콘텐츠 저장');
@@ -63,7 +63,7 @@ export default function StoryContentAdmin() {
     } finally {
       setSaving(false);
     }
-  }, [isAdmin, story, refreshContent, addLog, showToast]);
+  }, [isAdmin, story, remoteChanged, markSaved, refreshContent, addLog, showToast]);
 
   useAdminHeader({
     primaryLabel: saving ? '저장 중…' : '저장',
@@ -76,6 +76,7 @@ export default function StoryContentAdmin() {
         <button type="button" className="admin-btn" onClick={() => navigate(`${ADMIN_BASE}/content`)}>← 콘텐츠</button>
         <span style={{ fontSize: 12, color: '#666' }}>브랜드 내러티브와 연혁</span>
       </div>
+      {remoteChanged ? <div className="admin-draft-notice" role="status">다른 관리자의 변경사항이 있습니다. 입력값은 보존했습니다. <button type="button" className="admin-btn" onClick={acceptRemote}>최신 내용 불러오기</button></div> : null}
       {error ? <div className="admin-alert admin-alert--error">{error}</div> : null}
 
       <section className="admin-panel">

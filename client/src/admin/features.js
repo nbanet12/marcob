@@ -124,12 +124,12 @@ export const ADMIN_FEATURES = [
     api: 'GET/PUT /api/admin/users',
   },
   {
-    id: 'newsletter',
-    label: '뉴스레터',
-    path: `${ADMIN_BASE}/newsletter`,
+    id: 'appearance',
+    label: '스타일 조정',
+    path: `${ADMIN_BASE}/appearance`,
     feRoute: '/',
-    description: '푸터 구독자 목록',
-    api: 'GET /api/admin/newsletter · DELETE /api/admin/newsletter/{id}',
+    description: '색상·타이포그래피·레이아웃을 저장하여 스토어에 적용',
+    api: 'GET/PUT /api/admin/content/appearance',
   },
   {
     id: 'settings',
@@ -146,8 +146,8 @@ export const ADMIN_NAV_GROUPS = [
   { label: '판매', ids: ['dashboard', 'orders', 'queue'] },
   { label: '카탈로그', ids: ['products', 'inventory', 'collections', 'placements'] },
   { label: '콘텐츠', ids: ['content'] },
-  { label: '고객', ids: ['customers', 'newsletter'] },
-  { label: '설정', ids: ['settings'] },
+  { label: '고객', ids: ['customers'] },
+  { label: '설정', ids: ['settings', 'appearance'] },
 ];
 
 export const ADMIN_NAV = ADMIN_FEATURES.filter((f) => !f.hidden).map((f) => ({

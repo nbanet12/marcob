@@ -20,14 +20,21 @@ import org.springframework.web.bind.annotation.RestController;
 public class OrderController {
 
     private final OrderService orderService;
+    private final com.objet.jewelry.order.PurchaseAdmissionQueue purchaseQueue;
 
-    public OrderController(OrderService orderService) {
+    public OrderController(OrderService orderService, com.objet.jewelry.order.PurchaseAdmissionQueue purchaseQueue) {
+        this.purchaseQueue = purchaseQueue;
         this.orderService = orderService;
     }
 
     @PostMapping
     public OrderDto create(@AuthenticationPrincipal AuthUserPrincipal principal, @Valid @RequestBody CreateOrderRequest request) {
-        return orderService.createOrder(principal.id(), request);
+        return purchaseQueue.execute(() -> orderService.createOrder(principal.id(), request));
+    }
+
+    @PostMapping("/quote")
+    public List<com.objet.jewelry.order.OrderQuoteItem> quote(@Valid @RequestBody com.objet.jewelry.order.OrderQuoteRequest request) {
+        return orderService.quote(request);
     }
 
     @GetMapping

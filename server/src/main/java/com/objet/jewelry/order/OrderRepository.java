@@ -23,5 +23,18 @@ public interface OrderRepository extends JpaRepository<OrderEntity, UUID> {
     @EntityGraph(attributePaths = {"items"})
     List<OrderEntity> findAllByUserIdAndPaymentStatus(UUID userId, PaymentStatus paymentStatus);
 
+    @org.springframework.data.jpa.repository.Lock(jakarta.persistence.LockModeType.PESSIMISTIC_WRITE)
+    @org.springframework.data.jpa.repository.Query("select o from OrderEntity o where o.ref = :ref")
+    Optional<OrderEntity> lockByRef(@org.springframework.data.repository.query.Param("ref") String ref);
+
+    @org.springframework.data.jpa.repository.Lock(jakarta.persistence.LockModeType.PESSIMISTIC_WRITE)
+    @org.springframework.data.jpa.repository.Query("select o from OrderEntity o where o.id = :id")
+    Optional<OrderEntity> lockById(@org.springframework.data.repository.query.Param("id") UUID id);
+
+    @org.springframework.data.jpa.repository.Lock(jakarta.persistence.LockModeType.PESSIMISTIC_WRITE)
+    @org.springframework.data.jpa.repository.Query("select o from OrderEntity o where o.userId = :userId and o.paymentStatus = :status order by o.createdAt")
+    List<OrderEntity> lockPendingForUser(@org.springframework.data.repository.query.Param("userId") UUID userId,
+            @org.springframework.data.repository.query.Param("status") PaymentStatus status);
+
     boolean existsByRef(String ref);
 }

@@ -1,5 +1,5 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
-import { apiChangePassword, apiLogin, apiMe, apiRegister, apiUpdateMe, apiAgreeConsents, getToken, setToken } from '../api/authApi';
+import { apiChangePassword, apiLogin, apiMe, apiRegister, apiUpdateMe, apiAgreeConsents, apiRefresh, apiLogout, getToken, setToken } from '../api/authApi';
 import { goLogin } from '../hooks/useRoute';
 
 const AuthContext = createContext(null);
@@ -11,12 +11,8 @@ export function AuthProvider({ children }) {
   useEffect(() => {
     let cancelled = false;
     (async () => {
-      if (!getToken()) {
-        if (!cancelled) setReady(true);
-        return;
-      }
       try {
-        const me = await apiMe();
+        const me = (await apiRefresh()).user;
         if (!cancelled) {
           if (!me) {
             setToken(null);
@@ -53,9 +49,9 @@ export function AuthProvider({ children }) {
     }
   }, []);
 
-  const login = useCallback(async ({ email, password }) => {
+  const login = useCallback(async ({ email, password, rememberMe }) => {
     try {
-      const data = await apiLogin({ email, password });
+      const data = await apiLogin({ email, password, rememberMe });
       setToken(data.token);
       setUser(data.user);
       return { ok: true, user: data.user };
@@ -64,7 +60,8 @@ export function AuthProvider({ children }) {
     }
   }, []);
 
-  const logout = useCallback(() => {
+  const logout = useCallback(async () => {
+    await apiLogout();
     setToken(null);
     setUser(null);
   }, []);
@@ -108,6 +105,21 @@ export function AuthProvider({ children }) {
     setUser(me);
     return me;
   }, []);
+
+  useEffect(() => {
+    if (!user) return undefined;
+    const renew = async () => {
+      if (document.visibilityState !== 'visible') return;
+      try {
+        const me = await apiMe();
+        if (me) setUser(me);
+        else setUser(null);
+      } catch { /* Keep UI stable during a temporary network outage. */ }
+    };
+    const timer = window.setInterval(renew, 60_000);
+    document.addEventListener('visibilitychange', renew);
+    return () => { window.clearInterval(timer); document.removeEventListener('visibilitychange', renew); };
+  }, [user?.id]);
 
   const isAdmin = user?.role === 'ADMIN';
 

@@ -80,6 +80,21 @@ public class ProductEntity {
     @OrderColumn(name = "sort_order")
     private List<ProductSizeEmbeddable> sizes = new ArrayList<>();
 
+    @ElementCollection
+    @CollectionTable(name = "product_materials", joinColumns = @JoinColumn(name = "product_id"))
+    @OrderColumn(name = "sort_order")
+    private List<ProductOptionEmbeddable> materials = new ArrayList<>();
+
+    @ElementCollection
+    @CollectionTable(name = "product_gemstones", joinColumns = @JoinColumn(name = "product_id"))
+    @OrderColumn(name = "sort_order")
+    private List<ProductOptionEmbeddable> gemstones = new ArrayList<>();
+
+    public List<ProductOptionEmbeddable> getMaterials() { return materials; }
+    public void setMaterials(List<ProductOptionEmbeddable> values) { materials = new ArrayList<>(values); }
+    public List<ProductOptionEmbeddable> getGemstones() { return gemstones; }
+    public void setGemstones(List<ProductOptionEmbeddable> values) { gemstones = new ArrayList<>(values); }
+
     @Column(nullable = false)
     private Instant updatedAt = Instant.now();
 

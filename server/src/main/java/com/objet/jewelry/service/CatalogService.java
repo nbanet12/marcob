@@ -12,6 +12,7 @@ import com.objet.jewelry.catalog.InventoryUpdateRequest;
 import com.objet.jewelry.catalog.PlacementEntry;
 import com.objet.jewelry.catalog.PlacementRepository;
 import com.objet.jewelry.catalog.ProductEntity;
+import com.objet.jewelry.catalog.ProductOptions;
 import com.objet.jewelry.catalog.ProductMapper;
 import com.objet.jewelry.catalog.ProductRepository;
 import com.objet.jewelry.catalog.ProductSizeEmbeddable;
@@ -103,20 +104,23 @@ public class CatalogService {
 
     @Transactional
     public Product updateProduct(long idx, ProductUpsertRequest request) {
-        ProductEntity entity = requireByIdx(idx);
+        ProductEntity entity = productRepository.lockByIdx(idx)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "상품을 찾을 수 없습니다."));
         ProductMapper.apply(entity, request);
         return ProductMapper.toDto(productRepository.save(entity));
     }
 
     @Transactional
     public void deleteProduct(long idx) {
-        ProductEntity entity = requireByIdx(idx);
+        ProductEntity entity = productRepository.lockByIdx(idx)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "상품을 찾을 수 없습니다."));
         productRepository.delete(entity);
     }
 
     @Transactional
     public Product addProductImage(long idx, String imageUrl, String role, String ratio, String label) {
-        ProductEntity entity = requireByIdx(idx);
+        ProductEntity entity = productRepository.lockByIdx(idx)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "상품을 찾을 수 없습니다."));
         entity.appendImage(imageUrl, ratio, label, role);
         entity.touch();
         return ProductMapper.toDto(productRepository.save(entity));
@@ -259,7 +263,7 @@ public class CatalogService {
                         entity.getRef(),
                         entity.isVisible(),
                         entity.getSizes().stream()
-                                .map(sz -> new ProductSize(sz.getLabel(), sz.getQuantity()))
+                                .map(sz -> new ProductSize(sz.getLabel(), sz.getQuantity(), sz.getAdditionalPrice(), sz.isUnlimited()))
                                 .toList()
                 ))
                 .toList();
@@ -267,15 +271,13 @@ public class CatalogService {
 
     @Transactional
     public InventoryItem updateInventory(long idx, InventoryUpdateRequest request) {
-        ProductEntity entity = requireByIdx(idx);
+        ProductEntity entity = productRepository.lockByIdx(idx)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "상품을 찾을 수 없습니다."));
         if (request.visible() != null) {
             entity.setVisible(request.visible());
         }
         if (request.sizes() != null) {
-            entity.setSizes(request.sizes().stream()
-                    .filter(sz -> sz.label() != null && !sz.label().isBlank())
-                    .map(sz -> new ProductSizeEmbeddable(sz.label(), sz.quantity()))
-                    .toList());
+            entity.setSizes(ProductOptions.mapSizes(request.sizes()));
         }
         entity.touch();
         productRepository.save(entity);
@@ -286,7 +288,7 @@ public class CatalogService {
                 entity.getRef(),
                 entity.isVisible(),
                 entity.getSizes().stream()
-                        .map(sz -> new ProductSize(sz.getLabel(), sz.getQuantity()))
+                        .map(sz -> new ProductSize(sz.getLabel(), sz.getQuantity(), sz.getAdditionalPrice(), sz.isUnlimited()))
                         .toList()
         );
     }
@@ -298,13 +300,15 @@ public class CatalogService {
         }
         return request.items().stream()
                 .filter(item -> item != null && item.idx() != null)
+                .sorted(java.util.Comparator.comparing(com.objet.jewelry.catalog.InventoryBatchItem::idx))
                 .map(item -> updateInventory(item.idx(), new InventoryUpdateRequest(item.visible(), item.sizes())))
                 .toList();
     }
 
     @Transactional
     public Product removeProductImage(long idx, String imageUrl) {
-        ProductEntity entity = requireByIdx(idx);
+        ProductEntity entity = productRepository.lockByIdx(idx)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "상품을 찾을 수 없습니다."));
         entity.removeImageByUrl(imageUrl);
         entity.touch();
         return ProductMapper.toDto(productRepository.save(entity));

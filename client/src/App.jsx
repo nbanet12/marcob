@@ -1,27 +1,14 @@
-import { useEffect } from 'react';
+import { lazy, Suspense, useEffect } from 'react';
 import { useRoute, navigate } from './hooks/useRoute';
 import { Nav } from './components';
-import {
-  useTweaks,
-  TweaksPanel,
-  TweakSection,
-  TweakColor,
-  TweakHint,
-  TweakRadio,
-  TweakSlider,
-  TweakToggle,
-  TweakCapture,
-  TweakStylePresets,
-} from './tweaks/TweaksPanel';
-import { copyTweaksToClipboard } from './tweaks/tweakCapture';
-import { STYLE_PRESETS, getPresetClearValues } from './tweaks/stylePresets';
+import { TWEAK_DEFAULTS, normalizeTweaks } from './tweaks/settings';
+import { trackPageView } from './lib/analytics';
 import { AuthProvider } from './context/Auth';
 import { CatalogProvider, useCatalog } from './context/CatalogContext';
 import { applySeo, jsonLd } from './lib/seo';
 import { HomeImageEditProvider } from './context/HomeImageEdit';
 import { getCollectionById } from './admin/store';
-import AdminRouter from './admin/AdminRouter';
-import HomeImageEditToggle from './components/HomeImageEditToggle';
+const AdminRouter = lazy(() => import('./admin/AdminRouter'));
 import Home from './pages/Home';
 import Listing from './pages/Listing';
 import Detail from './pages/Detail';
@@ -51,78 +38,6 @@ import ForgotPassword from './pages/ForgotPassword';
 import ResetPassword from './pages/ResetPassword';
 import NotFound from './pages/NotFound';
 
-export const TWEAK_DEFAULTS = {
-  bgColor: '#F5EFE0',
-  accentColor: '#1A1A1A',
-  mutedColor: '#928F87',
-  secondaryMutedColor: '#B0ADA6',
-  baseScale: 100,
-  displayScale: 100,
-  metaScale: 100,
-  revealMotion: true,
-  shopCols: 3,
-  gridLayout: 'aligned',
-  navTone: 'transparent',
-  lineWeight: 30,
-  grainIntensity: 70,
-  pagePadding: 60,
-  stylePreset: null,
-  heroBgTop: '#F5EFE0',
-  heroBgBottom: '#E8E2D4',
-  heroTitleColor: '#1A1A1A',
-  heroItalicColor: '#5C5A55',
-  heroLeadColor: '#3A3936',
-  heroHeadlineVisible: true,
-  productCardMode: 'tone',
-  productCardBg: '#F5EFE0',
-  liveImages: false,
-};
-
-const BG_PALETTE = [
-  '#ffffff',
-  '#f3efe7',
-  '#faf8f3',
-  '#ebe6db',
-  '#e8e2d5',
-  '#dcd4c2',
-  '#d8ccb5',
-  '#f0ebe3',
-  '#e5dfd0',
-];
-
-const ACCENT_PALETTE = [
-  '#b89968',
-  '#c4a472',
-  '#9a7d52',
-  '#8c8479',
-  '#6b2a24',
-  '#5c554a',
-];
-
-const MUTED_PALETTE = [
-  '#5c554a',
-  '#6b6560',
-  '#4a463f',
-  '#8c8479',
-  '#9a9286',
-  '#3d3a35',
-];
-
-const HERO_BG_TOP_PALETTE = ['#e8e2d5', '#f5f7fa', '#e2e8ef', '#ebe6db', '#ffffff', '#d4cab8'];
-const HERO_BG_BOTTOM_PALETTE = ['#b8ab93', '#9aabb8', '#8c8479', '#6b8fa8', '#5c554a', '#3a342b'];
-const HERO_TITLE_PALETTE = ['#0c0b09', '#141a22', '#1d1b17', '#2a2724', '#3a342b'];
-const HERO_ITALIC_PALETTE = ['#5c554a', '#5c6b78', '#8c8479', '#6b8fa8', '#b89968', '#9aabb8'];
-const HERO_LEAD_PALETTE = ['#1d1b17', '#24303d', '#5c554a', '#5c6b78', '#4a463f'];
-
-const SECONDARY_MUTED_PALETTE = [
-  '#8c8479',
-  '#a39b8f',
-  '#7a7268',
-  '#b5aea3',
-  '#6b6560',
-  '#c4bdb2',
-];
-
 const PAGE_PADDING_MAX = 200;
 const SCALE_MIN = 50;
 const SCALE_MAX = 200;
@@ -133,7 +48,7 @@ function RouteSeo({ path, parts }) {
   const { getCollection } = useCatalog();
   useEffect(() => {
     const root = parts[0] || '';
-    const noindex = ['account', 'checkout', 'cart', 'login', 'signup', 'test', 'orders', 'wishlist', 'inquiry', 'custom', 'auth'].includes(root);
+    const noindex = ['admin', 'account', 'checkout', 'cart', 'login', 'signup', 'test', 'orders', 'wishlist', 'inquiry', 'custom', 'auth'].includes(root);
     if (root === 'shop' && parts[1]) return;
 
     if (!root) {
@@ -142,7 +57,7 @@ function RouteSeo({ path, parts }) {
         '@context': 'https://schema.org',
         '@type': 'Organization',
         name: 'Marcob.',
-        url: window.location.origin,
+        url: new URL('/', document.querySelector('link[rel=canonical]')?.href || window.location.origin).href,
         description: 'A small Seoul atelier making sculptural accessories, by hand, in numbered editions.',
       });
       return () => jsonLd(null);
@@ -175,6 +90,10 @@ function RouteSeo({ path, parts }) {
     }
     return () => jsonLd(null);
   }, [path, parts, getCollection]);
+  useEffect(() => {
+    const id = window.setTimeout(() => trackPageView(path), 0);
+    return () => window.clearTimeout(id);
+  }, [path]);
   return null;
 }
 
@@ -239,10 +158,11 @@ function applyDisplayScale(scalePct) {
   });
 }
 
-export default function App() {
+function Storefront() {
   const route = useRoute();
   const { parts } = route;
-  const [t, setTweak, resetTweaks] = useTweaks(window.TWEAK_DEFAULTS || TWEAK_DEFAULTS);
+  const { appearance } = useCatalog();
+  const t = normalizeTweaks(appearance);
 
   const base = normalizeScale(t.baseScale ?? t.fontScale, 100);
   const display = normalizeScale(t.displayScale, 100);
@@ -253,20 +173,17 @@ export default function App() {
   const activeCollection = parts[0] === 'collections' && parts[1] ? getCollectionById(parts[1]) : null;
   const navTone = activeCollection?.tone === 'ink' ? 'dark' : t.navTone;
   const productCardMode = t.productCardMode === 'solid' ? 'solid' : 'tone';
-  const tweakDefaults = window.TWEAK_DEFAULTS || TWEAK_DEFAULTS;
 
   useEffect(() => {
     const root = document.documentElement;
-    const bone = (!t.bgColor || /^#fff(fff)?$/i.test(t.bgColor) || /^#f3efe7$/i.test(t.bgColor))
-      ? '#F5EFE0'
-      : t.bgColor;
+    const bone = t.bgColor;
     root.style.setProperty('--bone', bone);
-    root.style.setProperty('--ink', '#1A1A1A');
-    root.style.setProperty('--ink-2', 'color-mix(in srgb, #1A1A1A 70%, var(--bone))');
-    root.style.setProperty('--bone-2', 'color-mix(in srgb, var(--bone) 93%, #1A1A1A)');
-    root.style.setProperty('--champagne', 'color-mix(in srgb, #1A1A1A 38%, var(--bone))');
-    root.style.setProperty('--pewter', 'color-mix(in srgb, #1A1A1A 42%, var(--bone))');
-    root.style.setProperty('--pewter-2', 'color-mix(in srgb, #1A1A1A 28%, var(--bone))');
+    root.style.setProperty('--ink', t.accentColor);
+    root.style.setProperty('--ink-2', 'color-mix(in srgb, var(--ink) 70%, var(--bone))');
+    root.style.setProperty('--bone-2', 'color-mix(in srgb, var(--bone) 93%, var(--ink))');
+    root.style.setProperty('--champagne', 'color-mix(in srgb, var(--ink) 38%, var(--bone))');
+    root.style.setProperty('--pewter', t.mutedColor);
+    root.style.setProperty('--pewter-2', t.secondaryMutedColor);
     root.style.setProperty('--font-scale', String(base / 100));
     root.style.setProperty('--type-display-scale', String(display / 100));
     root.style.setProperty('--type-meta-scale', String(meta / 100));
@@ -274,11 +191,11 @@ export default function App() {
     root.style.setProperty('--line-alpha', String(lineAlphaFromSlider(line)));
     root.style.setProperty('--grain-opacity', String(clamp(t.grainIntensity ?? 70, 0, 150) / 100));
     root.style.setProperty('--gx', gxFromSlider(padding));
-    root.style.setProperty('--hero-bg-top', '#F5EFE0');
-    root.style.setProperty('--hero-bg-bottom', 'color-mix(in srgb, var(--bone) 88%, #1A1A1A)');
-    root.style.setProperty('--hero-title', '#1A1A1A');
-    root.style.setProperty('--hero-italic', 'color-mix(in srgb, #1A1A1A 55%, var(--bone))');
-    root.style.setProperty('--hero-lead', 'color-mix(in srgb, #1A1A1A 72%, var(--bone))');
+    root.style.setProperty('--hero-bg-top', t.heroBgTop);
+    root.style.setProperty('--hero-bg-bottom', t.heroBgBottom);
+    root.style.setProperty('--hero-title', t.heroTitleColor);
+    root.style.setProperty('--hero-italic', t.heroItalicColor);
+    root.style.setProperty('--hero-lead', t.heroLeadColor);
     root.classList.toggle('product-card-solid', productCardMode === 'solid');
     if (productCardMode === 'solid') {
       root.style.setProperty('--product-card-bg', t.productCardBg ?? TWEAK_DEFAULTS.productCardBg);
@@ -365,255 +282,15 @@ export default function App() {
   }
 
   return (
-    <AuthProvider>
-    <CatalogProvider>
     <HomeImageEditProvider liveImages={!!t.liveImages}>
       {!isAdminRoute ? <Nav tone={navTone} /> : null}
       <RouteSeo path={route.path} parts={parts} />
-      <div key={route.path}>{page}</div>
+      <Suspense fallback={<main className="auth-page"><p>Loading…</p></main>}><div key={route.path}>{page}</div></Suspense>
 
-      {!isAdminRoute && import.meta.env.DEV ? <TweaksPanel title="스타일 조정">
-        <TweakSection label="미리보기" />
-        <HomeImageEditToggle />
-        <TweakToggle
-          label="운영"
-          value={!!t.liveImages}
-          onChange={(v) => setTweak('liveImages', v)}
-        />
-        <TweakHint>켜면 메인·스티키 상품에 assets 실사 이미지 적용. 배너는 항상 표시.</TweakHint>
-
-        <TweakSection label="커스텀 스타일" />
-        <TweakStylePresets
-          presets={STYLE_PRESETS}
-          activeId={t.stylePreset}
-          onApply={(values) => setTweak(values)}
-          onClear={() => setTweak(getPresetClearValues(tweakDefaults))}
-          clearLabel="스타일 프리셋 해제"
-        />
-        <TweakHint>적용 중이면 다시 누르거나 「스타일 프리셋 해제」로 기본값 복원.</TweakHint>
-
-        <TweakSection label="상품 카드" />
-        <TweakRadio
-          label="카드 배경"
-          value={productCardMode}
-          options={[
-            { value: 'tone', label: '에디션 톤' },
-            { value: 'solid', label: '흰색·단색' },
-          ]}
-          onChange={(v) => setTweak('productCardMode', v)}
-        />
-        <TweakHint>
-          {productCardMode === 'solid'
-            ? '모든 카드가 아래에서 고른 단색으로 표시됩니다.'
-            : '기본값 — bone·stone·ink 등 에디션별 그라데이션.'}
-        </TweakHint>
-        {productCardMode === 'solid' && (
-          <>
-            <TweakColor
-              label="단색 카드 색"
-              value={t.productCardBg ?? TWEAK_DEFAULTS.productCardBg}
-              options={['#ffffff', '#f5f7fa', '#faf8f3', '#f3efe7', '#ebe6db']}
-              allowCustom
-              onChange={(v) => setTweak('productCardBg', v)}
-            />
-            <TweakHint>흰색(#ffffff)이 기본. 홈·샵·컬렉션 카드에 공통 적용.</TweakHint>
-          </>
-        )}
-
-        <TweakSection label="메인 히어로" />
-        <TweakHint>Quiet objects. 영역 · 이미지 위 텍스트</TweakHint>
-        <TweakToggle
-          label="Quiet objects. 표시"
-          value={t.heroHeadlineVisible !== false}
-          onChange={(v) => setTweak('heroHeadlineVisible', v)}
-        />
-        <TweakColor
-          label="히어로 배경 (위)"
-          value={t.heroBgTop ?? TWEAK_DEFAULTS.heroBgTop}
-          options={HERO_BG_TOP_PALETTE}
-          allowCustom
-          onChange={(v) => setTweak('heroBgTop', v)}
-        />
-        <TweakColor
-          label="히어로 배경 (아래)"
-          value={t.heroBgBottom ?? TWEAK_DEFAULTS.heroBgBottom}
-          options={HERO_BG_BOTTOM_PALETTE}
-          allowCustom
-          onChange={(v) => setTweak('heroBgBottom', v)}
-        />
-        <TweakColor
-          label="제목 · Quiet"
-          value={t.heroTitleColor ?? TWEAK_DEFAULTS.heroTitleColor}
-          options={HERO_TITLE_PALETTE}
-          allowCustom
-          onChange={(v) => setTweak('heroTitleColor', v)}
-        />
-        <TweakColor
-          label="제목 · objects."
-          value={t.heroItalicColor ?? TWEAK_DEFAULTS.heroItalicColor}
-          options={HERO_ITALIC_PALETTE}
-          allowCustom
-          onChange={(v) => setTweak('heroItalicColor', v)}
-        />
-        <TweakColor
-          label="설명 문단"
-          value={t.heroLeadColor ?? TWEAK_DEFAULTS.heroLeadColor}
-          options={HERO_LEAD_PALETTE}
-          allowCustom
-          onChange={(v) => setTweak('heroLeadColor', v)}
-        />
-
-        <TweakSection label="배경" />
-        <TweakColor
-          label="페이지 배경"
-          value={t.bgColor}
-          options={BG_PALETTE}
-          allowCustom
-          onChange={(v) => setTweak('bgColor', v)}
-        />
-
-        <TweakSection label="브랜드" />
-        <TweakColor
-          label="강조 색"
-          value={t.accentColor}
-          options={ACCENT_PALETTE}
-          allowCustom
-          onChange={(v) => setTweak('accentColor', v)}
-        />
-
-        <TweakSection label="타이포그래피" />
-        <TweakColor
-          label="보조 텍스트"
-          value={t.mutedColor}
-          options={MUTED_PALETTE}
-          allowCustom
-          onChange={(v) => setTweak('mutedColor', v)}
-        />
-        <TweakHint>작은 라벨·캡션·eyebrow</TweakHint>
-        <TweakColor
-          label="2차 보조 텍스트"
-          value={t.secondaryMutedColor}
-          options={SECONDARY_MUTED_PALETTE}
-          allowCustom
-          onChange={(v) => setTweak('secondaryMutedColor', v)}
-        />
-        <TweakHint>상품 REF·가격 등 메타 정보</TweakHint>
-        <TweakSlider
-          label="본문 크기"
-          value={base}
-          min={SCALE_MIN}
-          max={SCALE_MAX}
-          step={1}
-          unit="%"
-          onChange={(v) => setTweak('baseScale', v)}
-        />
-        <TweakHint>본문·내비·버튼 (50–200%)</TweakHint>
-        <TweakSlider
-          label="디스플레이 크기"
-          value={display}
-          min={SCALE_MIN}
-          max={SCALE_MAX}
-          step={1}
-          unit="%"
-          onChange={(v) => setTweak('displayScale', v)}
-        />
-        <TweakHint>대형 제목·워드마크·상품명 (50–200%)</TweakHint>
-        <TweakSlider
-          label="메타 크기"
-          value={meta}
-          min={SCALE_MIN}
-          max={SCALE_MAX}
-          step={1}
-          unit="%"
-          onChange={(v) => setTweak('metaScale', v)}
-        />
-        <TweakHint>모노 라벨·REF·푸터 (50–200%)</TweakHint>
-
-        <TweakSection label="내비게이션" />
-        <TweakRadio
-          label="내비 스타일"
-          value={t.navTone}
-          options={[
-            { value: 'transparent', label: '투명' },
-            { value: 'solid', label: '솔리드' },
-            { value: 'dark', label: '다크' },
-            { value: 'darkHeader', label: '다크 헤더' },
-          ]}
-          onChange={(v) => setTweak('navTone', v)}
-        />
-        <TweakHint>
-          투명·솔리드·다크 — 기존 동작. 다크 헤더 — 항상 어두운 바·하단 경계(화이트 테마용).
-        </TweakHint>
-
-        <TweakSection label="레이아웃" />
-        <TweakSlider
-          label="페이지 여백"
-          value={padding}
-          min={0}
-          max={PAGE_PADDING_MAX}
-          step={1}
-          onChange={(v) => setTweak('pagePadding', v)}
-        />
-        <TweakHint>{gxPaddingHint(padding)}</TweakHint>
-        <TweakRadio
-          label="상품 그리드"
-          value={t.gridLayout === 'aligned' ? 'aligned' : 'editorial'}
-          options={[
-            { value: 'editorial', label: '에디토리얼' },
-            { value: 'aligned', label: '정렬' },
-          ]}
-          onChange={(v) => setTweak('gridLayout', v)}
-        />
-        <TweakHint>
-          에디토리얼 — 비대칭. 정렬 — 카드 일자 배치·4:5 통일.
-        </TweakHint>
-        <TweakSlider
-          label="샵 열 개수"
-          value={clamp(t.shopCols ?? 3, 1, 6)}
-          min={1}
-          max={6}
-          step={1}
-          onChange={(v) => setTweak('shopCols', v)}
-        />
-
-        <TweakSection label="디테일" />
-        <TweakSlider
-          label="구분선 굵기"
-          value={line}
-          min={0}
-          max={100}
-          step={1}
-          onChange={(v) => setTweak('lineWeight', v)}
-        />
-        <TweakHint>선 농도 — {lineWeightHint(line)}</TweakHint>
-        <TweakSlider
-          label="그레인"
-          value={clamp(t.grainIntensity ?? 70, 0, 150)}
-          min={0}
-          max={150}
-          step={1}
-          unit="%"
-          onChange={(v) => setTweak('grainIntensity', v)}
-        />
-        <TweakHint>
-          제품 사진 노이즈 (0–150%). 0% 없음 · 100% 기본 · 150% 강함.
-        </TweakHint>
-
-        <TweakSection label="모션" />
-        <TweakToggle
-          label="스크롤 등장"
-          value={t.revealMotion}
-          onChange={(v) => setTweak('revealMotion', v)}
-        />
-
-        <TweakCapture
-          values={t}
-          onCapture={copyTweaksToClipboard}
-          onReset={resetTweaks}
-        />
-      </TweaksPanel> : null}
     </HomeImageEditProvider>
-    </CatalogProvider>
-    </AuthProvider>
   );
+}
+
+export default function App() {
+  return <AuthProvider><CatalogProvider><Storefront /></CatalogProvider></AuthProvider>;
 }

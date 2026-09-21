@@ -1,5 +1,6 @@
 package com.objet.jewelry.service;
 
+import com.objet.jewelry.cms.SiteContentService;
 import com.objet.jewelry.auth.AppUser;
 import com.objet.jewelry.auth.AppUserRepository;
 import com.objet.jewelry.support.AdminCustomRequestUpdateRequest;
@@ -21,21 +22,25 @@ public class CustomRequestService {
 
     private final CustomRequestRepository repository;
     private final AppUserRepository users;
+    private final SiteContentService siteContent;
 
-    public CustomRequestService(CustomRequestRepository repository, AppUserRepository users) {
+    public CustomRequestService(CustomRequestRepository repository, AppUserRepository users, SiteContentService siteContent) {
         this.repository = repository;
         this.users = users;
+        this.siteContent = siteContent;
     }
 
     @Transactional
     public CustomRequestDto create(UUID userId, CreateCustomRequestRequest request) {
+        siteContent.requireCustomPageEnabled();
         CustomRequestEntity entity = new CustomRequestEntity(userId, request.title(), request.description());
         repository.save(entity);
         return toDto(entity, false);
     }
 
-    @Transactional(readOnly = true)
+    @Transactional
     public List<CustomRequestDto> listForUser(UUID userId) {
+        siteContent.requireCustomPageEnabled();
         return repository.findAllByUserIdOrderByCreatedAtDesc(userId).stream()
                 .map(entity -> toDto(entity, false))
                 .toList();

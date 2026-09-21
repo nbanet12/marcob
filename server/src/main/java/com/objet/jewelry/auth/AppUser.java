@@ -32,6 +32,10 @@ public class AppUser {
     @Column(length = 40)
     private String phone;
 
+    private Instant phoneVerifiedAt;
+    public Instant getPhoneVerifiedAt() { return phoneVerifiedAt; }
+    public void setPhoneVerifiedAt(Instant value) { phoneVerifiedAt = value; }
+
     @Column(name = "default_zip", length = 10)
     private String defaultZip;
 
@@ -87,6 +91,7 @@ public class AppUser {
     }
 
     public void setPhone(String phone) {
+        if (!java.util.Objects.equals(this.phone, phone)) this.phoneVerifiedAt = null;
         this.phone = phone;
     }
 

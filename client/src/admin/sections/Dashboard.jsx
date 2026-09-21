@@ -1,3 +1,4 @@
+import { useAdminLiveRevision } from '../useAdminLive';
 import { useEffect, useState } from 'react';
 import { navigate } from '../../hooks/useRoute';
 import { ADMIN_BASE } from '../features';
@@ -29,6 +30,7 @@ function statusKind(status) {
 }
 
 export default function Dashboard() {
+  const liveRevision = useAdminLiveRevision();
   const [stats, setStats] = useState(null);
   const [orders, setOrders] = useState([]);
   const [queue, setQueue] = useState([]);
@@ -57,7 +59,7 @@ export default function Dashboard() {
         if (!cancelled) setError(err.message || '대시보드를 불러오지 못했습니다.');
       });
     return () => { cancelled = true; };
-  }, []);
+  }, [liveRevision]);
 
   if (error) return <p className="admin-status-bar__warn">{error}</p>;
   if (!stats) return <AdminLoading label="대시보드 불러오는 중…" />;
@@ -189,8 +191,8 @@ export default function Dashboard() {
                 className="admin-recent-order"
                 onClick={() => navigate(`${ADMIN_BASE}/orders/${o.id}`)}
               >
-                <span className="admin-recent-order__ref">{o.ref}</span>
-                <span className="admin-recent-order__who">{o.productName}</span>
+                <span className="admin-recent-order__ref" title={o.ref}>{o.ref}</span>
+                <span className="admin-recent-order__who" title={o.productName}>{o.productName}</span>
                 <AdminPill kind={statusKind(o.status)}>{ORDER_STATUS_LABEL[o.status] || o.status}</AdminPill>
               </button>
             ))}

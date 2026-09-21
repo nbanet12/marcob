@@ -1,3 +1,4 @@
+import { selectionSummary } from '../lib/productOptions';
 import { useCallback, useEffect, useState } from 'react';
 import { navigate } from '../components';
 import { AuthLoading, useRequireAuth } from '../context/Auth';
@@ -97,7 +98,7 @@ export default function OrderDetail({ id }) {
                     )}
                     <span>
                       {it.productRef}
-                      {it.sizeLabel ? ` · ${it.sizeLabel}` : ''}
+                      {selectionSummary(it) ? ` · ${selectionSummary(it)}` : ''}
                       {` × ${it.quantity}`}
                       {it.engraving ? ` · 각인 “${it.engraving}”` : ''}
                     </span>

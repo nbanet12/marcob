@@ -38,6 +38,35 @@ public class OrderItemEntity {
     @Column(name = "size_label", length = 32)
     private String sizeLabel;
 
+    @Column(name = "material_label", length = 120)
+    private String materialLabel;
+    @Column(name = "gemstone_label", length = 120)
+    private String gemstoneLabel;
+    @Column(columnDefinition = "bigint default 0", nullable = false)
+    private long basePrice;
+    @Column(columnDefinition = "bigint default 0", nullable = false)
+    private long materialPrice;
+    @Column(columnDefinition = "bigint default 0", nullable = false)
+    private long sizePrice;
+    @Column(columnDefinition = "bigint default 0", nullable = false)
+    private long gemstonePrice;
+    @Column(columnDefinition = "boolean default true", nullable = false)
+    private boolean inventoryReserved = true;
+
+    public void setSelection(com.objet.jewelry.catalog.ProductOptions.Selection selected) {
+        materialLabel = selected.material(); gemstoneLabel = selected.gemstone();
+        basePrice = selected.basePrice(); materialPrice = selected.materialPrice();
+        sizePrice = selected.sizePrice(); gemstonePrice = selected.gemstonePrice();
+        inventoryReserved = !selected.unlimited();
+    }
+    public String getMaterialLabel() { return materialLabel; }
+    public String getGemstoneLabel() { return gemstoneLabel; }
+    public long getBasePrice() { return basePrice; }
+    public long getMaterialPrice() { return materialPrice; }
+    public long getSizePrice() { return sizePrice; }
+    public long getGemstonePrice() { return gemstonePrice; }
+    public boolean isInventoryReserved() { return inventoryReserved; }
+
     @Column(length = 24)
     private String engraving;
 

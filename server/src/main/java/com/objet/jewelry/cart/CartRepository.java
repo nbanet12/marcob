@@ -9,7 +9,7 @@ public interface CartRepository extends JpaRepository<CartItemEntity, UUID> {
 
     List<CartItemEntity> findAllByUserIdOrderByCreatedAtAsc(UUID userId);
 
-    Optional<CartItemEntity> findByUserIdAndProductIdAndSizeLabel(UUID userId, String productId, String sizeLabel);
+    Optional<CartItemEntity> findByUserIdAndProductIdAndSelectionKey(UUID userId, String productId, String selectionKey);
 
     Optional<CartItemEntity> findByIdAndUserId(UUID id, UUID userId);
 

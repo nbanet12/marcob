@@ -5,7 +5,6 @@ import com.objet.jewelry.catalog.CollectionRepository;
 import com.objet.jewelry.catalog.ProductEntity;
 import com.objet.jewelry.catalog.ProductRepository;
 import com.objet.jewelry.catalog.ProductSizeEmbeddable;
-import com.objet.jewelry.cms.NewsletterService;
 import com.objet.jewelry.order.OrderEntity;
 import com.objet.jewelry.order.OrderRepository;
 import com.objet.jewelry.order.OrderStatus;
@@ -35,7 +34,6 @@ public class DashboardService {
             long unpaidOrders,
             long revenue,
             long customers,
-            long newsletter,
             long inquiries,
             long customRequests,
             long openInquiries,
@@ -49,7 +47,6 @@ public class DashboardService {
     private final CollectionRepository collections;
     private final OrderRepository orders;
     private final AppUserRepository users;
-    private final NewsletterService newsletter;
     private final InquiryRepository inquiries;
     private final CustomRequestRepository customRequests;
 
@@ -58,7 +55,6 @@ public class DashboardService {
             CollectionRepository collections,
             OrderRepository orders,
             AppUserRepository users,
-            NewsletterService newsletter,
             InquiryRepository inquiries,
             CustomRequestRepository customRequests
     ) {
@@ -66,7 +62,6 @@ public class DashboardService {
         this.collections = collections;
         this.orders = orders;
         this.users = users;
-        this.newsletter = newsletter;
         this.inquiries = inquiries;
         this.customRequests = customRequests;
     }
@@ -103,7 +98,6 @@ public class DashboardService {
                 unpaid,
                 revenue,
                 users.count(),
-                newsletter.count(),
                 inquiries.count(),
                 customRequests.count(),
                 openInquiries,

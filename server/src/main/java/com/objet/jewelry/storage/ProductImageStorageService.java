@@ -30,7 +30,7 @@ public class ProductImageStorageService {
         this.http = RestClient.builder().baseUrl(BLOB_API).build();
     }
 
-    public String uploadProductImage(String productId, MultipartFile file) {
+    public String uploadProductImage(String productId, MultipartFile file, String role) {
         if (!blob.configured()) {
             throw new ResponseStatusException(
                     HttpStatus.SERVICE_UNAVAILABLE,
@@ -40,14 +40,11 @@ public class ProductImageStorageService {
         if (file == null || file.isEmpty()) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "이미지 파일이 필요합니다.");
         }
-        String contentType = file.getContentType();
-        if (contentType == null || !contentType.startsWith("image/")) {
-            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "이미지 파일만 업로드할 수 있습니다.");
-        }
-
-        String pathname = "products/" + productId + "/" + UUID.randomUUID() + extension(contentType);
-        String uri = "/?pathname=" + URLEncoder.encode(pathname, StandardCharsets.UTF_8);
         try {
+            ImageOptimizer.Result optimized = ImageOptimizer.optimize(file.getBytes(), role);
+            String contentType = optimized.contentType();
+            String pathname = "products/" + productId + "/" + UUID.randomUUID() + optimized.extension();
+            String uri = "/?pathname=" + URLEncoder.encode(pathname, StandardCharsets.UTF_8);
             String body = http.put()
                     .uri(uri)
                     .header("Authorization", "Bearer " + blob.readWriteToken())
@@ -55,8 +52,9 @@ public class ProductImageStorageService {
                     .header("x-content-type", contentType)
                     .header("x-add-random-suffix", "1")
                     .header("x-vercel-blob-access", "public")
+                    .header("x-cache-control-max-age", "31536000")
                     .contentType(MediaType.parseMediaType(contentType))
-                    .body(file.getBytes())
+                    .body(optimized.bytes())
                     .retrieve()
                     .body(String.class);
             JsonNode node = json.readTree(body == null ? "{}" : body);

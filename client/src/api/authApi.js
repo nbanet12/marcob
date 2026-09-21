@@ -1,4 +1,8 @@
-const TOKEN_KEY = 'marcob-token';
+let accessToken = null;
+let refreshPromise = null;
+let expiresAt = 0;
+// Remove the previous persistent bearer token; refresh credentials now live only in HttpOnly cookies.
+try { localStorage.removeItem('marcob-token'); } catch { /* Storage may be unavailable. */ }
 const API_BASE = (import.meta.env.VITE_API_BASE_URL || '').replace(/\/$/, '');
 
 function apiUrl(path) {
@@ -25,8 +29,10 @@ async function request(path, options = {}) {
   try {
     const res = await fetch(apiUrl(path), {
       ...options,
+      credentials: 'include',
       headers: {
         'Content-Type': 'application/json',
+        'X-Auth-Request': '1',
         ...options.headers,
       },
     });
@@ -41,13 +47,54 @@ async function request(path, options = {}) {
   }
 }
 
-export function getToken() {
-  return localStorage.getItem(TOKEN_KEY);
-}
+export function getToken() { return accessToken; }
 
 export function setToken(token) {
-  if (token) localStorage.setItem(TOKEN_KEY, token);
-  else localStorage.removeItem(TOKEN_KEY);
+  accessToken = token || null;
+  try { expiresAt = token ? JSON.parse(atob(token.split('.')[1].replace(/-/g, '+').replace(/_/g, '/'))).exp * 1000 : 0; }
+  catch { expiresAt = 0; }
+}
+
+export async function apiRefresh() {
+  if (!refreshPromise) {
+    const renew = async () => {
+      const data = await request('/api/auth/refresh', { method: 'POST' });
+      setToken(data.token);
+      return data;
+    };
+    // Serialize refresh-cookie rotation across tabs sharing a browser profile.
+    refreshPromise = (navigator.locks ? navigator.locks.request('marcob-refresh', renew) : renew())
+      .catch((error) => { setToken(null); throw error; })
+      .finally(() => { refreshPromise = null; });
+  }
+  return refreshPromise;
+}
+
+export async function getValidToken() {
+  if (accessToken && Date.now() >= expiresAt - 60_000) {
+    try { await apiRefresh(); } catch { return null; }
+  }
+  return accessToken;
+}
+
+export async function apiLogout() {
+  await request('/api/auth/logout', { method: 'POST' });
+  setToken(null);
+}
+
+export const apiSocialProviders = () => request('/api/auth/oauth/providers');
+export function socialLoginUrl(provider, { rememberMe = false, next = '/account' } = {}) {
+  const params = new URLSearchParams({ rememberMe: String(rememberMe), next });
+  return apiUrl(`/api/auth/oauth/${provider}/start?${params}`);
+}
+export const apiPhoneConfig = () => authenticated('/api/auth/phone/config');
+export const apiPhoneRequest = (phone) => authenticated('/api/auth/phone/request', { method: 'POST', body: JSON.stringify({ phone }) });
+export const apiPhoneVerify = (challengeId, code) => authenticated('/api/auth/phone/verify', { method: 'POST', body: JSON.stringify({ challengeId, code }) });
+
+async function authenticated(path, options = {}) {
+  const token = await getValidToken();
+  if (!token) throw new Error('로그인이 필요합니다.');
+  return request(path, { ...options, headers: { ...options.headers, Authorization: `Bearer ${token}` } });
 }
 
 /** @returns {{ token: string, user: { id: string, email: string, name: string, role: 'USER'|'ADMIN' } }} */
@@ -66,10 +113,10 @@ export async function apiRegister({ name, email, password, agreedTerms, agreedPr
 }
 
 /** @returns {{ token: string, user: { id: string, email: string, name: string, role: 'USER'|'ADMIN' } }} */
-export async function apiLogin({ email, password }) {
+export async function apiLogin({ email, password, rememberMe = false }) {
   return request('/api/auth/login', {
     method: 'POST',
-    body: JSON.stringify({ email, password }),
+    body: JSON.stringify({ email, password, rememberMe }),
   });
 }
 
@@ -89,7 +136,7 @@ export async function apiResetPassword({ token, newPassword }) {
 
 /** @returns {Promise<{ id: string, email: string, name: string, role: 'USER'|'ADMIN' }|null>} */
 export async function apiMe() {
-  const token = getToken();
+  const token = await getValidToken();
   if (!token) return null;
 
   try {
@@ -110,7 +157,7 @@ export async function apiMe() {
 }
 
 export async function apiUpdateMe(body) {
-  const token = getToken();
+  const token = await getValidToken();
   if (!token) throw new Error('로그인이 필요합니다.');
   return request('/api/auth/me', {
     method: 'PATCH',
@@ -120,7 +167,7 @@ export async function apiUpdateMe(body) {
 }
 
 export async function apiChangePassword({ currentPassword, newPassword }) {
-  const token = getToken();
+  const token = await getValidToken();
   if (!token) throw new Error('로그인이 필요합니다.');
   const data = await request('/api/auth/password', {
     method: 'PATCH',
@@ -132,7 +179,7 @@ export async function apiChangePassword({ currentPassword, newPassword }) {
 }
 
 export async function apiAgreeConsents({ agreedTerms, agreedPrivacy, agreedThirdParty }) {
-  const token = getToken();
+  const token = await getValidToken();
   if (!token) throw new Error('로그인이 필요합니다.');
   return request('/api/auth/consents', {
     method: 'PATCH',
@@ -142,7 +189,7 @@ export async function apiAgreeConsents({ agreedTerms, agreedPrivacy, agreedThird
 }
 
 export async function apiDeleteAccount({ email, password }) {
-  const token = getToken();
+  const token = await getValidToken();
   if (!token) throw new Error('로그인이 필요합니다.');
   return request('/api/auth/me', {
     method: 'DELETE',

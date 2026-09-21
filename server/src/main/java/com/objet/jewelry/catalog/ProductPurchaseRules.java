@@ -57,8 +57,8 @@ public final class ProductPurchaseRules {
     }
 
     public static void requireStock(ProductEntity product, String sizeLabel, int quantity) {
-        if (quantity < 1) {
-            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "수량은 1 이상이어야 합니다.");
+        if (quantity < 1 || quantity > 1_000) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "수량은 1~1,000개여야 합니다.");
         }
         if (product.getSizes().isEmpty()) {
             return;
@@ -68,7 +68,7 @@ public final class ProductPurchaseRules {
                         HttpStatus.BAD_REQUEST,
                         "선택한 사이즈를 찾을 수 없습니다: " + product.getName() + " (" + sizeLabel + ")"
                 ));
-        if (size.getQuantity() < quantity) {
+        if (!size.isUnlimited() && size.getQuantity() < quantity) {
             throw new ResponseStatusException(
                     HttpStatus.BAD_REQUEST,
                     "재고가 부족합니다: " + product.getName() + " (" + size.getLabel() + ")"

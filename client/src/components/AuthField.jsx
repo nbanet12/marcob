@@ -10,6 +10,8 @@ export default function AuthField({
   hint,
   required = true,
   readOnly = false,
+  inputMode,
+  maxLength,
 }) {
   return (
     <div className={`auth-field${error ? ' auth-field--error' : ''}${readOnly ? ' auth-field--readonly' : ''}`}>
@@ -26,6 +28,8 @@ export default function AuthField({
         placeholder={placeholder}
         required={required}
         readOnly={readOnly}
+        inputMode={inputMode}
+        maxLength={maxLength}
         className="auth-field__input"
       />
       {hint ? <p className="auth-field__hint">{hint}</p> : null}

@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Reveal, Footer, navigate } from '../components';
 import AuthField from '../components/AuthField';
+import SocialLoginButtons from '../components/SocialLoginButtons';
 import AuthConsent from '../components/AuthConsent';
 import TermsViewer from '../components/TermsViewer';
 import { AUTH_TERMS } from '../content/authTerms';
@@ -174,6 +175,7 @@ export default function Signup() {
               >
                 {submitting ? 'Creating…' : 'Create account'} <span className="arr">→</span>
               </button>
+              <SocialLoginButtons />
               <p className="auth-form__foot">
                 이미 계정이 있으신가요?{' '}
                 <button type="button" className="auth-link" onClick={() => navigate('/login')}>

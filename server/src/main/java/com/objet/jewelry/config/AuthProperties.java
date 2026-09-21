@@ -12,9 +12,22 @@ public class AuthProperties {
     private String emailDomain = "marcob.studio";
     private String adminEmails = "admin@marcob.studio";
     private String jwtSecret = "local-dev-jwt-secret-change-me-32b";
-    private long jwtTtlSeconds = 60L * 60 * 24 * 7;
+    private long jwtTtlSeconds = 60L * 15;
     private String bootstrapAdminId = "admin";
-    private String bootstrapAdminPassword = "qwer1234";
+    private String bootstrapAdminPassword = "";
+    private String bootstrapAdmin2Id = "";
+    private String bootstrapAdmin2Password = "";
+    private long refreshDays = 30;
+    private boolean cookieSecure = true;
+
+    public String getBootstrapAdmin2Id() { return bootstrapAdmin2Id; }
+    public void setBootstrapAdmin2Id(String value) { bootstrapAdmin2Id = value; }
+    public String getBootstrapAdmin2Password() { return bootstrapAdmin2Password; }
+    public void setBootstrapAdmin2Password(String value) { bootstrapAdmin2Password = value; }
+    public long getRefreshDays() { return refreshDays; }
+    public void setRefreshDays(long value) { refreshDays = value; }
+    public boolean isCookieSecure() { return cookieSecure; }
+    public void setCookieSecure(boolean value) { cookieSecure = value; }
 
     public String getEmailDomain() {
         return emailDomain;

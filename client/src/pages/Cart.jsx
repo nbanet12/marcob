@@ -1,3 +1,4 @@
+import { selectionSummary } from '../lib/productOptions';
 import { useCallback, useEffect, useState } from 'react';
 import { navigate } from '../components';
 import { AuthLoading, useRequireAuth } from '../context/Auth';
@@ -119,10 +120,10 @@ export default function Cart() {
                     {it.productName}
                   </button>
                   <p className="bag-item__meta">{it.productRef}</p>
-                  {it.sizeLabel || it.engraving ? (
+                  {selectionSummary(it) || it.engraving ? (
                     <p className="bag-item__meta">
-                      {it.sizeLabel ? `Size ${it.sizeLabel}` : ''}
-                      {it.sizeLabel && it.engraving ? ' · ' : ''}
+                      {selectionSummary(it)}
+                      {selectionSummary(it) && it.engraving ? ' · ' : ''}
                       {it.engraving ? `각인 “${it.engraving}”` : ''}
                     </p>
                   ) : null}
@@ -156,6 +157,7 @@ export default function Cart() {
                     </button>
                   </div>
                 </div>
+                {it.available === false ? <p role="alert" style={{ color: '#9b3028' }}>{it.unavailableReason || '상품 옵션을 다시 선택해 주세요.'}</p> : null}
                 <div className="bag-item__price">
                   {fmtPrice(it.lineTotal)}
                   {it.quantity > 1 ? (

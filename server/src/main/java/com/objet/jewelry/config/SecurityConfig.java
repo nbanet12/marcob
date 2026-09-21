@@ -34,15 +34,18 @@ public class SecurityConfig {
                 .cors(Customizer.withDefaults())
                 .sessionManagement(sm -> sm.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
                 .authorizeHttpRequests(auth -> auth
+                        .dispatcherTypeMatchers(jakarta.servlet.DispatcherType.ASYNC).permitAll()
                         .requestMatchers(HttpMethod.OPTIONS, "/api/**").permitAll()
                         .requestMatchers(
                                 "/api/health",
                                 "/api/auth/register",
                                 "/api/auth/login",
                                 "/api/auth/forgot",
-                                "/api/auth/reset"
+                                "/api/auth/reset",
+                                "/api/auth/refresh",
+                                "/api/auth/logout",
+                                "/api/auth/oauth/**"
                         ).permitAll()
-                        .requestMatchers(HttpMethod.POST, "/api/newsletter").permitAll()
                         .requestMatchers(HttpMethod.POST, "/api/payments/webhook").permitAll()
                         .requestMatchers(
                                 HttpMethod.GET,
@@ -60,8 +63,7 @@ public class SecurityConfig {
                                 "/api/auth/consents",
                                 "/api/cart/**", "/api/wishlist/**", "/api/orders/**",
                                 "/api/payments/**",
-                                "/api/inquiries/**", "/api/custom-requests/**",
-                                "/api/newsletter/me"
+                                "/api/inquiries/**", "/api/custom-requests/**"
                         ).authenticated()
                         .anyRequest().authenticated()
                 )

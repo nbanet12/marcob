@@ -5,7 +5,7 @@ import java.util.List;
 
 public record CreateOrderRequest(
         Boolean fromCart,
-        List<OrderItemRequest> items,
+        @jakarta.validation.constraints.Size(max = 100) List<@jakarta.validation.Valid @jakarta.validation.constraints.NotNull OrderItemRequest> items,
         @NotBlank String shippingName,
         @NotBlank String shippingPhone,
         @NotBlank String shippingAddress,

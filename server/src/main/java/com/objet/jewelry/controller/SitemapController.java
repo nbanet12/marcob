@@ -41,12 +41,12 @@ public class SitemapController {
         loc(xml, "/shipping-returns", "0.5");
         loc(xml, "/care", "0.5");
         for (ProductEntity p : products.findAllByVisibleTrueOrderBySortOrderAscNameAsc()) {
-            if (p.getIdx() != null) {
+            if (p.getIdx() != null && (p.isPublishedNow() || p.isShowBeforeOpen())) {
                 loc(xml, "/shop/" + p.getIdx(), "0.8");
             }
         }
         for (CollectionEntity c : collections.findAllByVisibleTrueOrderBySortOrderAscYearDescNAsc()) {
-            loc(xml, "/collections/" + c.getId(), "0.7");
+            loc(xml, "/collections/" + java.net.URLEncoder.encode(c.getId(), java.nio.charset.StandardCharsets.UTF_8).replace("+", "%20"), "0.7");
         }
         xml.append("</urlset>\n");
         return xml.toString();
@@ -57,6 +57,8 @@ public class SitemapController {
         return """
                 User-agent: *
                 Allow: /
+                Disallow: /api/
+                Disallow: /auth/
                 Disallow: /admin
                 Disallow: /test
                 Disallow: /account

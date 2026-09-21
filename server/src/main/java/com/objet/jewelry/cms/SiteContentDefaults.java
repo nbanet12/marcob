@@ -47,7 +47,8 @@ public final class SiteContentDefaults {
               "siteName": "Marcob.",
               "bagEnabled": true,
               "reservationEnabled": true,
-              "footerNewsletterEnabled": true,
+              "footerNewsletterEnabled": false,
+              "customPageEnabled": false,
               "contactEmail": "hello@marcob.studio",
               "hostingProvider": "Vercel (웹), Amazon Web Services (API·DB)",
               "legalName": "",
@@ -66,11 +67,27 @@ public final class SiteContentDefaults {
             }
             """;
 
+    public static final String APPEARANCE = """
+            {
+              "bgColor": "#F5EFE0", "accentColor": "#1A1A1A",
+              "mutedColor": "#928F87", "secondaryMutedColor": "#B0ADA6",
+              "baseScale": 100, "displayScale": 100, "metaScale": 100,
+              "revealMotion": true, "shopCols": 3, "gridLayout": "aligned",
+              "navTone": "transparent", "lineWeight": 30, "grainIntensity": 70,
+              "pagePadding": 60, "stylePreset": null,
+              "heroBgTop": "#F5EFE0", "heroBgBottom": "#E8E2D4",
+              "heroTitleColor": "#1A1A1A", "heroItalicColor": "#5C5A55",
+              "heroLeadColor": "#3A3936", "heroHeadlineVisible": true,
+              "productCardMode": "tone", "productCardBg": "#F5EFE0", "liveImages": false
+            }
+            """;
+
     public static String forId(String id) {
         return switch (id) {
             case "home" -> HOME;
             case "story" -> STORY;
             case "settings" -> SETTINGS;
+            case "appearance" -> APPEARANCE;
             default -> "{}";
         };
     }

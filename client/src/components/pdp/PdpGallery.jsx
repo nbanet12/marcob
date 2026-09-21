@@ -85,6 +85,7 @@ export default function PdpGallery({ product, editionLabel, gallery }) {
                 src={img.url}
                 alt={`${product.name} ${i + 1}`}
                 loading={i === 0 ? 'eager' : 'lazy'}
+                fetchPriority={i === 0 ? 'high' : 'auto'}
                 decoding="async"
                 draggable={false}
               />
@@ -125,7 +126,7 @@ export default function PdpGallery({ product, editionLabel, gallery }) {
               aria-current={i === index}
               onClick={() => setIndex(i)}
             >
-              <img src={img.url} alt="" draggable={false} />
+              <img src={img.url} alt="" loading="lazy" decoding="async" draggable={false} />
             </button>
           ))}
         </div>

@@ -1,4 +1,4 @@
-import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
+import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import { navigate } from '../hooks/useRoute';
 import { ADMIN_BASE, ADMIN_NAV_GROUPS, featureById } from './features';
 
@@ -138,15 +138,18 @@ export function useAdminChrome() {
 
 export function useAdminHeader({ count = '', primaryLabel, primaryAction } = {}) {
   const { setHeader } = useAdminChrome();
+  const actionRef = useRef(primaryAction);
+  actionRef.current = primaryAction;
+  const invokePrimary = useCallback((...args) => actionRef.current?.(...args), []);
   useEffect(() => {
     setHeader({
       count,
       primary: primaryLabel
-        ? { label: primaryLabel, onClick: primaryAction }
+        ? { label: primaryLabel, onClick: invokePrimary }
         : null,
     });
     return () => setHeader({ count: '', primary: null });
-  }, [count, primaryLabel, primaryAction, setHeader]);
+  }, [count, primaryLabel, invokePrimary, setHeader]);
 }
 
 export function paletteCommands() {

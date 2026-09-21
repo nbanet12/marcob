@@ -1,4 +1,5 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useAdminDraft } from '../useAdminDraft';
+import { useCallback, useState } from 'react';
 import { cacheApiSnapshot, resetAdminState } from '../store';
 import { CompactField, ToggleRow } from '../components';
 import { useCatalog } from '../../context/CatalogContext';
@@ -10,18 +11,16 @@ export default function SettingsAdmin() {
   const { settings: liveSettings, refreshContent } = useCatalog();
   const { isAdmin } = useAuth();
   const { addLog, showToast } = useAdminChrome();
-  const [settings, setSettings] = useState({ ...liveSettings });
+  const [settings, setSettings, { remoteChanged, markSaved, acceptRemote }] = useAdminDraft({ ...liveSettings });
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState('');
 
-  useEffect(() => {
-    setSettings({ ...liveSettings });
-  }, [liveSettings]);
 
   const set = (key, val) => setSettings((s) => ({ ...s, [key]: val }));
 
   const save = useCallback(async (e) => {
     e?.preventDefault?.();
+    if (remoteChanged) { setError('다른 관리자가 내용을 수정했습니다. 최신 내용을 불러온 뒤 다시 저장해 주세요.'); return; }
     setError('');
     setSaving(true);
     try {
@@ -29,7 +28,8 @@ export default function SettingsAdmin() {
         setError('설정 저장은 ADMIN 로그인이 필요합니다.');
         return;
       }
-      await apiAdminPutContent('settings', settings);
+      const savedContent = await apiAdminPutContent('settings', settings);
+      markSaved(savedContent);
       cacheApiSnapshot({ settings });
       await refreshContent();
       addLog('사이트 설정 저장');
@@ -39,7 +39,7 @@ export default function SettingsAdmin() {
     } finally {
       setSaving(false);
     }
-  }, [isAdmin, settings, refreshContent, addLog, showToast]);
+  }, [isAdmin, settings, remoteChanged, markSaved, refreshContent, addLog, showToast]);
 
   useAdminHeader({
     primaryLabel: saving ? '저장 중…' : '설정 저장',
@@ -49,11 +49,12 @@ export default function SettingsAdmin() {
   const toggles = [
     { key: 'reservationEnabled', label: '예약 구매 (PDP)', hint: 'Place reservation 버튼을 노출합니다' },
     { key: 'bagEnabled', label: '장바구니', hint: 'Save to bag / 장바구니 기능을 켭니다' },
-    { key: 'footerNewsletterEnabled', label: '푸터 뉴스레터', hint: '푸터 구독 폼을 표시합니다' },
+    { key: 'customPageEnabled', label: '커스텀 제작 페이지', hint: '켜면 고객에게 메뉴·신청 페이지를 공개합니다. 끄면 URL 접근과 신규 요청이 차단됩니다.' },
   ];
 
   return (
     <form onSubmit={save}>
+      {remoteChanged ? <div className="admin-draft-notice" role="status">다른 관리자의 변경사항이 있습니다. 입력값은 보존했습니다. <button type="button" className="admin-btn" onClick={acceptRemote}>최신 내용 불러오기</button></div> : null}
       {error ? <p className="admin-status-bar__warn" style={{ marginBottom: 16 }}>{error}</p> : null}
       <div className="admin-content-grid" style={{ maxWidth: 900 }}>
         <section className="admin-panel">

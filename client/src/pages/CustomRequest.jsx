@@ -3,7 +3,8 @@ import { Reveal, Footer } from '../components';
 import { AccountBack } from './account/AccountLayout';
 import AuthField from '../components/AuthField';
 import { AuthLoading, useRequireAuth } from '../context/Auth';
-import { apiCreateCustomRequest, apiGetMyCustomRequests } from '../api/commerceApi';
+import { apiCreateCustomRequest, apiGetMyCustomRequests, apiFetchContent } from '../api/commerceApi';
+import NotFound from './NotFound';
 
 const STATUS_LABEL = {
   SUBMITTED: '접수',
@@ -14,6 +15,28 @@ const STATUS_LABEL = {
 };
 
 export default function CustomRequest() {
+  const [enabled, setEnabled] = useState(null);
+  useEffect(() => {
+    let cancelled = false;
+    const check = async () => {
+      try {
+        const settings = await apiFetchContent('settings');
+        if (!cancelled) setEnabled(settings.customPageEnabled === true);
+      } catch {
+        if (!cancelled) setEnabled(false);
+      }
+    };
+    check();
+    const timer = window.setInterval(check, 30000);
+    window.addEventListener('focus', check);
+    return () => { cancelled = true; clearInterval(timer); window.removeEventListener('focus', check); };
+  }, []);
+  if (enabled === null) return <AuthLoading />;
+  if (!enabled) return <NotFound />;
+  return <EnabledCustomRequest />;
+}
+
+function EnabledCustomRequest() {
   const { user, ready, allowed } = useRequireAuth();
   const [items, setItems] = useState([]);
   const [listLoading, setListLoading] = useState(true);

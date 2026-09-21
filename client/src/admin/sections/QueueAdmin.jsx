@@ -1,3 +1,4 @@
+import { useAdminLiveRevision } from '../useAdminLive';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { navigate } from '../../hooks/useRoute';
 import { apiAdminInquiries, apiAdminPatchInquiry, apiAdminCustomRequests, apiAdminPatchCustomRequest } from '../../api/commerceApi';
@@ -68,7 +69,6 @@ export default function QueueAdmin({ initialType = 'all' }) {
     }
   }, []);
 
-  useEffect(() => { load(); }, [load]);
 
   const filtered = useMemo(() => {
     return items.filter((it) => {
@@ -80,6 +80,15 @@ export default function QueueAdmin({ initialType = 'all' }) {
   }, [items, view, typeFilter]);
 
   const active = items.find((it) => it.id === activeId) || filtered[0] || null;
+  const dirty = !!active && (
+    reply !== (active.source === 'inquiry' ? (active.adminReply || '') : (active.adminNote || ''))
+    || status !== active.status
+    || quoteAmount !== (active.source === 'custom' && active.quoteAmount != null ? String(active.quoteAmount) : '')
+    || etaNote !== (active.source === 'custom' ? (active.etaNote || '') : '')
+  );
+  const liveRevision = useAdminLiveRevision(dirty || saving);
+  useEffect(() => { load(); }, [load, liveRevision]);
+
 
   useEffect(() => {
     if (!active) return;

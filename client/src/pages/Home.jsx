@@ -41,7 +41,7 @@ export default function Home() {
           tabIndex={editMode ? 0 : undefined}
         >
           {heroSrc ? (
-            <img className="home-hero-img" src={heroSrc} alt="" />
+            <img className="home-hero-img" src={heroSrc} alt="" fetchPriority="high" decoding="async" />
           ) : (
             <>
               <div style={{

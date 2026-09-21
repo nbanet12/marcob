@@ -45,13 +45,14 @@ export function CatalogProvider({ children }) {
 
   const refreshContent = useCallback(async () => {
     try {
-      const [home, story, settings] = await Promise.all([
+      const [home, story, settings, appearance] = await Promise.all([
         apiFetchContent('home'),
         apiFetchContent('story'),
         apiFetchContent('settings'),
+        apiFetchContent('appearance'),
       ]);
-      setCms({ home, story, settings });
-      cacheApiSnapshot({ home, story, settings });
+      setCms({ home, story, settings, appearance });
+      cacheApiSnapshot({ home, story, settings, appearance });
     } catch {
       setCms(null);
     }
@@ -92,9 +93,12 @@ export function CatalogProvider({ children }) {
   const settings = useMemo(() => ({
     bagEnabled: true,
     reservationEnabled: true,
-    footerNewsletterEnabled: true,
     ...(cms?.settings ?? state.settings ?? {}),
+    customPageEnabled: cms?.settings?.customPageEnabled === true,
+    footerNewsletterEnabled: false,
   }), [cms, state]);
+
+  const appearance = useMemo(() => cms?.appearance ?? {}, [cms]);
 
   const inventory = useMemo(
     () => (apiProducts ? {} : (state.inventory || {})),
@@ -145,6 +149,7 @@ export function CatalogProvider({ children }) {
       home,
       story,
       settings,
+      appearance,
       inventory,
       catalogSource: apiProducts ? 'api' : apiError ? 'fallback' : 'loading',
       getProduct,
@@ -157,7 +162,7 @@ export function CatalogProvider({ children }) {
       refreshCollections: refreshApiCollections,
       refreshContent,
     }),
-    [products, collections, home, story, settings, inventory, apiProducts, apiError, getProduct, getCollection, getCollectionForProduct, getProductEditionLabel, getCollectionProducts, getProductsByIds, refreshApiProducts, refreshApiCollections, refreshContent],
+    [products, collections, home, story, settings, appearance, inventory, apiProducts, apiError, getProduct, getCollection, getCollectionForProduct, getProductEditionLabel, getCollectionProducts, getProductsByIds, refreshApiProducts, refreshApiCollections, refreshContent],
   );
 
   return <CatalogContext.Provider value={value}>{children}</CatalogContext.Provider>;

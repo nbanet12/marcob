@@ -33,5 +33,7 @@ public record Product(
         String wearCaution,
         String gemGrade,
         String warrantyNote,
-        String qualityGuarantee
+        String qualityGuarantee,
+        List<ProductOption> materials,
+        List<ProductOption> gemstones
 ) {}

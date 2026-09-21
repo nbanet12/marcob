@@ -1,9 +1,9 @@
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import AuthField from '../../components/AuthField';
 import { navigate } from '../../components';
 import { useAuth } from '../../context/Auth';
 import AccountLayout from './AccountLayout';
-import { apiGetNewsletterMe, apiSubscribeNewsletter, apiUnsubscribeNewsletter } from '../../api/commerceApi';
+import PhoneVerification from '../../components/PhoneVerification';
 
 export default function AccountProfile() {
   const { user, updateProfile, changePassword } = useAuth();
@@ -19,20 +19,6 @@ export default function AccountProfile() {
   const [pwSaving, setPwSaving] = useState(false);
   const [pwMessage, setPwMessage] = useState('');
   const [pwError, setPwError] = useState('');
-  const [newsOn, setNewsOn] = useState(false);
-  const [newsBusy, setNewsBusy] = useState(false);
-  const [newsMsg, setNewsMsg] = useState('');
-
-  useEffect(() => {
-    let cancelled = false;
-    apiGetNewsletterMe()
-      .then((data) => {
-        if (!cancelled) setNewsOn(!!data.subscribed);
-      })
-      .catch(() => {});
-    return () => { cancelled = true; };
-  }, []);
-
   const saveProfile = async (e) => {
     e.preventDefault();
     setError('');
@@ -78,27 +64,6 @@ export default function AccountProfile() {
     }
   };
 
-  const toggleNewsletter = async () => {
-    if (!user?.email) return;
-    setNewsBusy(true);
-    setNewsMsg('');
-    try {
-      if (newsOn) {
-        await apiUnsubscribeNewsletter();
-        setNewsOn(false);
-        setNewsMsg('뉴스레터 구독을 해지했습니다.');
-      } else {
-        await apiSubscribeNewsletter(user.email);
-        setNewsOn(true);
-        setNewsMsg('뉴스레터를 구독했습니다.');
-      }
-    } catch (err) {
-      setNewsMsg(err.message || '처리에 실패했습니다.');
-    } finally {
-      setNewsBusy(false);
-    }
-  };
-
   return (
     <AccountLayout
       section="profile"
@@ -121,11 +86,11 @@ export default function AccountProfile() {
           label="Email"
           id="profile-email"
           type="email"
-          value={user?.email || ''}
+          value={user?.email?.endsWith('@social.invalid') ? '' : user?.email || ''}
           onChange={() => {}}
           readOnly
           required={false}
-          hint="로그인 ID · 변경할 수 없습니다"
+          hint={user?.email?.endsWith('@social.invalid') ? '소셜 계정에서 이메일을 제공하지 않았습니다' : '로그인 ID · 변경할 수 없습니다'}
         />
         <AuthField
           label="Phone"
@@ -142,20 +107,9 @@ export default function AccountProfile() {
         </button>
       </form>
 
-      <section className="account-panel" style={{ marginTop: 56 }}>
-        <div className="account-panel__head">
-          <span className="eyebrow">Newsletter</span>
-        </div>
-        <p className="account-muted" style={{ marginBottom: 16 }}>
-          시즌 오픈과 에디션 소식을 메일로 받습니다.
-        </p>
-        {newsMsg ? <p className="account-ok">{newsMsg}</p> : null}
-        <button type="button" className="btn ghost" disabled={newsBusy} onClick={toggleNewsletter}>
-          {newsBusy ? 'Saving…' : newsOn ? '구독 해지' : '구독하기'}
-        </button>
-      </section>
+      <PhoneVerification />
 
-      <section className="account-panel" style={{ marginTop: 56 }}>
+      {user?.passwordEnabled !== false && <section className="account-panel" style={{ marginTop: 56 }}>
         <div className="account-panel__head">
           <span className="eyebrow">Password</span>
         </div>
@@ -194,13 +148,13 @@ export default function AccountProfile() {
             {pwSaving ? 'Saving…' : '비밀번호 변경'} <span className="arr">→</span>
           </button>
         </form>
-      </section>
+      </section>}
 
       <section className="account-close">
         <span className="eyebrow">Close</span>
         <p className="account-muted">더 이상 이 계정을 쓰지 않는다면, 아틀리에에서 닫을 수 있습니다.</p>
-        <button type="button" className="auth-link" onClick={() => navigate('/account/withdraw')}>
-          계정 닫기
+        <button type="button" className="auth-link" onClick={() => navigate(user?.passwordEnabled === false ? '/inquiry' : '/account/withdraw')}>
+          {user?.passwordEnabled === false ? '소셜 계정 탈퇴 문의' : '계정 닫기'}
         </button>
       </section>
     </AccountLayout>

@@ -5,6 +5,7 @@ import com.objet.jewelry.auth.AppUserRepository;
 import com.objet.jewelry.cart.CartItemEntity;
 import com.objet.jewelry.cart.CartRepository;
 import com.objet.jewelry.catalog.ProductEntity;
+import com.objet.jewelry.catalog.ProductOptions;
 import com.objet.jewelry.catalog.ProductPurchaseRules;
 import com.objet.jewelry.catalog.ProductRepository;
 import com.objet.jewelry.notification.NotificationService;
@@ -70,11 +71,28 @@ public class OrderService {
         this.tossPaymentsClient = tossPaymentsClient;
     }
 
-    private record ResolvedLine(ProductEntity product, String sizeLabel, int quantity, String engraving) {
+    private record ResolvedLine(ProductEntity product, String sizeLabel, String material, String gemstone, int quantity, String engraving) {
+    }
+
+    @Transactional(readOnly = true)
+    public List<com.objet.jewelry.order.OrderQuoteItem> quote(com.objet.jewelry.order.OrderQuoteRequest request) {
+        return request.items().stream().map(item -> {
+            ProductEntity product = productRepository.findByIdx(item.productIdx())
+                    .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "상품을 찾을 수 없습니다."));
+            ProductPurchaseRules.requirePurchasable(product);
+            ProductOptions.Selection selected = ProductOptions.resolve(product, item.size(), item.material(), item.gemstone());
+            ProductPurchaseRules.requireStock(product, selected.size(), item.quantity());
+            return new com.objet.jewelry.order.OrderQuoteItem(product.getIdx(), product.getName(), selected.size(),
+                    selected.material(), selected.gemstone(), EngravingRules.normalize(item.engraving()), item.quantity(),
+                    selected.unitPrice(), Math.multiplyExact(selected.unitPrice(), item.quantity()));
+        }).toList();
     }
 
     @Transactional
     public OrderDto createOrder(UUID userId, CreateOrderRequest request) {
+        // Serialize pending-order replacement for this customer across all application instances.
+        appUserRepository.lockForPurchase(userId)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "회원을 찾을 수 없습니다."));
         cancelUnpaidPending(userId);
 
         List<ResolvedLine> lines = new ArrayList<>();
@@ -84,19 +102,19 @@ public class OrderService {
             if (cartItems.isEmpty()) {
                 throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "장바구니가 비어 있습니다.");
             }
-            for (CartItemEntity cartItem : cartItems) {
+            for (CartItemEntity cartItem : cartItems.stream().sorted(java.util.Comparator.comparing(CartItemEntity::getProductId)).toList()) {
                 ProductEntity product = productRepository.lockById(cartItem.getProductId())
                         .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "상품을 찾을 수 없습니다."));
-                lines.add(new ResolvedLine(product, cartItem.getSizeLabel(), cartItem.getQuantity(), EngravingRules.normalize(cartItem.getEngraving())));
+                lines.add(new ResolvedLine(product, cartItem.getSizeLabel(), cartItem.getMaterialLabel(), cartItem.getGemstoneLabel(), cartItem.getQuantity(), EngravingRules.normalize(cartItem.getEngraving())));
             }
         } else {
             if (request.items() == null || request.items().isEmpty()) {
                 throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "주문 항목이 없습니다.");
             }
-            for (OrderItemRequest item : request.items()) {
+            for (OrderItemRequest item : request.items().stream().sorted(java.util.Comparator.comparing(OrderItemRequest::productIdx)).toList()) {
                 ProductEntity product = productRepository.lockByIdx(item.productIdx())
                         .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "상품을 찾을 수 없습니다: " + item.productIdx()));
-                lines.add(new ResolvedLine(product, item.size(), item.quantity(), EngravingRules.normalize(item.engraving())));
+                lines.add(new ResolvedLine(product, item.size(), item.material(), item.gemstone(), item.quantity(), EngravingRules.normalize(item.engraving())));
             }
         }
 
@@ -118,20 +136,23 @@ public class OrderService {
         long total = 0;
         for (ResolvedLine line : lines) {
             ProductPurchaseRules.requirePurchasable(line.product());
-            decrementStock(line.product(), line.sizeLabel(), line.quantity());
+            ProductOptions.Selection selected = ProductOptions.resolve(line.product(), line.sizeLabel(), line.material(), line.gemstone());
+            decrementStock(line.product(), selected.size(), line.quantity());
             productRepository.save(line.product());
-            long unitPrice = line.product().getPrice();
-            order.addItem(new OrderItemEntity(
+            long unitPrice = selected.unitPrice();
+            OrderItemEntity orderItem = new OrderItemEntity(
                     line.product().getId(),
                     line.product().getIdx(),
                     line.product().getName(),
                     line.product().getRef(),
-                    line.sizeLabel(),
+                    selected.size(),
                     line.engraving(),
                     unitPrice,
                     line.quantity()
-            ));
-            total += unitPrice * line.quantity();
+            );
+            orderItem.setSelection(selected);
+            order.addItem(orderItem);
+            total = Math.addExact(total, Math.multiplyExact(unitPrice, line.quantity()));
         }
         order.setTotalAmount(total);
 
@@ -141,13 +162,16 @@ public class OrderService {
 
     @Transactional
     public OrderDto confirmPayment(UUID userId, ConfirmPaymentRequest request) {
-        OrderEntity order = orderRepository.findByRef(request.orderId())
+        OrderEntity order = orderRepository.lockByRef(request.orderId())
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "주문을 찾을 수 없습니다."));
         if (!order.getUserId().equals(userId)) {
             throw new ResponseStatusException(HttpStatus.NOT_FOUND, "주문을 찾을 수 없습니다.");
         }
         if (order.getPaymentStatus() == PaymentStatus.PAID) {
             return OrderDto.from(order);
+        }
+        if (order.getPaymentStatus() != PaymentStatus.PENDING) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "결제할 수 없는 주문입니다.");
         }
         if (request.amount() != null && request.amount() != order.getTotalAmount()) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "결제 금액이 주문 금액과 다릅니다.");
@@ -162,11 +186,12 @@ public class OrderService {
 
     @Transactional
     public OrderDto confirmFromWebhook(String paymentKey, String orderId) {
-        OrderEntity order = orderRepository.findByRef(orderId)
+        OrderEntity order = orderRepository.lockByRef(orderId)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "주문을 찾을 수 없습니다."));
         if (order.getPaymentStatus() == PaymentStatus.PAID) {
             return OrderDto.from(order);
         }
+        if (order.getPaymentStatus() != PaymentStatus.PENDING) return OrderDto.from(order);
         TossConfirmResponse fetched = tossPaymentsClient.getPayment(paymentKey);
         if (fetched.orderId() != null && !fetched.orderId().equals(order.getRef())) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "주문번호가 결제 정보와 다릅니다.");
@@ -231,7 +256,7 @@ public class OrderService {
 
     @Transactional
     public OrderDto failUnpaidOrder(UUID userId, FailPaymentRequest request) {
-        OrderEntity order = orderRepository.findByRef(request.orderId())
+        OrderEntity order = orderRepository.lockByRef(request.orderId())
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "주문을 찾을 수 없습니다."));
         if (!order.getUserId().equals(userId)) {
             throw new ResponseStatusException(HttpStatus.NOT_FOUND, "주문을 찾을 수 없습니다.");
@@ -255,7 +280,7 @@ public class OrderService {
     }
 
     private void cancelUnpaidPending(UUID userId) {
-        List<OrderEntity> pending = orderRepository.findAllByUserIdAndPaymentStatus(userId, PaymentStatus.PENDING);
+        List<OrderEntity> pending = orderRepository.lockPendingForUser(userId, PaymentStatus.PENDING);
         for (OrderEntity previous : pending) {
             restoreStock(previous);
             previous.setPaymentStatus(PaymentStatus.CANCELED);
@@ -296,14 +321,15 @@ public class OrderService {
 
     private void decrementStock(ProductEntity product, String sizeLabel, int quantity) {
         ProductPurchaseRules.requireStock(product, sizeLabel, quantity);
-        ProductPurchaseRules.findSize(product, sizeLabel)
+        ProductPurchaseRules.findSize(product, sizeLabel).filter(size -> !size.isUnlimited())
                 .ifPresent(size -> size.setQuantity(size.getQuantity() - quantity));
     }
 
     private void restoreStock(OrderEntity order) {
-        for (OrderItemEntity item : order.getItems()) {
-            productRepository.findById(item.getProductId()).ifPresent(product -> {
-                ProductPurchaseRules.findSize(product, item.getSizeLabel()).ifPresent(size ->
+        for (OrderItemEntity item : order.getItems().stream().sorted(java.util.Comparator.comparing(OrderItemEntity::getProductId)).toList()) {
+            if (!item.isInventoryReserved()) continue;
+            productRepository.lockById(item.getProductId()).ifPresent(product -> {
+                ProductPurchaseRules.findSize(product, item.getSizeLabel()).filter(size -> !size.isUnlimited()).ifPresent(size ->
                         size.setQuantity(size.getQuantity() + item.getQuantity()));
                 productRepository.save(product);
             });
@@ -332,6 +358,11 @@ public class OrderService {
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "주문을 찾을 수 없습니다."));
     }
 
+    private OrderEntity requireLockedOrder(UUID id) {
+        return orderRepository.lockById(id)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "주문을 찾을 수 없습니다."));
+    }
+
     @Transactional(readOnly = true)
     public OrderDto getOrderForUser(UUID id, UUID userId, boolean isAdmin) {
         OrderEntity order = requireOrder(id);
@@ -355,7 +386,7 @@ public class OrderService {
 
     @Transactional
     public OrderDto updateOrderAdmin(UUID id, AdminOrderUpdateRequest request) {
-        OrderEntity order = requireOrder(id);
+        OrderEntity order = requireLockedOrder(id);
 
         if (request.trackingNumber() != null) {
             order.setTrackingNumber(blankToNull(request.trackingNumber()));
@@ -388,7 +419,7 @@ public class OrderService {
 
     @Transactional
     public OrderDto cancelForUser(UUID userId, UUID orderId, String reason) {
-        OrderEntity order = requireOrder(orderId);
+        OrderEntity order = requireLockedOrder(orderId);
         if (!order.getUserId().equals(userId)) {
             throw new ResponseStatusException(HttpStatus.NOT_FOUND, "주문을 찾을 수 없습니다.");
         }
@@ -461,6 +492,7 @@ public class OrderService {
     }
 
     private void applyStatus(OrderEntity order, OrderStatus target) {
+        if (order.getStatus() == target) return;
         validateTransition(order.getStatus(), target);
 
         if (target == OrderStatus.SHIPPING) {

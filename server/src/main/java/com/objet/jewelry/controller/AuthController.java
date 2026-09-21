@@ -28,19 +28,38 @@ import org.springframework.web.bind.annotation.RestController;
 public class AuthController {
 
     private final AuthService authService;
+    private final com.objet.jewelry.auth.session.SessionService sessions;
 
-    public AuthController(AuthService authService) {
+    public AuthController(AuthService authService, com.objet.jewelry.auth.session.SessionService sessions) {
         this.authService = authService;
+        this.sessions = sessions;
     }
 
     @PostMapping("/register")
-    public AuthResponse register(@Valid @RequestBody RegisterRequest request) {
-        return authService.register(request);
+    public AuthResponse register(@Valid @RequestBody RegisterRequest request,
+            jakarta.servlet.http.HttpServletResponse response) {
+        AuthResponse auth = authService.register(request);
+        sessions.create(auth.user().id(), false, response);
+        return auth;
     }
 
     @PostMapping("/login")
-    public AuthResponse login(@Valid @RequestBody LoginRequest request) {
-        return authService.login(request);
+    public AuthResponse login(@Valid @RequestBody LoginRequest request,
+            jakarta.servlet.http.HttpServletResponse response) {
+        AuthResponse auth = authService.login(request);
+        sessions.create(auth.user().id(), request.rememberMe(), response);
+        return auth;
+    }
+
+    @PostMapping("/refresh")
+    public AuthResponse refresh(jakarta.servlet.http.HttpServletRequest request, jakarta.servlet.http.HttpServletResponse response) {
+        return sessions.refresh(request, response);
+    }
+
+    @PostMapping("/logout")
+    public Map<String, Boolean> logout(jakarta.servlet.http.HttpServletRequest request, jakarta.servlet.http.HttpServletResponse response) {
+        sessions.logout(request, response);
+        return Map.of("ok", true);
     }
 
     @PostMapping("/forgot")
@@ -79,17 +98,22 @@ public class AuthController {
     @PatchMapping("/password")
     public AuthResponse changePassword(
             @AuthenticationPrincipal AuthUserPrincipal principal,
-            @Valid @RequestBody ChangePasswordRequest request
+            @Valid @RequestBody ChangePasswordRequest request,
+            jakarta.servlet.http.HttpServletResponse response
     ) {
-        return authService.changePassword(principal.id(), request);
+        AuthResponse auth = authService.changePassword(principal.id(), request);
+        sessions.create(principal.id(), false, response);
+        return auth;
     }
 
     @DeleteMapping("/me")
     public Map<String, Boolean> deleteMe(
             @AuthenticationPrincipal AuthUserPrincipal principal,
-            @Valid @RequestBody DeleteAccountRequest request
+            @Valid @RequestBody DeleteAccountRequest request,
+            jakarta.servlet.http.HttpServletResponse response
     ) {
         authService.deleteAccount(principal.id(), request);
+        sessions.clear(response);
         return Map.of("ok", true);
     }
 }

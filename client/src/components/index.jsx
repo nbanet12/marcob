@@ -2,7 +2,7 @@ import { useState, useEffect, useRef } from 'react';
 import { navigate, Link } from '../hooks/useRoute';
 import { useAuth } from '../context/Auth';
 import { useCatalog } from '../context/CatalogContext';
-import { apiGetCart, apiSubscribeNewsletter } from '../api/commerceApi';
+import { apiGetCart } from '../api/commerceApi';
 
 export { navigate, Link, loginPath, goLogin } from '../hooks/useRoute';
 
@@ -248,8 +248,6 @@ function legalBits(settings) {
 
 export function Footer() {
   const { settings } = useCatalog();
-  const [email, setEmail] = useState('');
-  const [status, setStatus] = useState('');
   const contact = settings.contactEmail || 'hello@marcob.studio';
   const imprint = legalBits(settings);
   const columns = [
@@ -280,20 +278,6 @@ export function Footer() {
     },
   ];
 
-  const subscribe = async (e) => {
-    e.preventDefault();
-    const val = email.trim();
-    if (!val) return;
-    setStatus('');
-    try {
-      await apiSubscribeNewsletter(val);
-      setEmail('');
-      setStatus('구독해 주셔서 감사합니다.');
-    } catch (err) {
-      setStatus(err.message || '구독에 실패했습니다.');
-    }
-  };
-
   return (
     <section className="footer">
       <div className="hr-strong" style={{ marginBottom: 60 }} />
@@ -301,23 +285,8 @@ export function Footer() {
         <div>
           <div className="wordmark">{settings.siteName || 'Marcob.'}</div>
           <p className="display" style={{ fontSize: 'clamp(22px, 2.5vw, 30px)', lineHeight: 1.15, maxWidth: 380 }}>
-            Letters from the atelier, four times a year. <span className="display-italic">No more.</span>
+            Quiet objects, made in Seoul. <span className="display-italic">Made to stay.</span>
           </p>
-          {settings.footerNewsletterEnabled !== false ? (
-            <form
-              onSubmit={subscribe}
-              style={{ marginTop: 32, display: 'flex', borderBottom: '1px solid var(--ink)', paddingBottom: 12, maxWidth: 380 }}
-            >
-              <input
-                placeholder="your@email"
-                value={email}
-                onChange={(e) => setEmail(e.target.value)}
-                style={{ flex: 1, fontSize: 14 }}
-              />
-              <button type="submit" style={{ background: 'none', border: 'none', cursor: 'pointer', fontFamily: 'var(--mono)', fontSize: 11, letterSpacing: '0.18em', textTransform: 'uppercase' }}>Subscribe →</button>
-            </form>
-          ) : null}
-          {status ? <p className="eyebrow" style={{ marginTop: 12 }}>{status}</p> : null}
         </div>
         {columns.map((col) => (
           <div key={col.h}>

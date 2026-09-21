@@ -1,3 +1,5 @@
+import ProductOptionSelect from './ProductOptionSelect';
+import { configuredPrice } from '../lib/productOptions';
 import { useEffect, useMemo, useState } from 'react';
 import { goLogin, navigate } from '../hooks/useRoute';
 import { fmtPrice } from '../data';
@@ -8,13 +10,13 @@ import { setBuyNowItems } from '../lib/buyNow';
 
 function defaultSize(product, inventory) {
   const rows = normalizeSizeStock(product, inventory);
-  const inStock = rows.find((s) => s.quantity > 0);
+  const inStock = rows.find((s) => (s.unlimited || s.quantity > 0));
   return inStock?.label || rows[0]?.label || 'One';
 }
 
 function allSizesOut(product, inventory) {
   const rows = normalizeSizeStock(product, inventory);
-  return rows.length > 0 && rows.every((s) => s.quantity <= 0);
+  return rows.length > 0 && rows.every((s) => (!s.unlimited && s.quantity <= 0));
 }
 
 export default function SetPurchasePanel({ products, inventory, collectionTitle }) {
@@ -29,6 +31,8 @@ export default function SetPurchasePanel({ products, inventory, collectionTitle 
     [all, inventory],
   );
   const [sizes, setSizes] = useState({});
+  const [materials, setMaterials] = useState({});
+  const [gemstones, setGemstones] = useState({});
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState('');
 
@@ -47,10 +51,12 @@ export default function SetPurchasePanel({ products, inventory, collectionTitle 
   const lines = buyable.map((p) => ({
     product: p,
     size: sizes[p.idx] || defaultSize(p, inventory),
+    material: materials[p.idx] || p.materials?.[0]?.label || undefined,
+    gemstone: gemstones[p.idx] || p.gemstones?.[0]?.label || undefined,
   }));
   const selectedOut = lines.some((line) => stockForSize(line.product, line.size, inventory) <= 0);
   const canBuySet = lines.length >= 2 && !selectedOut;
-  const total = lines.reduce((sum, line) => sum + (line.product.price || 0), 0);
+  const total = lines.reduce((sum, line) => sum + configuredPrice(line.product, line), 0);
 
   const requireLogin = () => {
     if (user) return false;
@@ -64,7 +70,7 @@ export default function SetPurchasePanel({ products, inventory, collectionTitle 
     setMsg('');
     try {
       for (const line of lines) {
-        await apiAddToCart({ productIdx: line.product.idx, size: line.size, quantity: 1 });
+        await apiAddToCart({ productIdx: line.product.idx, size: line.size, material: line.material, gemstone: line.gemstone, quantity: 1 });
       }
       window.dispatchEvent(new CustomEvent('marcob-cart-refresh'));
       setMsg(`세트 ${lines.length}점을 장바구니에 담았습니다.`);
@@ -80,9 +86,11 @@ export default function SetPurchasePanel({ products, inventory, collectionTitle 
     setBuyNowItems(lines.map((line) => ({
       productIdx: line.product.idx,
       size: line.size,
+      material: line.material,
+      gemstone: line.gemstone,
       quantity: 1,
       productName: line.product.name,
-      price: line.product.price,
+      price: configuredPrice(line.product, line),
     })));
     navigate('/checkout');
   };
@@ -95,7 +103,7 @@ export default function SetPurchasePanel({ products, inventory, collectionTitle 
         <span className="display-italic">전체 구매.</span>
       </h2>
       <p style={{ fontSize: 14, color: 'var(--ink-2)', marginBottom: 24, maxWidth: 520 }}>
-        이 에디션의 구매 가능한 피스를 한 번에 담습니다. 피스마다 사이즈를 고른 뒤 장바구니 또는 바로 구매하세요.
+        이 에디션의 구매 가능한 피스를 한 번에 담습니다. 피스마다 재질, 사이즈, 보석을 고른 뒤 장바구니 또는 바로 구매하세요.
       </p>
       {skipped.length ? (
         <p className="eyebrow" style={{ marginBottom: 16, color: 'var(--pewter)' }}>
@@ -113,19 +121,13 @@ export default function SetPurchasePanel({ products, inventory, collectionTitle 
                 <li key={line.product.idx} className="set-purchase__row">
                   <div>
                     <div className="set-purchase__name">{line.product.name}</div>
-                    <div className="eyebrow">{fmtPrice(line.product.price)}</div>
+                    <div className="eyebrow">{fmtPrice(configuredPrice(line.product, line))}</div>
                   </div>
-                  <select
-                    className="set-purchase__size"
-                    value={line.size}
-                    onChange={(e) => setSizes((s) => ({ ...s, [line.product.idx]: e.target.value }))}
-                  >
-                    {rows.map((row) => (
-                      <option key={row.label} value={row.label} disabled={row.quantity <= 0}>
-                        {row.label}{row.quantity <= 0 ? ' — sold out' : ''}
-                      </option>
-                    ))}
-                  </select>
+                  <div style={{ flex: 1, maxWidth: 440 }}>
+                    <ProductOptionSelect id={`set-material-${line.product.idx}`} label="재질" options={line.product.materials} value={line.material} onChange={(value) => setMaterials((old) => ({ ...old, [line.product.idx]: value }))} />
+                    <ProductOptionSelect id={`set-size-${line.product.idx}`} label="사이즈" options={rows} value={line.size} onChange={(value) => setSizes((old) => ({ ...old, [line.product.idx]: value }))} stock />
+                    <ProductOptionSelect id={`set-gemstone-${line.product.idx}`} label="보석" options={line.product.gemstones} value={line.gemstone} onChange={(value) => setGemstones((old) => ({ ...old, [line.product.idx]: value }))} />
+                  </div>
                 </li>
               );
             })}

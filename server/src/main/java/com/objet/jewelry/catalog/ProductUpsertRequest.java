@@ -2,6 +2,7 @@ package com.objet.jewelry.catalog;
 
 import com.objet.jewelry.model.ProductImage;
 import com.objet.jewelry.model.ProductSize;
+import com.objet.jewelry.model.ProductOption;
 import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
@@ -34,6 +35,8 @@ public record ProductUpsertRequest(
         String wearCaution,
         String gemGrade,
         String warrantyNote,
-        String qualityGuarantee
+        String qualityGuarantee,
+        List<ProductOption> materials,
+        List<ProductOption> gemstones
 ) {
 }

@@ -1,4 +1,5 @@
-import { getToken } from './authApi';
+import { getValidToken } from './authApi';
+import { optimizeImageUpload } from '../lib/imageUpload';
 
 const API_BASE = (import.meta.env.VITE_API_BASE_URL || '').replace(/\/$/, '');
 
@@ -36,7 +37,7 @@ async function request(path, options = {}) {
   if (!(options.body instanceof FormData)) {
     headers['Content-Type'] = headers['Content-Type'] || 'application/json';
   }
-  const token = getToken();
+  const token = await getValidToken();
   if (token) headers.Authorization = `Bearer ${token}`;
 
   const res = await fetch(apiUrl(path), { ...options, headers });
@@ -55,6 +56,8 @@ export function normalizeSizeRows(rows) {
     .map((r) => ({
       label: String(r?.label ?? '').trim(),
       quantity: Math.max(0, Number(r?.quantity) || 0),
+      additionalPrice: Number(r?.additionalPrice) || 0,
+      unlimited: r?.unlimited === true,
     }))
     .filter((r) => r.label);
   return out.length ? out : [{ label: 'One', quantity: 1 }];
@@ -106,7 +109,7 @@ export async function apiAdminDeleteProduct(idx) {
 
 export async function apiAdminUploadProductImage(idx, file, { role = IMAGE_ROLE_GALLERY, ratio = 'auto', label = '' } = {}) {
   const form = new FormData();
-  form.append('file', file);
+  form.append('file', await optimizeImageUpload(file, { role }));
   const qs = new URLSearchParams({ role, ratio, label });
   return request(`/api/admin/upload/product-image/${idx}?${qs}`, {
     method: 'POST',
@@ -147,6 +150,8 @@ export function productToApiBody(form) {
     imageUrl: gallery[0]?.url || form.imageUrl || null,
     images: [...gallery, ...images.filter((img) => img.role === IMAGE_ROLE_DETAIL)],
     sizes: normalizeSizeRows(form.sizeRows || form.sizes),
+    materials: (form.materials || []).map((r) => ({ label: String(r.label || '').trim(), additionalPrice: Number(r.additionalPrice) || 0 })),
+    gemstones: (form.gemstones || []).map((r) => ({ label: String(r.label || '').trim(), additionalPrice: Number(r.additionalPrice) || 0 })),
     publishAt: form.publishAt ? new Date(form.publishAt).toISOString() : null,
     preOrder: !!form.preOrder,
     preOrderStartAt: form.preOrder && form.preOrderStartAt

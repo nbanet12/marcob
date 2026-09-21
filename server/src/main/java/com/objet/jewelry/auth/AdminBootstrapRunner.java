@@ -35,17 +35,22 @@ public class AdminBootstrapRunner implements ApplicationRunner {
     @Override
     @Transactional
     public void run(ApplicationArguments args) {
-        if (users.count() > 0) {
+        createIfConfigured(authProps.getBootstrapAdminId(), authProps.getBootstrapAdminPassword(), "Admin");
+        createIfConfigured(authProps.getBootstrapAdmin2Id(), authProps.getBootstrapAdmin2Password(), "Admin 2");
+    }
+
+    private void createIfConfigured(String id, String password, String name) {
+        if (id == null || id.isBlank() || password == null || password.isBlank()) return;
+        if (password.length() < 12) {
+            log.warn("Bootstrap admin skipped: use an explicit password of at least 12 characters");
             return;
         }
-        String email = authProps.normalizeEmail(authProps.getBootstrapAdminId());
-        AppUser admin = new AppUser(UUID.randomUUID(), email, "Admin", UserRole.ADMIN);
-        Instant now = Instant.now();
-        admin.setPasswordHash(passwords.encode(authProps.getBootstrapAdminPassword()));
-        admin.setAgreedTermsAt(now);
-        admin.setAgreedPrivacyAt(now);
-        admin.setAgreedThirdPartyAt(now);
+        String email = authProps.normalizeEmail(id);
+        // Existing account passwords and roles are never silently overwritten.
+        if (users.existsByEmailIgnoreCase(email)) return;
+        AppUser admin = new AppUser(UUID.randomUUID(), email, name, UserRole.ADMIN);
+        admin.setPasswordHash(passwords.encode(password));
         users.save(admin);
-        log.info("Empty app_users — created ADMIN {}", email);
+        log.info("Created configured administrator account");
     }
 }

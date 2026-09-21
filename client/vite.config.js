@@ -1,15 +1,25 @@
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { defineConfig } from 'vite';
+import { defineConfig, loadEnv } from 'vite';
 import react from '@vitejs/plugin-react';
+import { pageSeo, renderHtml } from './server/seo.mjs';
 
 const rootDir = path.dirname(fileURLToPath(import.meta.url));
 const repoRoot = path.resolve(rootDir, '..');
 
-export default defineConfig({
+export default defineConfig(({ mode }) => {
+  const env = loadEnv(mode, repoRoot, '');
+  const origin = (env.VITE_PUBLIC_ORIGIN || env.WEB_CLIENT_URL
+    || (process.env.VERCEL_PROJECT_PRODUCTION_URL ? `https://${process.env.VERCEL_PROJECT_PRODUCTION_URL}` : 'http://localhost:5173')).replace(/\/$/, '');
+  return {
   envDir: '..',
   appType: 'spa',
-  plugins: [react()],
+  plugins: [react(), {
+    name: 'homepage-seo',
+    async transformIndexHtml(html) {
+      return renderHtml(html, await pageSeo('/', origin), origin);
+    },
+  }],
   resolve: {
     alias: {
       '@policies': path.join(repoRoot, 'docs/policies'),
@@ -36,4 +46,5 @@ export default defineConfig({
       },
     },
   },
+  };
 });

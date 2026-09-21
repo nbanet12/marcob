@@ -2613,3 +2613,8 @@ html.grid-layout-aligned .listing-grid .product-photo {
 .checkout-policy-note a {
   color: var(--ink);
 }
+
+/* Long order references must stay inside their own column. */
+.account-order-row > span { min-width: 0; }
+.account-order-row__ref { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.account-order-row__name { overflow-wrap: anywhere; }

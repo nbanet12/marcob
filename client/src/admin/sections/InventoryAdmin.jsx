@@ -1,13 +1,15 @@
+import { useAdminLiveRevision } from '../useAdminLive';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { apiAdminInventory, apiAdminUpdateInventoryBatch } from '../../api/commerceApi';
 import { AdminChip, AdminLoading, AdminPill, AdminSearch, AdminSwitch } from '../components';
 import { useAdminChrome, useAdminHeader } from '../chrome';
 
 function cloneSizes(sizes) {
-  return (sizes || []).map((s) => ({ label: s.label, quantity: Number(s.quantity) || 0 }));
+  return (sizes || []).map((s) => ({ label: s.label, quantity: Number(s.quantity) || 0, additionalPrice: Number(s.additionalPrice) || 0, unlimited: !!s.unlimited }));
 }
 
 function totalOf(sizes) {
+  if (sizes?.some((s) => s.unlimited)) return Infinity;
   return (sizes || []).reduce((a, s) => a + (Number(s.quantity) || 0), 0);
 }
 
@@ -46,7 +48,6 @@ export default function InventoryAdmin() {
     }
   }, []);
 
-  useEffect(() => { load(); }, [load]);
 
   useEffect(() => {
     const onKey = (e) => {
@@ -66,9 +67,12 @@ export default function InventoryAdmin() {
       if ((it.visible !== false) !== edit.visible) return true;
       const orig = cloneSizes(it.sizes);
       if (orig.length !== edit.sizes.length) return true;
-      return orig.some((s, i) => s.quantity !== edit.sizes[i]?.quantity || s.label !== edit.sizes[i]?.label);
+      return orig.some((s, i) => s.quantity !== edit.sizes[i]?.quantity || s.label !== edit.sizes[i]?.label || s.unlimited !== edit.sizes[i]?.unlimited);
     }).map((it) => it.idx);
   }, [items, edits]);
+
+  const liveRevision = useAdminLiveRevision(dirtyIdx.length > 0);
+  useEffect(() => { load(); }, [load, liveRevision]);
 
   const setQty = (idx, i, qty) => {
     setEdits((prev) => {
@@ -164,7 +168,7 @@ export default function InventoryAdmin() {
           <AdminSearch value={query} onChange={setQuery} placeholder="상품명 · REF 검색" />
           <span style={{ fontSize: 11.5, color: '#666' }}>{query ? `"${query}" 결과 ${rows.length}개` : `${rows.length}개`}</span>
           <span style={{ flex: 1 }} />
-          <span style={{ fontSize: 11.5, color: '#666' }}>재고 0 = 품절 표시 · 2개 이하 = 부족</span>
+          <span style={{ fontSize: 11.5, color: '#666' }}>재고 0 = 품절 · 2개 이하 = 부족 · 무한 = 주문제작</span>
         </div>
         <div style={{ overflowX: 'auto' }}>
           <table className="admin-table" style={{ minWidth: 820 }}>
@@ -201,18 +205,26 @@ export default function InventoryAdmin() {
                             className={`admin-qty${s.quantity === 0 ? ' is-zero' : ''}${dirty ? ' is-dirty' : ''}`}
                           >
                             <span className="admin-qty__label">{s.label}</span>
-                            <button type="button" onClick={() => bump(it.idx, i, -1)}>−</button>
+                            <label style={{ display: 'flex', gap: 4, alignItems: 'center' }}>
+                              <input type="checkbox" style={{ width: 16 }} checked={s.unlimited} onChange={(e) => {
+                                const unlimited = e.target.checked;
+                                setEdits((prev) => ({ ...prev, [it.idx]: { ...prev[it.idx], sizes: prev[it.idx].sizes.map((row, j) => j === i ? { ...row, unlimited } : row) } }));
+                              }} />무한
+                            </label>
+                            <button type="button" disabled={s.unlimited} onClick={() => bump(it.idx, i, -1)}>−</button>
                             <input
                               value={s.quantity}
+                              disabled={s.unlimited}
+                              aria-label={`${s.label} 재고`}
                               inputMode="numeric"
                               onChange={(e) => setQty(it.idx, i, e.target.value)}
                             />
-                            <button type="button" onClick={() => bump(it.idx, i, 1)}>+</button>
+                            <button type="button" disabled={s.unlimited} onClick={() => bump(it.idx, i, 1)}>+</button>
                           </div>
                         ))}
                       </div>
                     </td>
-                    <td style={{ textAlign: 'right', fontVariantNumeric: 'tabular-nums', fontWeight: 500 }}>{totalOf(edit.sizes)}</td>
+                    <td style={{ textAlign: 'right', fontVariantNumeric: 'tabular-nums', fontWeight: 500 }}>{Number.isFinite(totalOf(edit.sizes)) ? totalOf(edit.sizes) : '∞'}</td>
                     <td>
                       <AdminPill kind={st === 'ok' ? 'ok' : 'warn'}>
                         {st === 'ok' ? '정상' : st === 'out' ? '품절' : '부족'}

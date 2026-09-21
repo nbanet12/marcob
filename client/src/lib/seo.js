@@ -1,6 +1,6 @@
 const SITE_NAME = 'Marcob.';
 const DEFAULT_TITLE = 'Marcob. — Quiet objects, made in Seoul';
-const DEFAULT_DESCRIPTION = 'Marcob. — a small Seoul atelier making sculptural accessories, by hand, in numbered editions.';
+const DEFAULT_DESCRIPTION = '서울 아틀리에 Marcob.의 조형적인 주얼리. 링, 네크리스, 이어링과 한정 에디션을 만나보세요.';
 
 function upsertMeta(attr, key, content) {
   if (typeof document === 'undefined') return;
@@ -34,7 +34,18 @@ export function siteOrigin() {
 export function canonicalUrl(path) {
   const origin = siteOrigin();
   if (!path || path === '/') return `${origin}/`;
-  return `${origin}${path.startsWith('/') ? path : `/${path}`}`;
+  const clean = path.split(/[?#]/)[0];
+  return `${origin}${clean.startsWith('/') ? clean : `/${clean}`}`;
+}
+
+export function seoImage(image) {
+  try {
+    if (image) {
+      const url = new URL(image, siteOrigin());
+      if (['http:', 'https:'].includes(url.protocol)) return url.href;
+    }
+  } catch { /* Invalid catalog URLs use the default share image. */ }
+  return canonicalUrl('/social-image.jpg');
 }
 
 export function applySeo({
@@ -56,8 +67,11 @@ export function applySeo({
   upsertMeta('property', 'og:url', url);
   upsertMeta('property', 'og:type', type);
   upsertMeta('property', 'og:site_name', SITE_NAME);
-  if (image) upsertMeta('property', 'og:image', image);
-  upsertMeta('name', 'twitter:card', image ? 'summary_large_image' : 'summary');
+  const resolvedImage = seoImage(image);
+  upsertMeta('property', 'og:locale', 'ko_KR');
+  upsertMeta('property', 'og:image', resolvedImage);
+  upsertMeta('name', 'twitter:image', resolvedImage);
+  upsertMeta('name', 'twitter:card', 'summary_large_image');
   upsertMeta('name', 'twitter:title', fullTitle);
   upsertMeta('name', 'twitter:description', description);
 }

@@ -1,4 +1,5 @@
-import { useEffect, useMemo, useRef } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { useAdminLiveConnection, useAdminLiveRevision } from './useAdminLive';
 import { navigate } from '../hooks/useRoute';
 import { useAuth } from '../context/Auth';
 import { ADMIN_NAV_GROUPS, ADMIN_BASE, featureById, navSectionId } from './features';
@@ -112,6 +113,20 @@ function Toast() {
 
 export default function AdminLayout({ section, children }) {
   const { user, isAdmin } = useAuth();
+  const liveStatus = useAdminLiveConnection(isAdmin);
+  const liveRevision = useAdminLiveRevision();
+  const [deferred, setDeferred] = useState(false);
+  useEffect(() => {
+    const defer = () => setDeferred(true);
+    const resume = () => setDeferred(false);
+    window.addEventListener('marcob-admin-refresh-deferred', defer);
+    window.addEventListener('marcob-admin-refresh-resumed', resume);
+    return () => {
+      window.removeEventListener('marcob-admin-refresh-deferred', defer);
+      window.removeEventListener('marcob-admin-refresh-resumed', resume);
+    };
+  }, []);
+  useEffect(() => setDeferred(false), [section]);
   const {
     density,
     toggleDensity,
@@ -144,7 +159,7 @@ export default function AdminLayout({ section, children }) {
       })
       .catch(() => {});
     return () => { cancelled = true; };
-  }, [setBadges, section]);
+  }, [setBadges, section, liveRevision]);
 
   const title = isProductNew ? '새 상품'
     : isProductEdit ? '상품 편집'
@@ -241,7 +256,11 @@ export default function AdminLayout({ section, children }) {
             ) : null}
           </div>
         </header>
-        <div className="admin-content">{children}</div>
+        <div className="admin-content">
+          <p className="admin-live-status" role="status">{liveStatus === 'connected' ? '● 실시간 연결됨' : liveStatus === 'unauthorized' ? '실시간 연결 인증 필요 · 다시 로그인해 주세요' : '실시간 연결 재시도 중 · 30초 간격으로 갱신'}</p>
+          {deferred ? <div className="admin-draft-notice" role="status">새 변경사항이 있습니다. 작성 중인 내용을 보존하고 있으며, 저장하거나 편집을 마치면 최신 내용을 반영합니다.</div> : null}
+          {children}
+        </div>
       </div>
 
       <CommandPalette />

@@ -44,6 +44,7 @@ public class AuthService {
     private final WishlistRepository wishlistRepository;
     private final PasswordResetTokenRepository resetTokens;
     private final String publicOrigin;
+    private final com.objet.jewelry.auth.session.SessionService sessions;
 
     public AuthService(
             AppUserRepository users,
@@ -53,8 +54,10 @@ public class AuthService {
             CartRepository cartRepository,
             WishlistRepository wishlistRepository,
             PasswordResetTokenRepository resetTokens,
+            com.objet.jewelry.auth.session.SessionService sessions,
             @Value("${app.public-origin}") String publicOrigin
     ) {
+        this.sessions = sessions;
         this.users = users;
         this.authProps = authProps;
         this.passwords = passwords;
@@ -80,7 +83,7 @@ public class AuthService {
             name = email.split("@")[0];
         }
 
-        AppUser profile = new AppUser(UUID.randomUUID(), email, name, resolveRoleForNewUser(email));
+        AppUser profile = new AppUser(UUID.randomUUID(), email, name, UserRole.USER);
         Instant now = Instant.now();
         profile.setPasswordHash(passwords.encode(request.password()));
         profile.setAgreedTermsAt(now);
@@ -96,7 +99,6 @@ public class AuthService {
                 .orElseThrow(() -> new AuthException(HttpStatus.UNAUTHORIZED, "이메일 또는 비밀번호가 올바르지 않습니다."));
         ensureActive(profile);
         verifyPassword(profile, request.password(), "이메일 또는 비밀번호가 올바르지 않습니다.");
-        profile = syncAdminRole(profile);
         return new AuthResponse(jwtService.createToken(profile), UserDto.from(profile));
     }
 
@@ -134,6 +136,7 @@ public class AuthService {
         AppUser profile = users.findById(reset.getUserId())
                 .orElseThrow(() -> new AuthException(HttpStatus.BAD_REQUEST, "재설정 링크가 올바르지 않거나 만료되었습니다."));
         ensureActive(profile);
+        sessions.revokeAll(profile.getId());
         profile.setPasswordHash(passwords.encode(request.newPassword()));
         users.save(profile);
         reset.markUsed(now);
@@ -184,6 +187,7 @@ public class AuthService {
             throw new AuthException(HttpStatus.BAD_REQUEST, "새 비밀번호가 현재 비밀번호와 같습니다.");
         }
         verifyPassword(profile, request.currentPassword(), "현재 비밀번호가 올바르지 않습니다.");
+        sessions.revokeAll(profile.getId());
         profile.setPasswordHash(passwords.encode(request.newPassword()));
         users.save(profile);
         return new AuthResponse(jwtService.createToken(profile), UserDto.from(profile));
@@ -198,6 +202,7 @@ public class AuthService {
         }
         verifyPassword(profile, request.password(), "비밀번호가 올바르지 않습니다.");
 
+        sessions.revokeAll(userId);
         cartRepository.deleteAllByUserId(userId);
         wishlistRepository.deleteAllByUserId(userId);
 
@@ -248,18 +253,4 @@ public class AuthService {
         }
     }
 
-    private UserRole resolveRoleForNewUser(String email) {
-        if (authProps.isAdminEmail(email)) {
-            return UserRole.ADMIN;
-        }
-        return users.count() == 0 ? UserRole.ADMIN : UserRole.USER;
-    }
-
-    private AppUser syncAdminRole(AppUser profile) {
-        if (authProps.isAdminEmail(profile.getEmail()) && profile.getRole() != UserRole.ADMIN) {
-            profile.setRole(UserRole.ADMIN);
-            return users.save(profile);
-        }
-        return profile;
-    }
 }

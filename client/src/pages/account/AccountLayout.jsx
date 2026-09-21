@@ -1,3 +1,5 @@
+import { useState } from 'react';
+import { useCatalog } from '../../context/CatalogContext';
 import { Footer, navigate } from '../../components';
 import { AuthLoading, useAuth, useRequireAuth } from '../../context/Auth';
 
@@ -23,7 +25,9 @@ export function AccountBack() {
 
 export default function AccountLayout({ section, eyebrow, title, italic, lead, children }) {
   const { allowed } = useRequireAuth();
+  const { settings } = useCatalog();
   const { user, isAdmin, logout } = useAuth();
+  const [logoutError, setLogoutError] = useState('');
 
   if (!allowed) return <AuthLoading />;
 
@@ -33,7 +37,7 @@ export default function AccountLayout({ section, eyebrow, title, italic, lead, c
         <aside className="account-nav">
           <p className="eyebrow account-nav__label">Account</p>
           <nav>
-            {ACCOUNT_NAV.map((item) => (
+            {ACCOUNT_NAV.filter((item) => item.id !== 'custom' || settings.customPageEnabled === true).map((item) => (
               <button
                 key={item.id}
                 type="button"
@@ -52,13 +56,14 @@ export default function AccountLayout({ section, eyebrow, title, italic, lead, c
           <button
             type="button"
             className="account-nav__item"
-            onClick={() => {
-              logout();
-              navigate('/login');
+            onClick={async () => {
+              try { await logout(); navigate('/login'); }
+              catch { setLogoutError('로그아웃하지 못했습니다. 다시 시도해 주세요.'); }
             }}
           >
             Sign out
           </button>
+          {logoutError && <p role="alert">{logoutError}</p>}
         </aside>
 
         <div className="account-main">

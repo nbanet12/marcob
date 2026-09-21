@@ -33,7 +33,7 @@ export default function AccountWithdraw() {
     setBusy(true);
     try {
       await apiDeleteAccount({ email: user.email, password });
-      logout();
+      await logout();
       navigate('/account/closed');
     } catch (err) {
       setError(err.message || '계정을 닫지 못했습니다.');
@@ -43,6 +43,18 @@ export default function AccountWithdraw() {
   };
 
   if (!allowed) return <AuthLoading />;
+  if (user?.passwordEnabled === false) {
+    return (
+      <main className="page-enter auth-page">
+        <section className="auth-page__inner">
+          <h1 className="display">소셜 계정 탈퇴</h1>
+          <p>소셜 계정 탈퇴는 고객센터에 문의해 주세요. 계정 확인 후 안내해 드립니다.</p>
+          <button type="button" className="btn dark" onClick={() => navigate('/inquiry')}>탈퇴 문의하기</button>
+        </section>
+        <Footer />
+      </main>
+    );
+  }
 
   return (
     <main className="page-enter auth-page auth-page--split">

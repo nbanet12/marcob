@@ -15,13 +15,15 @@ import {
   stockForSize,
 } from '../lib/productAvailability';
 import { useOpenCountdown } from '../hooks/useOpenCountdown';
-import { applySeo, jsonLd, canonicalUrl } from '../lib/seo';
+import { applySeo, jsonLd, canonicalUrl, seoImage } from '../lib/seo';
 import { getProductThumbnail } from '../api/catalogApi';
 import { shopProductPath } from '../lib/productRoutes';
 import PdpGallery from '../components/pdp/PdpGallery';
 import PdpDetailStack from '../components/pdp/PdpDetailStack';
 import PdpImage from '../components/pdp/PdpImage';
 import { disclosureRows } from '../lib/productDisclosure';
+import ProductOptionSelect from '../components/ProductOptionSelect';
+import { configuredPrice, minimumConfiguredPrice } from '../lib/productOptions';
 import { setBuyNowItem } from '../lib/buyNow';
 import { hasEngraving, sanitizeEngraving } from '../lib/engraving';
 import {
@@ -32,7 +34,7 @@ import {
 } from '../api/commerceApi';
 
 function pickDefaultSize(sizeStock) {
-  const inStock = sizeStock.find((s) => s.quantity > 0);
+  const inStock = sizeStock.find((s) => (s.unlimited || s.quantity > 0));
   if (inStock) return inStock.label;
   return sizeStock[Math.floor(sizeStock.length / 2)]?.label || sizeStock[0]?.label || 'One';
 }
@@ -54,9 +56,14 @@ export default function Detail({ id }) {
   const collectionTitleParts = collection ? splitCollectionTitle(collection.title) : null;
   const sizeStock = useMemo(() => (product ? normalizeSizeStock(product, inventory) : []), [product, inventory]);
   const [size, setSize] = useState(() => pickDefaultSize(sizeStock));
+  const [material, setMaterial] = useState('');
+  const [gemstone, setGemstone] = useState('');
+  const selectedPrice = configuredPrice(product, { material, size, gemstone });
+  const optionsSelected = (!product?.materials?.length || product.materials.some((o) => o.label === material))
+    && (!product?.gemstones?.length || product.gemstones.some((o) => o.label === gemstone));
   const { phase, remainingMs } = useOpenCountdown(product);
   const selectedStock = stockForSize(product, size, inventory);
-  const canBuy = canPurchase(product) && selectedStock > 0;
+  const canBuy = canPurchase(product) && selectedStock > 0 && optionsSelected;
   const dDay = remainingMs > 0 ? Math.max(1, Math.ceil(remainingMs / 86400000)) : 0;
 
   const [wishlisted, setWishlisted] = useState(false);
@@ -68,22 +75,30 @@ export default function Detail({ id }) {
 
   useEffect(() => {
     setEngraving('');
+    setMaterial(product?.materials?.[0]?.label || '');
+    setGemstone(product?.gemstones?.[0]?.label || '');
   }, [product?.id]);
 
   useEffect(() => {
     setSize((current) => {
-      if (sizeStock.some((row) => row.label === current && row.quantity > 0)) return current;
+      if (sizeStock.some((row) => row.label === current && (row.unlimited || row.quantity > 0))) return current;
       return pickDefaultSize(sizeStock);
     });
   }, [product?.id, sizeStock]);
 
   useEffect(() => {
-    if (!product) return;
+    if (!product || product.visible === false) {
+      applySeo({ title: 'Piece not found', path: `/shop/${id}`, noindex: true });
+      jsonLd(null);
+      return;
+    }
+    const hasStock = sizeStock.some((row) => row.unlimited || row.quantity > 0);
+    const offerAvailable = canPurchase(product) && hasStock;
     applySeo({
       title: product.name,
       description: `${product.name} — ${product.mat}. Hand-finished in Seoul by Marcob.`,
       path: `/shop/${product.idx ?? ''}`,
-      image: getProductThumbnail(product)?.url,
+      image: seoImage(getProductThumbnail(product)?.url),
       type: 'product',
     });
     jsonLd({
@@ -91,19 +106,19 @@ export default function Detail({ id }) {
       '@type': 'Product',
       name: product.name,
       sku: product.ref,
-      image: getProductThumbnail(product)?.url,
+      image: seoImage(getProductThumbnail(product)?.url),
       description: `A ${product.name}, cast in ${product.mat} and finished by hand.`,
       brand: { '@type': 'Brand', name: 'Marcob.' },
       offers: {
         '@type': 'Offer',
         priceCurrency: 'KRW',
-        price: product.price,
-        availability: canBuy ? 'https://schema.org/InStock' : 'https://schema.org/PreOrder',
+        price: minimumConfiguredPrice(product),
+        availability: offerAvailable ? (product.preOrder ? 'https://schema.org/PreOrder' : 'https://schema.org/InStock') : 'https://schema.org/OutOfStock',
         url: canonicalUrl(`/shop/${product.idx ?? ''}`),
       },
     });
     return () => jsonLd(null);
-  }, [product, canBuy]);
+  }, [product, sizeStock, id]);
 
   useEffect(() => {
     setCartMsg('');
@@ -145,6 +160,8 @@ export default function Detail({ id }) {
       await apiAddToCart({
         productIdx: product.idx,
         size,
+        material: material || undefined,
+        gemstone: gemstone || undefined,
         quantity: 1,
         engraving: engravingValue || undefined,
       });
@@ -163,9 +180,11 @@ export default function Detail({ id }) {
     setBuyNowItem({
       productIdx: product.idx,
       size,
+      material: material || undefined,
+      gemstone: gemstone || undefined,
       quantity: 1,
       productName: product.name,
-      price: product.price,
+      price: selectedPrice,
       engraving: engravingValue || undefined,
     });
     navigate('/checkout');
@@ -268,7 +287,7 @@ export default function Detail({ id }) {
 
           <div className="pdp-buy__price-row">
             <div className="eyebrow">Price</div>
-            <div className="pdp-buy__price">{fmtPrice(product.price)}</div>
+            <div className="pdp-buy__price">{fmtPrice(selectedPrice)}</div>
           </div>
 
           {['pre-upcoming', 'pre-active', 'open-upcoming'].includes(phase) && dDay > 0 ? (
@@ -281,39 +300,15 @@ export default function Detail({ id }) {
             <div className="pdp-buy__badge eyebrow">Pre-order closed</div>
           ) : null}
 
-          <div style={{ marginBottom: 28 }}>
-            <div className="eyebrow" style={{ marginBottom: 8 }}>Material</div>
-            <div style={{ fontFamily: 'var(--sans)', fontSize: 14 }}>{product.mat}</div>
+          <div style={{ fontSize: 12, color: 'var(--ink-2)', marginBottom: 24 }} aria-live="polite">
+            기본 {fmtPrice(product.price)} + 선택 옵션 {fmtPrice(selectedPrice - product.price)}
           </div>
-
-          <div style={{ marginBottom: 28 }}>
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', marginBottom: 14 }}>
-              <div className="eyebrow">Size</div>
-              <button
-                type="button"
-                className="eyebrow"
-                style={{ textDecoration: 'underline', textUnderlineOffset: 4, cursor: 'pointer', background: 'none', border: 0, padding: 0, color: 'inherit' }}
-                onClick={() => setSizeGuideOpen(true)}
-              >
-                Find your size →
-              </button>
-            </div>
-            <div className="size-grid" style={{ gridTemplateColumns: `repeat(${Math.min(sizeStock.length, 7)}, 1fr)` }}>
-              {sizeStock.map((row) => {
-                const out = row.quantity <= 0;
-                return (
-                  <button key={row.label} disabled={out} onClick={() => setSize(row.label)} style={{
-                    background: size === row.label ? 'var(--ink)' : 'transparent',
-                    color: out ? 'var(--pewter)' : size === row.label ? 'var(--bone)' : 'var(--ink)',
-                    border: '1px solid ' + (size === row.label ? 'var(--ink)' : 'var(--line)'),
-                    fontFamily: 'var(--mono)', fontSize: 12, height: 44,
-                    cursor: out ? 'not-allowed' : 'pointer',
-                    transition: 'all .25s var(--ease)', opacity: out ? 0.45 : 1,
-                  }}>{row.label}{out ? ' — sold out' : ''}</button>
-                );
-              })}
-            </div>
-          </div>
+          {product.materials?.length ? (
+            <ProductOptionSelect id="pdp-material" label="1. 재질" options={product.materials} value={material} onChange={setMaterial} />
+          ) : <div style={{ marginBottom: 20 }}><div className="eyebrow">Material</div>{product.mat}</div>}
+          <ProductOptionSelect id="pdp-size" label="2. 사이즈" options={sizeStock} value={size} onChange={setSize} stock />
+          <button type="button" className="auth-link" style={{ marginBottom: 20 }} onClick={() => setSizeGuideOpen(true)}>Find your size →</button>
+          <ProductOptionSelect id="pdp-gemstone" label="3. 보석" options={product.gemstones} value={gemstone} onChange={setGemstone} />
 
           <div className="pdp-buy__engrave is-open">
             <div style={{ flex: 1, minWidth: 0 }}>
@@ -542,7 +537,7 @@ export default function Detail({ id }) {
       <div className="mobile-cta-bar">
         <div>
           <div className="eyebrow" style={{ fontSize: 9, marginBottom: 2 }}>{size} · {product.mat}</div>
-          <div style={{ fontFamily: 'var(--serif)', fontSize: 18 }}>{fmtPrice(product.price)}</div>
+          <div style={{ fontFamily: 'var(--serif)', fontSize: 18 }}>{fmtPrice(selectedPrice)}</div>
         </div>
         {settings.bagEnabled !== false ? (
           <button

@@ -110,6 +110,8 @@ export function normalizeSizeStock(product, inventory = {}) {
       return rows.map((s) => ({
         label: String(s.label),
         quantity: Math.max(0, Number(s.quantity) || 0),
+        additionalPrice: Number(s.additionalPrice) || 0,
+        unlimited: s.unlimited === true,
       }));
     }
     return rows.map((label) => ({
@@ -130,5 +132,5 @@ export function normalizeSizeStock(product, inventory = {}) {
 
 export function stockForSize(product, sizeLabel, inventory = {}) {
   const row = normalizeSizeStock(product, inventory).find((s) => s.label === sizeLabel);
-  return row?.quantity ?? 0;
+  return row?.unlimited ? Number.POSITIVE_INFINITY : (row?.quantity ?? 0);
 }

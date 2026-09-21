@@ -13,7 +13,7 @@ import java.util.UUID;
 @Entity
 @Table(
         name = "cart_items",
-        uniqueConstraints = @UniqueConstraint(columnNames = {"user_id", "product_id", "size_label"})
+        uniqueConstraints = @UniqueConstraint(name = "uk_cart_selection", columnNames = {"user_id", "product_id", "selection_key"})
 )
 public class CartItemEntity {
 
@@ -29,6 +29,21 @@ public class CartItemEntity {
 
     @Column(name = "size_label", length = 32)
     private String sizeLabel;
+
+    @Column(name = "material_label", length = 120)
+    private String materialLabel;
+    @Column(name = "gemstone_label", length = 120)
+    private String gemstoneLabel;
+    @Column(name = "selection_key", length = 64)
+    private String selectionKey;
+
+    public String getMaterialLabel() { return materialLabel; }
+    public String getGemstoneLabel() { return gemstoneLabel; }
+    public void setSelection(String material, String gemstone, String key) {
+        materialLabel = material;
+        gemstoneLabel = gemstone;
+        selectionKey = key;
+    }
 
     @Column(length = 24)
     private String engraving;

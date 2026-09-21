@@ -1,3 +1,4 @@
+import { selectionSummary } from '../lib/productOptions';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Reveal, Footer, navigate, Link } from '../components';
 import AuthField from '../components/AuthField';
@@ -7,7 +8,7 @@ import TermsViewer from '../components/TermsViewer';
 import { CHECKOUT_TERMS } from '../content/checkoutTerms';
 import { AuthLoading, useAuth, useRequireAuth } from '../context/Auth';
 import { fmtPrice } from '../data';
-import { apiGetCart, apiCreateOrder, apiPaymentConfig } from '../api/commerceApi';
+import { apiGetCart, apiCreateOrder, apiPaymentConfig, apiQuoteOrder } from '../api/commerceApi';
 import { buyNowLines, readBuyNowItem } from '../lib/buyNow';
 import { defaultAddressLabel, formatShippingAddress, hasDefaultAddress } from '../lib/format';
 import { startTossPayment } from '../lib/toss';
@@ -38,6 +39,8 @@ export default function Checkout() {
   const { user, ready, allowed } = useRequireAuth();
   const { refreshUser } = useAuth();
   const [buyNow] = useState(readBuyNowItem);
+  const [quotedItems, setQuotedItems] = useState(null);
+  const [priceOverride, setPriceOverride] = useState(null);
   const [cart, setCart] = useState(null);
   const [loading, setLoading] = useState(!buyNow);
   const [error, setError] = useState('');
@@ -46,7 +49,8 @@ export default function Checkout() {
   const [form, setForm] = useState(() => formFromUser(null));
   const hydrated = useRef(false);
 
-  const buyNowItems = buyNowLines(buyNow);
+  const buyNowItems = quotedItems || buyNowLines(buyNow);
+  const quoteReady = !buyNow || quotedItems !== null;
   const items = buyNowItems.length ? buyNowItems : (cart?.items || []);
   const engraved = items.some((it) => hasEngraving(it.engraving));
   const agreedAll = form.agreePurchase && form.agreePrivacy && form.agreeToss && (!engraved || form.agreeEngraving);
@@ -72,6 +76,18 @@ export default function Checkout() {
     hydrated.current = true;
     setForm(formFromUser(user));
   }, [ready, user, buyNow, loadCart]);
+
+  useEffect(() => {
+    if (!ready || !user || !buyNow) return undefined;
+    let cancelled = false;
+    setLoading(true);
+    apiQuoteOrder(buyNowLines(buyNow)).then((quoted) => {
+      if (!cancelled) setQuotedItems(quoted);
+    }).catch((err) => {
+      if (!cancelled) setError(err.message || '옵션 가격을 확인하지 못했습니다. 상품에서 옵션을 다시 선택해 주세요.');
+    }).finally(() => { if (!cancelled) setLoading(false); });
+    return () => { cancelled = true; };
+  }, [ready, user, buyNow]);
 
   const set = (key, val) => {
     setForm((f) => {
@@ -112,6 +128,10 @@ export default function Checkout() {
   const submit = async (e) => {
     e.preventDefault();
     setError('');
+    if (!quoteReady || loading || items.some((it) => it.available === false)) {
+      setError('구매 가능한 옵션과 현재 가격을 확인해 주세요.');
+      return;
+    }
     if (!form.customerName.trim() || !form.customerPhone.trim()) {
       setError('주문자 이름과 연락처를 입력하세요.');
       return;
@@ -155,6 +175,8 @@ export default function Checkout() {
         body.items = buyNowLines(buyNow).map((it) => ({
           productIdx: it.productIdx,
           size: it.size,
+          material: it.material || undefined,
+          gemstone: it.gemstone || undefined,
           quantity: it.quantity || 1,
           engraving: it.engraving || undefined,
         }));
@@ -164,6 +186,13 @@ export default function Checkout() {
       const order = await apiCreateOrder(body);
       if (form.saveAsDefault || !user.phone) {
         try { await refreshUser(); } catch { /* checkout can continue */ }
+      }
+      if (order.totalAmount !== total) {
+        setPriceOverride(order.totalAmount);
+        if (buyNow) setQuotedItems(order.items.map((it) => ({ ...it, size: it.sizeLabel, material: it.materialLabel, gemstone: it.gemstoneLabel, price: it.unitPrice })));
+        else setCart({ items: order.items, totalAmount: order.totalAmount });
+        setError('상품 가격이 변경되었습니다. 변경된 주문 금액을 확인한 뒤 결제를 다시 진행해 주세요.');
+        return;
       }
       const config = await apiPaymentConfig();
       await startTossPayment({
@@ -185,9 +214,9 @@ export default function Checkout() {
 
   if (!allowed) return <AuthLoading />;
 
-  const total = buyNowItems.length
+  const total = priceOverride ?? (buyNowItems.length
     ? buyNowItems.reduce((sum, it) => sum + (it.price || 0) * (it.quantity || 1), 0)
-    : (cart?.totalAmount || 0);
+    : (cart?.totalAmount || 0));
   const empty = !buyNowItems.length && !loading && items.length === 0;
   const savedAddress = defaultAddressLabel(user);
 
@@ -384,7 +413,7 @@ export default function Checkout() {
               <button
                 type="submit"
                 className="btn dark auth-form__submit"
-                disabled={submitting || loading || !agreedAll}
+                disabled={submitting || loading || !quoteReady || items.some((it) => it.available === false) || !agreedAll}
               >
                 {submitting ? 'Opening payment…' : `Pay ${fmtPrice(total)}`} <span className="arr">→</span>
               </button>
@@ -410,7 +439,7 @@ export default function Checkout() {
                       <div className="checkout-summary__meta">
                         <strong>{it.productName}</strong>
                         <span>
-                          {it.sizeLabel || it.size || 'One'} × {it.quantity || 1}
+                          {selectionSummary(it) || 'One'} × {it.quantity || 1}
                           {it.engraving ? ` · “${it.engraving}”` : ''}
                         </span>
                       </div>

@@ -1,3 +1,4 @@
+import { useAdminLiveRevision } from '../useAdminLive';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { apiAdminPlacements, apiAdminReplacePlacements } from '../../api/commerceApi';
 import { apiFetchProducts } from '../../api/catalogApi';
@@ -47,6 +48,8 @@ export default function PlacementsAdmin() {
   const [saveError, setSaveError] = useState('');
   const [saved, setSaved] = useState(false);
   const [newLayerName, setNewLayerName] = useState('');
+  const [baseline, setBaseline] = useState('{}');
+  const liveRevision = useAdminLiveRevision(JSON.stringify(layers) !== baseline || saving);
 
   const productName = useMemo(() => {
     const map = {};
@@ -60,7 +63,9 @@ export default function PlacementsAdmin() {
     setSaved(false);
     try {
       const items = await apiAdminPlacements(targetPage);
-      setLayers(groupByLayer(items));
+      const next = groupByLayer(items);
+      setLayers(next);
+      setBaseline(JSON.stringify(next));
     } catch (err) {
       setError(err.message || '진열 정보를 불러오지 못했습니다.');
     } finally {
@@ -68,8 +73,8 @@ export default function PlacementsAdmin() {
     }
   }, []);
 
-  useEffect(() => { load(page); }, [page, load]);
-  useEffect(() => { apiFetchProducts().then(setProducts).catch(() => setProducts([])); }, []);
+  useEffect(() => { load(page); }, [page, load, liveRevision]);
+  useEffect(() => { apiFetchProducts().then(setProducts).catch(() => setProducts([])); }, [liveRevision]);
 
   const addRow = (layer) => {
     setLayers((prev) => ({

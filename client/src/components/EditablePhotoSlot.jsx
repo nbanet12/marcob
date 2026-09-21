@@ -37,7 +37,7 @@ export default function EditablePhotoSlot({
         tabIndex={editMode ? 0 : undefined}
         onKeyDown={editMode ? (e) => e.key === 'Enter' && handleClick(e) : undefined}
       >
-        <img className="editable-photo-img" src={src} alt="" />
+        <img className="editable-photo-img" src={src} alt="" loading="lazy" decoding="async" />
         {editMode && <span className="editable-photo-badge">Tap to change</span>}
       </div>
     );

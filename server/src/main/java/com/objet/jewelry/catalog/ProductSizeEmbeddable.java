@@ -12,6 +12,21 @@ public class ProductSizeEmbeddable {
     @Column(nullable = false)
     private int quantity = 0;
 
+    @Column(nullable = false, columnDefinition = "bigint default 0")
+    private long additionalPrice;
+
+    @Column(nullable = false, columnDefinition = "boolean default false")
+    private boolean unlimited;
+
+    public long getAdditionalPrice() { return additionalPrice; }
+    public boolean isUnlimited() { return unlimited; }
+
+    public ProductSizeEmbeddable(String label, int quantity, long additionalPrice, boolean unlimited) {
+        this(label, quantity);
+        this.additionalPrice = additionalPrice;
+        this.unlimited = unlimited;
+    }
+
     protected ProductSizeEmbeddable() {
     }
 

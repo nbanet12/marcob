@@ -18,7 +18,7 @@ public final class ProductMapper {
 
         List<ProductSize> sizes = entity.getSizes().stream()
                 .filter(sz -> sz.getLabel() != null && !sz.getLabel().isBlank())
-                .map(sz -> new ProductSize(sz.getLabel(), sz.getQuantity()))
+                .map(sz -> new ProductSize(sz.getLabel(), sz.getQuantity(), sz.getAdditionalPrice(), sz.isUnlimited()))
                 .toList();
 
         String primary = entity.primaryImageUrl();
@@ -53,11 +53,16 @@ public final class ProductMapper {
                 entity.getWearCaution(),
                 entity.getGemGrade(),
                 entity.getWarrantyNote(),
-                entity.getQualityGuarantee()
+                entity.getQualityGuarantee(),
+                entity.getMaterials().stream().map(o -> new com.objet.jewelry.model.ProductOption(o.getLabel(), o.getAdditionalPrice())).toList(),
+                entity.getGemstones().stream().map(o -> new com.objet.jewelry.model.ProductOption(o.getLabel(), o.getAdditionalPrice())).toList()
         );
     }
 
     public static void apply(ProductEntity entity, ProductUpsertRequest request) {
+        ProductOptions.validateBasePrice(request.price());
+        if (request.materials() != null) entity.setMaterials(ProductOptions.mapOptions(request.materials()));
+        if (request.gemstones() != null) entity.setGemstones(ProductOptions.mapOptions(request.gemstones()));
         entity.setName(request.name());
         entity.setRef(request.ref());
         entity.setPrice(request.price());
@@ -105,10 +110,7 @@ public final class ProductMapper {
         }
 
         if (request.sizes() != null) {
-            entity.setSizes(request.sizes().stream()
-                    .filter(sz -> sz.label() != null && !sz.label().isBlank())
-                    .map(sz -> new ProductSizeEmbeddable(sz.label(), sz.quantity()))
-                    .toList());
+            entity.setSizes(ProductOptions.mapSizes(request.sizes()));
         }
         entity.touch();
     }

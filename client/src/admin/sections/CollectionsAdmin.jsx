@@ -1,3 +1,4 @@
+import { useAdminLiveRevision } from '../useAdminLive';
 import { useState, useEffect, useCallback } from 'react';
 import { navigate } from '../../hooks/useRoute';
 import { getAdminState, updateAdminState, cacheApiSnapshot, PRODUCT_TONES, PRODUCT_KINDS } from '../store';
@@ -64,6 +65,9 @@ export default function CollectionsAdmin({ editId }) {
   const [form, setForm] = useState(null);
   const [saveError, setSaveError] = useState('');
   const [saving, setSaving] = useState(false);
+  const [baseline, setBaseline] = useState('null');
+  const dirty = JSON.stringify(form) !== baseline;
+  const liveRevision = useAdminLiveRevision(dirty || saving);
 
   useAdminHeader({
     count: form ? '' : `${collections.length}개`,
@@ -103,21 +107,23 @@ export default function CollectionsAdmin({ editId }) {
     setLoading(false);
   }, [isAdmin]);
 
-  useEffect(() => { load(); }, [load]);
+  useEffect(() => { load(); }, [load, liveRevision]);
 
   const editing = editId && editId !== 'new' ? collections.find((c) => c.id === editId) : null;
 
   useEffect(() => {
-    if (editId === 'new') setForm({ ...EMPTY_COLLECTION });
-    else if (editing) {
-      setForm({
-        ...EMPTY_COLLECTION,
-        ...editing,
-        highlights: editing.highlights?.length ? editing.highlights : [{ n: '01', h: '', body: '' }],
-        mood: editing.mood?.length ? editing.mood : [{ cap: '', tone: editing.tone || 'bone', kind: editing.kind || 'ring', ratio: '3/4' }],
-      });
-    } else setForm(null);
-  }, [editId, editing?.id]);
+    if (dirty && form?.id === editId) return;
+    let next = null;
+    if (editId === 'new') next = { ...EMPTY_COLLECTION };
+    else if (editing) next = {
+      ...EMPTY_COLLECTION,
+      ...editing,
+      highlights: editing.highlights?.length ? editing.highlights : [{ n: '01', h: '', body: '' }],
+      mood: editing.mood?.length ? editing.mood : [{ cap: '', tone: editing.tone || 'bone', kind: editing.kind || 'ring', ratio: '3/4' }],
+    };
+    setForm(next);
+    setBaseline(JSON.stringify(next));
+  }, [editId, editing]);
 
   const save = async (e) => {
     e.preventDefault();

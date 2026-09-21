@@ -20,7 +20,7 @@ export default function HomeProductPhoto({
         className={`home-product-photo ${className}`.trim()}
         style={{ aspectRatio: ratio, position: 'relative', overflow: 'hidden' }}
       >
-        <img className="home-product-photo__img" src={src} alt="" />
+        <img className="home-product-photo__img" src={src} alt="" loading="lazy" decoding="async" />
       </div>
     );
   }

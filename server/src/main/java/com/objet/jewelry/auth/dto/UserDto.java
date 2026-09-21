@@ -17,7 +17,9 @@ public record UserDto(
         String defaultAddressDetail,
         Instant agreedTermsAt,
         Instant agreedPrivacyAt,
-        Instant agreedThirdPartyAt
+        Instant agreedThirdPartyAt,
+        Instant phoneVerifiedAt,
+        boolean passwordEnabled
 ) {
 
     public static UserDto from(AppUser user) {
@@ -33,7 +35,9 @@ public record UserDto(
                 user.getDefaultAddressDetail(),
                 user.getAgreedTermsAt(),
                 user.getAgreedPrivacyAt(),
-                user.getAgreedThirdPartyAt()
+                user.getAgreedThirdPartyAt(),
+                user.getPhoneVerifiedAt(),
+                user.getPasswordHash() != null
         );
     }
 }

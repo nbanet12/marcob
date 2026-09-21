@@ -34,6 +34,7 @@ import { AdminSplit } from '../AdminSplit';
 import { ADMIN_BASE } from '../features';
 import { useAdminHeader } from '../chrome';
 import ProductImageLists from './ProductImageLists';
+import { useAdminLiveRevision } from '../useAdminLive';
 
 function kindFromCategory(cat) {
   const map = {
@@ -58,7 +59,9 @@ const NEW_PRODUCT = {
   visible: true,
   imageUrl: '',
   images: [],
-  sizeRows: [{ label: 'One', quantity: 1 }],
+  sizeRows: [{ label: 'One', quantity: 1, additionalPrice: 0, unlimited: false }],
+  materials: [],
+  gemstones: [],
   publishAt: '',
   preOrder: false,
   preOrderStartAt: '',
@@ -155,13 +158,15 @@ export default function ProductsAdmin({ editId }) {
     }
   }, [isAdmin]);
 
-  useEffect(() => { loadProducts(); }, [loadProducts]);
+  const formDirty = !!form && JSON.stringify(form) !== JSON.stringify(initForm(editing || NEW_PRODUCT));
+  const liveRevision = useAdminLiveRevision(formDirty);
+  useEffect(() => { loadProducts(); }, [loadProducts, liveRevision]);
 
   useEffect(() => {
     if (editId === 'new') setForm(initForm({ ...NEW_PRODUCT }));
     else if (editing) setForm(initForm(editing));
     else setForm(null);
-  }, [editId, editing?.idx]);
+  }, [editId, editing]);
 
   const syncLocalStore = (list) => {
     cacheApiSnapshot({ products: list });
@@ -405,7 +410,6 @@ export default function ProductsAdmin({ editId }) {
       imageUrl: form.images?.find((i) => i.url)?.url || form.imageUrl,
     };
 
-    const matKnown = PRODUCT_MATERIALS.some((m) => m.value === form.mat);
 
     const bumpSize = (i, delta) => {
       const next = [...(form.sizeRows || [])];
@@ -449,7 +453,7 @@ export default function ProductsAdmin({ editId }) {
               <input className="admin-input" value={form.ref} onChange={(e) => set('ref', e.target.value)} placeholder="OBJ-R-014" />
             </CompactField>
             <CompactField label="가격 (KRW)">
-              <input className="admin-input" type="number" value={form.price} onChange={(e) => set('price', Number(e.target.value))} />
+              <input className="admin-input" type="number" min="0" max="1000000000" step="1" value={form.price} onChange={(e) => set('price', Number(e.target.value))} />
             </CompactField>
             <CompactField label="정렬" note="작을수록 앞">
               <input className="admin-input" type="number" value={form.sortOrder ?? 0} onChange={(e) => set('sortOrder', Number(e.target.value) || 0)} />
@@ -462,15 +466,33 @@ export default function ProductsAdmin({ editId }) {
                 {PRODUCT_CATEGORIES.map((c) => <option key={c} value={c}>{c}</option>)}
               </select>
             </CompactField>
-            <CompactField label="재질">
-              <select className="admin-input" value={form.mat || ''} onChange={(e) => set('mat', e.target.value)} required>
-                {!form.mat ? <option value="">선택</option> : null}
-                {!matKnown && form.mat ? <option value={form.mat}>{form.mat} (기존)</option> : null}
-                {PRODUCT_MATERIALS.map((m) => <option key={m.value} value={m.value}>{m.label}</option>)}
-              </select>
+            <CompactField label="기본 재질 설명" hint="재질 옵션이 없을 때 사용합니다">
+              <input className="admin-input" value={form.mat || ''} onChange={(e) => set('mat', e.target.value)} maxLength={255} required />
             </CompactField>
           </div>
         </section>
+
+        {[
+          ['materials', '재질 선택 옵션', 'Silver / Gold'],
+          ['gemstones', '보석 선택 옵션', '없음 / Diamond'],
+        ].map(([key, title, placeholder]) => (
+          <section className="admin-panel" key={key}>
+            <div className="admin-panel__head"><span className="admin-panel__title">{title}</span><span className="admin-panel__hint">기본가격 + 재질 + 사이즈 + 보석 추가금</span></div>
+            <div className="admin-panel__body" style={{ display: 'grid', gap: 12 }}>
+              <p style={{ fontSize: 12 }}>이름과 추가금(0원 가능)을 입력하세요. 보석을 선택 사항으로 두려면 ‘없음 / 0원’을 추가하세요.</p>
+              {(form[key] || []).map((row, i) => (
+                <div key={i} style={{ display: 'grid', gridTemplateColumns: 'minmax(100px, 1fr) minmax(90px, 1fr) auto', gap: 8 }}>
+                  <input className="admin-input" aria-label={`${title} 이름 ${i + 1}`} maxLength={120} required placeholder={placeholder} value={row.label}
+                    onChange={(e) => set(key, form[key].map((r, j) => j === i ? { ...r, label: e.target.value } : r))} />
+                  <input className="admin-input" aria-label={`${title} 추가금 ${i + 1}`} type="number" min="0" max="1000000000" step="1" required value={row.additionalPrice || 0}
+                    onChange={(e) => set(key, form[key].map((r, j) => j === i ? { ...r, additionalPrice: Number(e.target.value) } : r))} />
+                  <button type="button" className="admin-btn" aria-label={`${title} 삭제 ${i + 1}`} onClick={() => set(key, form[key].filter((_, j) => j !== i))}>×</button>
+                </div>
+              ))}
+              <button type="button" className="admin-btn" onClick={() => set(key, [...(form[key] || []), { label: '', additionalPrice: 0 }])}>+ 옵션 추가</button>
+            </div>
+          </section>
+        ))}
 
         <section className="admin-panel">
           <div className="admin-panel__head">
@@ -546,7 +568,7 @@ export default function ProductsAdmin({ editId }) {
           </div>
           <div className="admin-size-editor">
             {(form.sizeRows || []).map((row, i) => (
-              <div key={i} className="admin-size-editor__row">
+              <div key={i} className="admin-size-editor__row" style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
                 <input
                   className="admin-input"
                   value={row.label}
@@ -556,18 +578,31 @@ export default function ProductsAdmin({ editId }) {
                     set('sizeRows', next);
                   }}
                   placeholder="8 / M / One"
+                  aria-label="사이즈 이름"
+                  maxLength={32}
+                  required
+                  style={{ flex: '1 1 110px' }}
                 />
+                <label style={{ fontSize: 12, flex: '1 1 120px' }}>추가금 (원)
+                  <input className="admin-input" type="number" min="0" max="1000000000" step="1" value={row.additionalPrice || 0}
+                    onChange={(e) => set('sizeRows', form.sizeRows.map((r, j) => j === i ? { ...r, additionalPrice: Number(e.target.value) } : r))} />
+                </label>
+                <label style={{ fontSize: 12, display: 'flex', alignItems: 'center', gap: 6 }}>
+                  <input type="checkbox" checked={!!row.unlimited} onChange={(e) => set('sizeRows', form.sizeRows.map((r, j) => j === i ? { ...r, unlimited: e.target.checked } : r))} />주문제작 · 무한 재고
+                </label>
                 <div className="admin-size-editor__stepper">
-                  <button type="button" onClick={() => bumpSize(i, -1)}>−</button>
+                  <button type="button" disabled={row.unlimited} onClick={() => bumpSize(i, -1)}>−</button>
                   <input
                     value={row.quantity}
+                    disabled={row.unlimited}
+                    aria-label="유한 재고 수량"
                     onChange={(e) => {
                       const next = [...form.sizeRows];
                       next[i] = { ...next[i], quantity: Math.max(0, Number(e.target.value) || 0) };
                       set('sizeRows', next);
                     }}
                   />
-                  <button type="button" onClick={() => bumpSize(i, 1)}>+</button>
+                  <button type="button" disabled={row.unlimited} onClick={() => bumpSize(i, 1)}>+</button>
                 </div>
                 <button
                   type="button"
@@ -584,7 +619,7 @@ export default function ProductsAdmin({ editId }) {
               type="button"
               className="admin-btn"
               style={{ alignSelf: 'flex-start', borderStyle: 'dashed' }}
-              onClick={() => set('sizeRows', [...(form.sizeRows || []), { label: '', quantity: 1 }])}
+              onClick={() => set('sizeRows', [...(form.sizeRows || []), { label: '', quantity: 1, additionalPrice: 0, unlimited: false }])}
             >
               + 사이즈 추가
             </button>
@@ -718,7 +753,7 @@ export default function ProductsAdmin({ editId }) {
     );
   }
 
-  const stockOf = (p) => (p.sizes || []).reduce((a, s) => a + (Number(s.quantity) || 0), 0);
+  const stockOf = (p) => p.sizes?.some((s) => s.unlimited) ? '∞' : (p.sizes || []).reduce((a, s) => a + (Number(s.quantity) || 0), 0);
   const visibleProducts = products.filter((p) => {
     if (prodCat !== 'all' && p.cat !== prodCat) return false;
     if (prodView === 'hidden' && p.visible !== false) return false;

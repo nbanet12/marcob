@@ -1,4 +1,5 @@
 import { AdminChromeProvider } from './chrome';
+import { AuthLoading, useAuth, useRequireAuth } from '../context/Auth';
 import './admin.css';
 import AdminLayout from './AdminLayout';
 import Dashboard from './sections/Dashboard';
@@ -10,7 +11,7 @@ import ContentAdmin from './sections/ContentAdmin';
 import OrdersAdmin from './sections/OrdersAdmin';
 import InventoryAdmin from './sections/InventoryAdmin';
 import CustomersAdmin from './sections/CustomersAdmin';
-import NewsletterAdmin from './sections/NewsletterAdmin';
+import AppearanceAdmin from './sections/AppearanceAdmin';
 import SettingsAdmin from './sections/SettingsAdmin';
 import PlacementsAdmin from './sections/PlacementsAdmin';
 import QueueAdmin from './sections/QueueAdmin';
@@ -22,7 +23,7 @@ const VALID_SECTIONS = [
   'content',
   'inventory',
   'customers',
-  'newsletter',
+  'appearance',
   'settings',
   'placements',
   'inquiries',
@@ -61,15 +62,20 @@ const SECTIONS = {
   orders: OrdersAdmin,
   inventory: InventoryAdmin,
   customers: CustomersAdmin,
-  newsletter: NewsletterAdmin,
+  appearance: AppearanceAdmin,
   settings: SettingsAdmin,
   placements: PlacementsAdmin,
   queue: QueueAdmin,
 };
 
 export default function AdminRouter({ parts }) {
+  const { allowed } = useRequireAuth();
+  const { isAdmin } = useAuth();
   const { id, props } = resolveSection(parts);
   const Page = SECTIONS[id] || Dashboard;
+
+  if (!allowed) return <AuthLoading />;
+  if (!isAdmin) return <main className="auth-page"><p role="alert">관리자 권한이 필요합니다.</p></main>;
 
   return (
     <AdminChromeProvider>

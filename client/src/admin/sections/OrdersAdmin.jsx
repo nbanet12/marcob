@@ -1,3 +1,5 @@
+import { useAdminLiveRevision } from '../useAdminLive';
+import { selectionSummary } from '../../lib/productOptions';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { navigate } from '../../hooks/useRoute';
 import {
@@ -63,6 +65,9 @@ export default function OrdersAdmin({ viewId }) {
   const [saveError, setSaveError] = useState('');
   const [saving, setSaving] = useState(false);
 
+  const dirty = !!form && !!order && Object.entries(form).some(([key, value]) => value !== (order[key] || ''));
+  const liveRevision = useAdminLiveRevision(dirty || saving);
+
   const loadList = useCallback(async () => {
     setListLoading(true);
     setListError('');
@@ -96,11 +101,11 @@ export default function OrdersAdmin({ viewId }) {
     }
   }, [showToast]);
 
-  useEffect(() => { loadList(); }, [loadList]);
+  useEffect(() => { loadList(); }, [loadList, liveRevision]);
   useEffect(() => {
     if (viewId) loadDetail(viewId);
     else { setOrder(null); setForm(null); }
-  }, [viewId, loadDetail]);
+  }, [viewId, loadDetail, liveRevision]);
 
   const rows = useMemo(() => {
     const q = query.trim().toLowerCase();
@@ -255,7 +260,7 @@ export default function OrdersAdmin({ viewId }) {
                         <span className="admin-kv__v" style={{ flex: 1 }}>
                           {it.productName}
                           <span style={{ display: 'block', fontSize: 11, color: '#666' }}>
-                            {it.productRef} · {it.sizeLabel} × {it.quantity}
+                            {it.productRef} · {selectionSummary(it)} × {it.quantity}
                             {it.engraving ? ` · 각인 “${it.engraving}”` : ''}
                           </span>
                         </span>

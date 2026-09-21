@@ -1,3 +1,4 @@
+import { useAdminLiveRevision } from '../useAdminLive';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { navigate } from '../../hooks/useRoute';
 import { AdminLoading, AdminPill, AdminSearch, CompactField } from '../components';
@@ -57,6 +58,9 @@ export default function CustomersAdmin() {
   const [profile, setProfile] = useState({ name: '', phone: '' });
   const [profileSaving, setProfileSaving] = useState(false);
 
+  const dirty = !!active && (profile.name !== (active.name || '') || profile.phone !== (active.phone || ''));
+  const liveRevision = useAdminLiveRevision(dirty || profileSaving);
+
   const load = useCallback(async () => {
     setLoading(true);
     setError('');
@@ -68,6 +72,7 @@ export default function CustomersAdmin() {
         apiAdminCustomRequests().catch(() => []),
       ]);
       setUsers(list);
+      setActive((current) => current ? list.find((u) => u.id === current.id) || null : current);
       setOrders(orderList || []);
       setQueue([
         ...(inquiries || []).map((it) => ({ ...it, source: 'inquiry', subject: it.subject })),
@@ -80,7 +85,7 @@ export default function CustomersAdmin() {
     }
   }, []);
 
-  useEffect(() => { load(); }, [load]);
+  useEffect(() => { load(); }, [load, liveRevision]);
 
   useEffect(() => {
     if (!users.length) return;
@@ -93,6 +98,10 @@ export default function CustomersAdmin() {
       setProfile({ name: found.name || '', phone: found.phone || '' });
     }
   }, [users]);
+
+  useEffect(() => {
+    if (active) setProfile({ name: active.name || '', phone: active.phone || '' });
+  }, [active]);
 
   const rows = useMemo(() => {
     const q = query.trim().toLowerCase();

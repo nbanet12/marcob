@@ -13,7 +13,7 @@ export default function HomeStickyShowcase({ reversed = false, products, visualK
     <section className={`home-sticky-row${reversed ? ' home-sticky-row--flip' : ''}`}>
       <div className="home-sticky-row__inner">
         <aside className="home-sticky-row__visual" aria-hidden="true">
-          <img className="home-sticky-row__visual-img" src={bannerSrc} alt="" />
+          <img className="home-sticky-row__visual-img" src={bannerSrc} alt="" loading="lazy" decoding="async" />
           <div className="home-sticky-row__visual-grain" />
           {eyebrow && <span className="eyebrow home-sticky-row__visual-label">{eyebrow}</span>}
         </aside>

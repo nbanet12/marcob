@@ -54,7 +54,7 @@ public class AdminUploadController {
             resolvedRole = "detail";
         }
 
-        String url = storage.uploadProductImage(entity.getId(), file);
+        String url = storage.uploadProductImage(entity.getId(), file, resolvedRole);
         Product product = catalogService.addProductImage(idx, url, resolvedRole, ratio, label);
         return Map.of("imageUrl", url, "role", resolvedRole, "product", product);
     }
