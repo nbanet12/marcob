@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { Footer, navigate } from '../components';
-import { AuthLoading, useAuth, useRequireAuth } from '../context/Auth';
+import { AuthLoading, useAuth } from '../context/Auth';
 import { fmtPrice } from '../data';
 import { apiConfirmPayment, ORDER_STATUS_LABEL, PAYMENT_STATUS_LABEL } from '../api/commerceApi';
 import { clearBuyNowItem } from '../lib/buyNow';
@@ -21,8 +21,7 @@ function ReceiptRow({ label, children }) {
 }
 
 export default function PaymentSuccess() {
-  const { user, ready, allowed } = useRequireAuth();
-  const { refreshUser } = useAuth();
+  const { user, ready, refreshUser } = useAuth();
   const [order, setOrder] = useState(null);
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(true);
@@ -30,10 +29,6 @@ export default function PaymentSuccess() {
 
   useEffect(() => {
     if (!ready) return;
-    if (!user) {
-      setLoading(false);
-      return;
-    }
     if (confirming.current) return;
     confirming.current = true;
     const q = params();
@@ -55,7 +50,9 @@ export default function PaymentSuccess() {
         if (cancelled) return;
         clearBuyNowItem();
         window.dispatchEvent(new CustomEvent('marcob-cart-refresh'));
-        try { await refreshUser(); } catch { /* ignore */ }
+        if (user) {
+          try { await refreshUser(); } catch { /* ignore */ }
+        }
         if (!cancelled) setOrder(data);
       })
       .catch((err) => {
@@ -65,9 +62,9 @@ export default function PaymentSuccess() {
         if (!cancelled) setLoading(false);
       });
     return () => { cancelled = true; };
-  }, [ready, user]);
+  }, [ready]);
 
-  if (!allowed) return <AuthLoading />;
+  if (!ready) return <AuthLoading />;
 
   return (
     <main className="page-enter checkout-page">
@@ -92,8 +89,13 @@ export default function PaymentSuccess() {
               결제가 <span className="display-italic">완료</span>되었습니다.
             </h1>
             <p className="receipt__lead">
-              {order?.ref} · {formatDateTime(order?.paidAt || order?.updatedAt)}
+              {formatDateTime(order?.paidAt || order?.updatedAt)}
             </p>
+            <div className="receipt-ref">
+              <span className="eyebrow">주문번호</span>
+              <strong>{order?.ref}</strong>
+              <p>이 번호를 보관해 주세요. 주문 조회에 사용됩니다.</p>
+            </div>
 
             <div className="receipt-card">
               <div className="eyebrow receipt-card__head">주문 상품</div>
@@ -148,6 +150,9 @@ export default function PaymentSuccess() {
             <div className="receipt-actions">
               <button type="button" className="btn dark" onClick={() => navigate(`/orders/${order.id}`)}>
                 View order <span className="arr">→</span>
+              </button>
+              <button type="button" className="btn ghost" onClick={() => navigate('/orders/lookup')}>
+                주문 조회
               </button>
               <button type="button" className="btn ghost" onClick={() => navigate('/shop')}>
                 Continue shopping

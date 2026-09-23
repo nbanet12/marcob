@@ -139,10 +139,7 @@ export function Nav({ tone = 'transparent' }) {
   }, []);
 
   useEffect(() => {
-    if (!user) {
-      setCartCount(0);
-      return undefined;
-    }
+    if (!ready) return undefined;
     let cancelled = false;
     const refresh = () => {
       apiGetCart()
@@ -159,7 +156,7 @@ export function Nav({ tone = 'transparent' }) {
       cancelled = true;
       window.removeEventListener('marcob-cart-refresh', refresh);
     };
-  }, [user]);
+  }, [ready, user]);
 
   const darkHeader = tone === 'darkHeader';
   const solid =
@@ -216,94 +213,59 @@ export function Nav({ tone = 'transparent' }) {
   );
 }
 
-function FooterNavItem({ item }) {
-  const style = { fontSize: 14, color: 'var(--ink-2)' };
-  if (item.href.startsWith('mailto:') || item.href.startsWith('http')) {
-    return (
-      <a href={item.href} style={style}>
-        {item.label}
-      </a>
-    );
-  }
-  return (
-    <Link to={item.href} style={style}>
-      {item.label}
-    </Link>
-  );
+const LEGAL_FALLBACK = {
+  legalName: '뎅 마시 (Den Marshi)',
+  ceoName: '이환',
+  businessAddress: '경기도 양주시 삼숭로 155, 상가동 1층 4호(삼숭동, 1필지)',
+  businessPhone: '010-2970-7981',
+  businessNumber: '222-11-93177',
+};
+
+function legalField(settings, key) {
+  return String(settings?.[key] || '').trim() || LEGAL_FALLBACK[key] || '';
 }
 
-function legalBits(settings) {
-  const bits = [];
-  if (settings.legalName) bits.push(settings.legalName);
-  if (settings.ceoName) bits.push(`대표 ${settings.ceoName}`);
-  if (settings.businessAddress) bits.push(settings.businessAddress);
-  if (settings.businessPhone) bits.push(settings.businessPhone);
-  if (settings.businessNumber) bits.push(`사업자등록번호 ${settings.businessNumber}`);
-  if (settings.mailOrderNumber) {
-    const office = settings.mailOrderOffice ? ` (${settings.mailOrderOffice})` : '';
-    bits.push(`통신판매업 ${settings.mailOrderNumber}${office}`);
-  }
-  return bits;
+function legalRows(settings) {
+  const businessNumber = legalField(settings, 'businessNumber');
+  const mailOrder = settings.mailOrderNumber
+    ? `${settings.mailOrderNumber}${settings.mailOrderOffice ? ` (${settings.mailOrderOffice})` : ''}`
+    : '';
+  return [
+    ['상호', legalField(settings, 'legalName')],
+    ['대표', legalField(settings, 'ceoName')],
+    ['사업자등록번호', businessNumber],
+    ['통신판매업신고', mailOrder],
+    ['주소', legalField(settings, 'businessAddress')],
+    ['전화', legalField(settings, 'businessPhone')],
+    ['이메일', settings.contactEmail || 'hello@marcob.studio'],
+  ].filter((row) => row[1]);
 }
 
 export function Footer() {
   const { settings } = useCatalog();
-  const contact = settings.contactEmail || 'hello@marcob.studio';
-  const imprint = legalBits(settings);
-  const columns = [
-    {
-      h: 'Shop',
-      items: [
-        { label: 'Shop', href: '/shop' },
-        { label: 'Collections', href: '/collections' },
-        { label: 'Recommend', href: '/recommend' },
-      ],
-    },
-    {
-      h: 'Atelier',
-      items: [
-        { label: 'Story', href: '/story' },
-        { label: 'Care', href: '/care' },
-        { label: 'Visit', href: '/story' },
-      ],
-    },
-    {
-      h: 'House',
-      items: [
-        { label: 'Shipping & returns', href: '/shipping-returns' },
-        { label: 'Terms', href: '/terms' },
-        { label: 'Privacy', href: '/privacy' },
-        { label: 'Contact', href: `mailto:${contact}` },
-      ],
-    },
-  ];
+  const imprint = legalRows(settings);
 
   return (
     <section className="footer">
       <div className="hr-strong" style={{ marginBottom: 60 }} />
-      <div className="cols">
-        <div>
+      <div className="footer-main">
+        <div className="footer-brand">
           <div className="wordmark">{settings.siteName || 'Marcob.'}</div>
-          <p className="display" style={{ fontSize: 'clamp(22px, 2.5vw, 30px)', lineHeight: 1.15, maxWidth: 380 }}>
+          <p className="display footer-brand__line">
             Quiet objects, made in Seoul. <span className="display-italic">Made to stay.</span>
           </p>
         </div>
-        {columns.map((col) => (
-          <div key={col.h}>
-            <div className="eyebrow" style={{ marginBottom: 20 }}>{col.h}</div>
-            <ul style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
-              {col.items.map((item) => (
-                <li key={item.label}>
-                  <FooterNavItem item={item} />
-                </li>
-              ))}
-            </ul>
-          </div>
-        ))}
+        {imprint.length ? (
+          <dl className="footer-imprint">
+            {imprint.map(([label, value]) => (
+              <div key={label} className="footer-imprint__row">
+                <dt>{label}</dt>
+                <dd>{value}</dd>
+              </div>
+            ))}
+          </dl>
+        ) : null}
       </div>
-      {imprint.length ? (
-        <p className="footer-legal">{imprint.join(' · ')}</p>
-      ) : null}
       <div className="meta">
         <span>© Marcob. · Seoul, since 2018</span>
         <span>
@@ -312,6 +274,8 @@ export function Footer() {
           <Link to="/privacy">Privacy</Link>
           {' · '}
           <Link to="/shipping-returns">Shipping</Link>
+          {' · '}
+          <Link to="/orders/lookup">Order lookup</Link>
         </span>
       </div>
     </section>

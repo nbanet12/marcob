@@ -27,8 +27,11 @@ public class OrderEntity {
     @Column(nullable = false, unique = true, length = 40)
     private String ref;
 
-    @Column(name = "user_id", nullable = false)
+    @Column(name = "user_id")
     private UUID userId;
+
+    @Column(name = "guest_key", length = 64)
+    private String guestKey;
 
     @Column(name = "customer_name", nullable = false)
     private String customerName;
@@ -103,9 +106,14 @@ public class OrderEntity {
     }
 
     public static OrderEntity create(String ref, UUID userId) {
+        return create(ref, userId, null);
+    }
+
+    public static OrderEntity create(String ref, UUID userId, String guestKey) {
         OrderEntity entity = new OrderEntity();
         entity.ref = ref;
         entity.userId = userId;
+        entity.guestKey = guestKey;
         return entity;
     }
 
@@ -124,6 +132,14 @@ public class OrderEntity {
 
     public UUID getUserId() {
         return userId;
+    }
+
+    public String getGuestKey() {
+        return guestKey;
+    }
+
+    public boolean isGuest() {
+        return userId == null;
     }
 
     public String getCustomerName() {

@@ -153,7 +153,6 @@ export default function Detail({ id }) {
 
   const addToCart = async () => {
     if (!canBuy || product.idx == null) return;
-    if (!user) { goLogin(); return; }
     setBuyBusy(true);
     setCartMsg('');
     try {
@@ -176,7 +175,6 @@ export default function Detail({ id }) {
 
   const buyNow = () => {
     if (!canBuy || product.idx == null) return;
-    if (!user) { goLogin(); return; }
     setBuyNowItem({
       productIdx: product.idx,
       size,

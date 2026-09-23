@@ -8,7 +8,7 @@ function params() {
 }
 
 export default function PaymentFail() {
-  const { user, ready } = useAuth();
+  const { ready } = useAuth();
   const q = params();
   const code = q.get('code') || '';
   const message = q.get('message') || '결제가 취소되었거나 실패했습니다.';
@@ -16,11 +16,11 @@ export default function PaymentFail() {
   const [noted, setNoted] = useState(false);
 
   useEffect(() => {
-    if (!ready || !user || !orderId || noted) return;
+    if (!ready || !orderId || noted) return;
     apiFailPayment({ orderId, code, message })
       .catch(() => {})
       .finally(() => setNoted(true));
-  }, [ready, user, orderId, code, message, noted]);
+  }, [ready, orderId, code, message, noted]);
 
   return (
     <main className="page-enter auth-page">

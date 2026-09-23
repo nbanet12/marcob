@@ -6,7 +6,7 @@ import AuthConsent from '../components/AuthConsent';
 import AddressSearch from '../components/AddressSearch';
 import TermsViewer from '../components/TermsViewer';
 import { CHECKOUT_TERMS } from '../content/checkoutTerms';
-import { AuthLoading, useAuth, useRequireAuth } from '../context/Auth';
+import { AuthLoading, useAuth } from '../context/Auth';
 import { fmtPrice } from '../data';
 import { apiGetCart, apiCreateOrder, apiPaymentConfig, apiQuoteOrder } from '../api/commerceApi';
 import { buyNowLines, readBuyNowItem } from '../lib/buyNow';
@@ -36,8 +36,7 @@ function formFromUser(user) {
 }
 
 export default function Checkout() {
-  const { user, ready, allowed } = useRequireAuth();
-  const { refreshUser } = useAuth();
+  const { user, ready, refreshUser } = useAuth();
   const [buyNow] = useState(readBuyNowItem);
   const [quotedItems, setQuotedItems] = useState(null);
   const [priceOverride, setPriceOverride] = useState(null);
@@ -70,7 +69,7 @@ export default function Checkout() {
   }, []);
 
   useEffect(() => {
-    if (!ready || !user) return;
+    if (!ready) return;
     if (!buyNow) loadCart();
     if (hydrated.current) return;
     hydrated.current = true;
@@ -78,7 +77,7 @@ export default function Checkout() {
   }, [ready, user, buyNow, loadCart]);
 
   useEffect(() => {
-    if (!ready || !user || !buyNow) return undefined;
+    if (!ready || !buyNow) return undefined;
     let cancelled = false;
     setLoading(true);
     apiQuoteOrder(buyNowLines(buyNow)).then((quoted) => {
@@ -87,7 +86,7 @@ export default function Checkout() {
       if (!cancelled) setError(err.message || '옵션 가격을 확인하지 못했습니다. 상품에서 옵션을 다시 선택해 주세요.');
     }).finally(() => { if (!cancelled) setLoading(false); });
     return () => { cancelled = true; };
-  }, [ready, user, buyNow]);
+  }, [ready, buyNow]);
 
   const set = (key, val) => {
     setForm((f) => {
@@ -136,6 +135,10 @@ export default function Checkout() {
       setError('주문자 이름과 연락처를 입력하세요.');
       return;
     }
+    if (!form.customerEmail.trim() || !form.customerEmail.includes('@')) {
+      setError('주문 확인용 이메일을 입력하세요.');
+      return;
+    }
     if (!form.shippingName.trim() || !form.shippingPhone.trim()) {
       setError('받는 분 이름과 연락처를 입력하세요.');
       return;
@@ -166,10 +169,10 @@ export default function Checkout() {
         shippingAddressDetail: form.detail || null,
         shippingMemo: form.shippingMemo || null,
         customerName: form.customerName,
-        customerEmail: form.customerEmail || user.email,
+        customerEmail: form.customerEmail.trim(),
         customerPhone: form.customerPhone,
         note: form.note || null,
-        saveAsDefaultAddress: form.saveAsDefault,
+        saveAsDefaultAddress: !!user && form.saveAsDefault,
       };
       if (buyNow) {
         body.items = buyNowLines(buyNow).map((it) => ({
@@ -184,7 +187,7 @@ export default function Checkout() {
         body.fromCart = true;
       }
       const order = await apiCreateOrder(body);
-      if (form.saveAsDefault || !user.phone) {
+      if (user && (form.saveAsDefault || !user.phone)) {
         try { await refreshUser(); } catch { /* checkout can continue */ }
       }
       if (order.totalAmount !== total) {
@@ -201,7 +204,7 @@ export default function Checkout() {
         order,
         customer: {
           name: form.customerName,
-          email: form.customerEmail || user.email,
+          email: form.customerEmail.trim(),
           phone: form.customerPhone,
         },
       });
@@ -212,7 +215,7 @@ export default function Checkout() {
     }
   };
 
-  if (!allowed) return <AuthLoading />;
+  if (!ready) return <AuthLoading />;
 
   const total = priceOverride ?? (buyNowItems.length
     ? buyNowItems.reduce((sum, it) => sum + (it.price || 0) * (it.quantity || 1), 0)
@@ -258,7 +261,7 @@ export default function Checkout() {
                   value={form.customerEmail}
                   onChange={(e) => set('customerEmail', e.target.value)}
                   autoComplete="email"
-                  readOnly
+                  readOnly={!!user}
                 />
                 <AuthField
                   label="Phone"
@@ -272,7 +275,7 @@ export default function Checkout() {
 
               <section className="checkout-section">
                 <div className="eyebrow checkout-section__label">배송지</div>
-                {savedAddress ? (
+                {user && savedAddress ? (
                   <div className="checkout-default">
                     <div>
                       <div className="eyebrow" style={{ marginBottom: 6 }}>기본 배송지</div>
@@ -283,7 +286,9 @@ export default function Checkout() {
                     </button>
                   </div>
                 ) : (
-                  <p className="checkout-hint">저장된 기본 배송지가 없습니다. 아래에서 주소를 검색해 주세요.</p>
+                  <p className="checkout-hint">
+                    {user ? '저장된 기본 배송지가 없습니다. 아래에서 주소를 검색해 주세요.' : '아래에서 주소를 검색해 주세요.'}
+                  </p>
                 )}
 
                 <label className="auth-consent checkout-same">
@@ -330,15 +335,17 @@ export default function Checkout() {
                   />
                 </div>
 
-                <label className="auth-consent checkout-same">
-                  <input
-                    type="checkbox"
-                    className="auth-consent__check"
-                    checked={form.saveAsDefault}
-                    onChange={(e) => set('saveAsDefault', e.target.checked)}
-                  />
-                  <span className="checkout-same__text">이 주소를 기본 배송지로 등록</span>
-                </label>
+                {user ? (
+                  <label className="auth-consent checkout-same">
+                    <input
+                      type="checkbox"
+                      className="auth-consent__check"
+                      checked={form.saveAsDefault}
+                      onChange={(e) => set('saveAsDefault', e.target.checked)}
+                    />
+                    <span className="checkout-same__text">이 주소를 기본 배송지로 등록</span>
+                  </label>
+                ) : null}
 
                 <AuthField
                   label="배송 메모 (선택)"

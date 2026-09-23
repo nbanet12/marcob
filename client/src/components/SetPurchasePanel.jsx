@@ -1,9 +1,8 @@
 import ProductOptionSelect from './ProductOptionSelect';
 import { configuredPrice } from '../lib/productOptions';
 import { useEffect, useMemo, useState } from 'react';
-import { goLogin, navigate } from '../hooks/useRoute';
+import { navigate } from '../hooks/useRoute';
 import { fmtPrice } from '../data';
-import { useAuth } from '../context/Auth';
 import { canPurchase, normalizeSizeStock, stockForSize } from '../lib/productAvailability';
 import { apiAddToCart } from '../api/commerceApi';
 import { setBuyNowItems } from '../lib/buyNow';
@@ -20,7 +19,6 @@ function allSizesOut(product, inventory) {
 }
 
 export default function SetPurchasePanel({ products, inventory, collectionTitle }) {
-  const { user } = useAuth();
   const all = products || [];
   const skipped = useMemo(
     () => all.filter((p) => !p?.idx || !canPurchase(p) || allSizesOut(p, inventory)),
@@ -58,14 +56,8 @@ export default function SetPurchasePanel({ products, inventory, collectionTitle 
   const canBuySet = lines.length >= 2 && !selectedOut;
   const total = lines.reduce((sum, line) => sum + configuredPrice(line.product, line), 0);
 
-  const requireLogin = () => {
-    if (user) return false;
-    goLogin();
-    return true;
-  };
-
   const addSetToBag = async () => {
-    if (!canBuySet || requireLogin()) return;
+    if (!canBuySet) return;
     setBusy(true);
     setMsg('');
     try {
@@ -82,7 +74,7 @@ export default function SetPurchasePanel({ products, inventory, collectionTitle 
   };
 
   const buySetNow = () => {
-    if (!canBuySet || requireLogin()) return;
+    if (!canBuySet) return;
     setBuyNowItems(lines.map((line) => ({
       productIdx: line.product.idx,
       size: line.size,

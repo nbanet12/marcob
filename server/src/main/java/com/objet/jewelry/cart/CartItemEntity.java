@@ -13,7 +13,10 @@ import java.util.UUID;
 @Entity
 @Table(
         name = "cart_items",
-        uniqueConstraints = @UniqueConstraint(name = "uk_cart_selection", columnNames = {"user_id", "product_id", "selection_key"})
+        uniqueConstraints = {
+                @UniqueConstraint(name = "uk_cart_selection", columnNames = {"user_id", "product_id", "selection_key"}),
+                @UniqueConstraint(name = "uk_cart_guest_selection", columnNames = {"guest_key", "product_id", "selection_key"})
+        }
 )
 public class CartItemEntity {
 
@@ -21,8 +24,11 @@ public class CartItemEntity {
     @GeneratedValue(strategy = GenerationType.UUID)
     private UUID id;
 
-    @Column(name = "user_id", nullable = false)
+    @Column(name = "user_id")
     private UUID userId;
+
+    @Column(name = "guest_key", length = 64)
+    private String guestKey;
 
     @Column(name = "product_id", nullable = false, length = 120)
     private String productId;
@@ -65,7 +71,12 @@ public class CartItemEntity {
     }
 
     public CartItemEntity(UUID userId, String productId, String sizeLabel, int quantity, String engraving) {
+        this(userId, null, productId, sizeLabel, quantity, engraving);
+    }
+
+    public CartItemEntity(UUID userId, String guestKey, String productId, String sizeLabel, int quantity, String engraving) {
         this.userId = userId;
+        this.guestKey = guestKey;
         this.productId = productId;
         this.sizeLabel = sizeLabel;
         this.quantity = quantity;
@@ -80,8 +91,24 @@ public class CartItemEntity {
         return userId;
     }
 
+    public void setUserId(UUID userId) {
+        this.userId = userId;
+    }
+
+    public String getGuestKey() {
+        return guestKey;
+    }
+
+    public void setGuestKey(String guestKey) {
+        this.guestKey = guestKey;
+    }
+
     public String getProductId() {
         return productId;
+    }
+
+    public String getSelectionKey() {
+        return selectionKey;
     }
 
     public String getSizeLabel() {

@@ -33,6 +33,10 @@ public class SiteContentService {
             if ("settings".equals(id) && content instanceof ObjectNode settings) {
                 settings.put("footerNewsletterEnabled", false);
                 if (!settings.has("customPageEnabled")) settings.put("customPageEnabled", false);
+                if (fillBlankLegal(settings)) {
+                    entity.setPayload(objectMapper.writeValueAsString(settings));
+                    repository.save(entity);
+                }
             }
             return content;
         } catch (JsonProcessingException e) {
@@ -118,5 +122,27 @@ public class SiteContentService {
 
     private static boolean inRange(JsonNode value, int min, int max) {
         return value.isIntegralNumber() && value.canConvertToInt() && value.asInt() >= min && value.asInt() <= max;
+    }
+
+    private boolean fillBlankLegal(ObjectNode settings) {
+        JsonNode defaults;
+        try {
+            defaults = objectMapper.readTree(SiteContentDefaults.SETTINGS);
+        } catch (JsonProcessingException e) {
+            return false;
+        }
+        boolean changed = false;
+        for (String key : new String[] {
+                "legalName", "ceoName", "businessAddress", "businessPhone", "businessNumber", "asPhone"
+        }) {
+            String fallback = defaults.path(key).asText("");
+            if (fallback.isBlank()) continue;
+            JsonNode current = settings.get(key);
+            if (current == null || current.asText("").isBlank()) {
+                settings.put(key, fallback);
+                changed = true;
+            }
+        }
+        return changed;
     }
 }

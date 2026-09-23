@@ -29,25 +29,38 @@ public class AuthController {
 
     private final AuthService authService;
     private final com.objet.jewelry.auth.session.SessionService sessions;
+    private final com.objet.jewelry.service.CartService cartService;
+    private final com.objet.jewelry.shop.GuestCookieService guestCookies;
 
-    public AuthController(AuthService authService, com.objet.jewelry.auth.session.SessionService sessions) {
+    public AuthController(
+            AuthService authService,
+            com.objet.jewelry.auth.session.SessionService sessions,
+            com.objet.jewelry.service.CartService cartService,
+            com.objet.jewelry.shop.GuestCookieService guestCookies
+    ) {
         this.authService = authService;
         this.sessions = sessions;
+        this.cartService = cartService;
+        this.guestCookies = guestCookies;
     }
 
     @PostMapping("/register")
     public AuthResponse register(@Valid @RequestBody RegisterRequest request,
+            jakarta.servlet.http.HttpServletRequest httpRequest,
             jakarta.servlet.http.HttpServletResponse response) {
         AuthResponse auth = authService.register(request);
         sessions.create(auth.user().id(), false, response);
+        cartService.mergeGuestCart(auth.user().id(), guestCookies.read(httpRequest));
         return auth;
     }
 
     @PostMapping("/login")
     public AuthResponse login(@Valid @RequestBody LoginRequest request,
+            jakarta.servlet.http.HttpServletRequest httpRequest,
             jakarta.servlet.http.HttpServletResponse response) {
         AuthResponse auth = authService.login(request);
         sessions.create(auth.user().id(), request.rememberMe(), response);
+        cartService.mergeGuestCart(auth.user().id(), guestCookies.read(httpRequest));
         return auth;
     }
 

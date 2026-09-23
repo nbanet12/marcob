@@ -211,7 +211,12 @@ export default function OrdersAdmin({ viewId }) {
               {rows.map((o) => (
                 <tr key={o.id}>
                   <td style={{ fontSize: 11.5, fontWeight: 600, color: '#333', whiteSpace: 'nowrap' }}>{o.ref}</td>
-                  <td style={{ whiteSpace: 'nowrap' }}>{o.customerName}</td>
+                  <td style={{ whiteSpace: 'nowrap' }}>
+                    {o.customerName}
+                    {o.guest || !o.userId ? (
+                      <span style={{ marginLeft: 6, fontSize: 11, color: '#888' }}>비회원</span>
+                    ) : null}
+                  </td>
                   <td style={{ maxWidth: 220, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', color: '#333' }}>
                     {itemLabel(o)}
                   </td>
@@ -239,7 +244,10 @@ export default function OrdersAdmin({ viewId }) {
             <div className="admin-drawer__head">
               <div>
                 <div className="admin-drawer__title">{order?.ref || '주문 상세'}</div>
-                <div className="admin-drawer__sub">{order?.customerName}</div>
+                <div className="admin-drawer__sub">
+                  {order?.customerName}
+                  {order?.guest || (order && !order.userId) ? ' · 비회원' : ''}
+                </div>
               </div>
               <button type="button" className="admin-btn admin-btn--sm" onClick={() => navigate(`${ADMIN_BASE}/orders`)}>닫기</button>
             </div>

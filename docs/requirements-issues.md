@@ -1,6 +1,6 @@
 # 추가 필요사항과 남은 이슈
 
-코드 구현 현황은 [requirements-progress.md](requirements-progress.md)를 참고한다.
+코드 구현 현황은 [requirements-progress.md](requirements-progress.md)를 참고한다. 비회원 구매 작업 목록은 [guest-checkout-todo.md](guest-checkout-todo.md).
 
 소셜 로그인, 알림톡, GA, SEO처럼 **코드는 있고 콘솔·키·환경변수만 넣으면 되는 작업**은 [적용 가이드](requirements-setup.md)에 모았다. 이 파일에는 배포 순서와, 아직 정책/추가 구현이 필요한 이슈만 둔다.
 
@@ -29,6 +29,7 @@ SMTP 메일 발송, 알림톡 딜러 API가 우리 계약과 다를 때, API HTT
 1. 운영 DB 백업과 현재 스키마를 확인한다. API 쓰기를 멈춘 상태에서 SQL을 적용한다. **이 작업에서는 운영 DB에 적용하지 않았다.** 상세는 [적용 가이드 §8](requirements-setup.md#8-운영-db-스키마).
    - [인증 변경 SQL](sql/auth-integrations.sql)
    - [상품/장바구니/주문 변경 SQL](../server/db/20260918_product_options.sql)
+   - [비회원 장바구니·주문 SQL](../server/db/20260923_guest_checkout.sql)
 2. SQL은 기존 스키마용 일회성 변경이다. 개발 환경에서 `ddl-auto=update`가 이미 만든 열을 중복 추가하지 않는다. MySQL의 UUID·boolean 타입과 `products.id`의 문자셋/콜레이션도 확인한다.
 3. 백엔드와 프런트를 함께 배포한다. 서버 `WEB_CLIENT_URL`, 프런트 `VITE_PUBLIC_ORIGIN`, OAuth callback을 같은 공개 서비스에 맞춘다. `ADMIN_EMAILS`만으로 신규 계정 권한을 부여하던 방식은 제거했으므로 명시적인 관리자 생성을 사용한다.
 4. 두 관리자 브라우저에서 변경 반영, 편집 중 보호, 커스텀 OFF 직접 접근 차단, 옵션별 가격, 재고 1개 동시 주문을 확인한다. SSE는 프록시의 buffering/timeout도 검증한다.

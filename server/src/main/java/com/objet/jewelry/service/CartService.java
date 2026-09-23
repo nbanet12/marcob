@@ -10,6 +10,7 @@ import com.objet.jewelry.catalog.ProductOptions;
 import com.objet.jewelry.catalog.ProductPurchaseRules;
 import com.objet.jewelry.catalog.ProductRepository;
 import com.objet.jewelry.order.EngravingRules;
+import com.objet.jewelry.shop.ShopActor;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
@@ -39,9 +40,19 @@ public class CartService {
         } catch (java.security.NoSuchAlgorithmException ex) { throw new IllegalStateException(ex); }
     }
 
+    @Transactional
+    public CartResponse getCart(ShopActor actor) {
+        mergeGuestCart(actor);
+        return readCart(actor);
+    }
+
     @Transactional(readOnly = true)
     public CartResponse getCart(UUID userId) {
-        List<CartItemEntity> items = cartRepository.findAllByUserIdOrderByCreatedAtAsc(userId);
+        return readCart(ShopActor.member(userId, null));
+    }
+
+    private CartResponse readCart(ShopActor actor) {
+        List<CartItemEntity> items = listItems(actor);
         List<CartItemDto> dtos = new java.util.ArrayList<>();
         long total = 0;
         for (CartItemEntity item : items) {
@@ -86,7 +97,8 @@ public class CartService {
     }
 
     @Transactional
-    public CartResponse addItem(UUID userId, AddCartItemRequest request) {
+    public CartResponse addItem(ShopActor actor, AddCartItemRequest request) {
+        mergeGuestCart(actor);
         // Product lock also serializes two concurrent additions of the same configured item.
         ProductEntity product = productRepository.lockByIdx(request.productIdx())
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "상품을 찾을 수 없습니다."));
@@ -94,9 +106,9 @@ public class CartService {
         ProductOptions.Selection selected = ProductOptions.resolve(product, request.size(), request.material(), request.gemstone());
         String engraving = EngravingRules.normalize(request.engraving());
         String key = selectionKey(selected, engraving);
-        var existing = cartRepository.findByUserIdAndProductIdAndSelectionKey(userId, product.getId(), key);
+        var existing = findExisting(actor, product.getId(), key);
         if (existing.isEmpty()) {
-            existing = cartRepository.findAllByUserIdOrderByCreatedAtAsc(userId).stream()
+            existing = listItems(actor).stream()
                     .filter(old -> old.getProductId().equals(product.getId())
                             && java.util.Objects.equals(old.getSizeLabel(), selected.size())
                             && java.util.Objects.equals(old.getMaterialLabel(), selected.material())
@@ -108,18 +120,24 @@ public class CartService {
         if (requestedTotal > 1_000) throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "한 항목은 최대 1,000개까지 구매할 수 있습니다.");
         int quantity = (int) requestedTotal;
         ProductPurchaseRules.requireStock(product, selected.size(), quantity);
-        CartItemEntity item = existing.orElseGet(() -> new CartItemEntity(userId, product.getId(), selected.size(), 0, engraving));
+        CartItemEntity item = existing.orElseGet(() -> new CartItemEntity(
+                actor.userId(), actor.isMember() ? null : actor.guestKey(), product.getId(), selected.size(), 0, engraving));
         item.setSelection(selected.material(), selected.gemstone(), key);
         item.setQuantity(quantity);
         item.touch();
         cartRepository.save(item);
-        return getCart(userId);
+        return readCart(actor);
     }
 
     @Transactional
-    public CartResponse updateItemQuantity(UUID userId, UUID itemId, int quantity) {
-        CartItemEntity item = cartRepository.findByIdAndUserId(itemId, userId)
-                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "장바구니 항목을 찾을 수 없습니다."));
+    public CartResponse addItem(UUID userId, AddCartItemRequest request) {
+        return addItem(ShopActor.member(userId, null), request);
+    }
+
+    @Transactional
+    public CartResponse updateItemQuantity(ShopActor actor, UUID itemId, int quantity) {
+        mergeGuestCart(actor);
+        CartItemEntity item = requireOwnedItem(actor, itemId);
         ProductEntity product = productRepository.lockById(item.getProductId())
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "상품을 찾을 수 없습니다."));
         if (quantity > item.getQuantity()) {
@@ -130,19 +148,91 @@ public class CartService {
         item.setQuantity(quantity);
         item.touch();
         cartRepository.save(item);
-        return getCart(userId);
+        return readCart(actor);
+    }
+
+    @Transactional
+    public CartResponse updateItemQuantity(UUID userId, UUID itemId, int quantity) {
+        return updateItemQuantity(ShopActor.member(userId, null), itemId, quantity);
+    }
+
+    @Transactional
+    public CartResponse removeItem(ShopActor actor, UUID itemId) {
+        mergeGuestCart(actor);
+        CartItemEntity item = requireOwnedItem(actor, itemId);
+        cartRepository.delete(item);
+        return readCart(actor);
     }
 
     @Transactional
     public CartResponse removeItem(UUID userId, UUID itemId) {
-        CartItemEntity item = cartRepository.findByIdAndUserId(itemId, userId)
-                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "장바구니 항목을 찾을 수 없습니다."));
-        cartRepository.delete(item);
-        return getCart(userId);
+        return removeItem(ShopActor.member(userId, null), itemId);
+    }
+
+    @Transactional
+    public void clearCart(ShopActor actor) {
+        mergeGuestCart(actor);
+        if (actor.isMember()) {
+            cartRepository.deleteAllByUserId(actor.userId());
+        } else {
+            cartRepository.deleteAllByGuestKey(actor.guestKey());
+        }
     }
 
     @Transactional
     public void clearCart(UUID userId) {
         cartRepository.deleteAllByUserId(userId);
+    }
+
+    @Transactional
+    public void mergeGuestCart(ShopActor actor) {
+        if (actor == null || !actor.isMember() || actor.guestKey() == null) {
+            return;
+        }
+        mergeGuestCart(actor.userId(), actor.guestKey());
+    }
+
+    @Transactional
+    public void mergeGuestCart(UUID userId, String guestKey) {
+        if (userId == null || guestKey == null || guestKey.isBlank()) {
+            return;
+        }
+        for (CartItemEntity guest : cartRepository.findAllByGuestKeyOrderByCreatedAtAsc(guestKey)) {
+            Optional<CartItemEntity> existing = cartRepository.findByUserIdAndProductIdAndSelectionKey(
+                    userId, guest.getProductId(), guest.getSelectionKey());
+            if (existing.isPresent()) {
+                CartItemEntity dest = existing.get();
+                dest.setQuantity(Math.min(1_000, dest.getQuantity() + guest.getQuantity()));
+                dest.touch();
+                cartRepository.save(dest);
+                cartRepository.delete(guest);
+            } else {
+                guest.setUserId(userId);
+                guest.setGuestKey(null);
+                guest.touch();
+                cartRepository.save(guest);
+            }
+        }
+    }
+
+    public List<CartItemEntity> listItems(ShopActor actor) {
+        if (actor.isMember()) {
+            return cartRepository.findAllByUserIdOrderByCreatedAtAsc(actor.userId());
+        }
+        return cartRepository.findAllByGuestKeyOrderByCreatedAtAsc(actor.guestKey());
+    }
+
+    private Optional<CartItemEntity> findExisting(ShopActor actor, String productId, String key) {
+        if (actor.isMember()) {
+            return cartRepository.findByUserIdAndProductIdAndSelectionKey(actor.userId(), productId, key);
+        }
+        return cartRepository.findByGuestKeyAndProductIdAndSelectionKey(actor.guestKey(), productId, key);
+    }
+
+    private CartItemEntity requireOwnedItem(ShopActor actor, UUID itemId) {
+        Optional<CartItemEntity> item = actor.isMember()
+                ? cartRepository.findByIdAndUserId(itemId, actor.userId())
+                : cartRepository.findByIdAndGuestKey(itemId, actor.guestKey());
+        return item.orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "장바구니 항목을 찾을 수 없습니다."));
     }
 }

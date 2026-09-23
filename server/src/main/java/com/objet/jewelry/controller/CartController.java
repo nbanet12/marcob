@@ -1,14 +1,16 @@
 package com.objet.jewelry.controller;
 
-import com.objet.jewelry.auth.AuthUserPrincipal;
 import com.objet.jewelry.cart.AddCartItemRequest;
 import com.objet.jewelry.cart.CartResponse;
 import com.objet.jewelry.cart.UpdateCartItemRequest;
 import com.objet.jewelry.service.CartService;
+import com.objet.jewelry.shop.ShopActor;
+import com.objet.jewelry.shop.ShopActorResolver;
+import jakarta.servlet.http.HttpServletRequest;
+import jakarta.servlet.http.HttpServletResponse;
 import jakarta.validation.Valid;
 import java.util.Map;
 import java.util.UUID;
-import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PatchMapping;
@@ -23,38 +25,49 @@ import org.springframework.web.bind.annotation.RestController;
 public class CartController {
 
     private final CartService cartService;
+    private final ShopActorResolver shopActors;
 
-    public CartController(CartService cartService) {
+    public CartController(CartService cartService, ShopActorResolver shopActors) {
         this.cartService = cartService;
+        this.shopActors = shopActors;
     }
 
     @GetMapping
-    public CartResponse get(@AuthenticationPrincipal AuthUserPrincipal principal) {
-        return cartService.getCart(principal.id());
+    public CartResponse get(HttpServletRequest request, HttpServletResponse response) {
+        return cartService.getCart(actor(request, response));
     }
 
     @PostMapping
-    public CartResponse add(@AuthenticationPrincipal AuthUserPrincipal principal, @Valid @RequestBody AddCartItemRequest request) {
-        return cartService.addItem(principal.id(), request);
+    public CartResponse add(
+            HttpServletRequest request,
+            HttpServletResponse response,
+            @Valid @RequestBody AddCartItemRequest body
+    ) {
+        return cartService.addItem(actor(request, response), body);
     }
 
     @PatchMapping("/{itemId}")
     public CartResponse update(
-            @AuthenticationPrincipal AuthUserPrincipal principal,
+            HttpServletRequest request,
+            HttpServletResponse response,
             @PathVariable UUID itemId,
-            @Valid @RequestBody UpdateCartItemRequest request
+            @Valid @RequestBody UpdateCartItemRequest body
     ) {
-        return cartService.updateItemQuantity(principal.id(), itemId, request.quantity());
+        return cartService.updateItemQuantity(actor(request, response), itemId, body.quantity());
     }
 
     @DeleteMapping("/{itemId}")
-    public CartResponse remove(@AuthenticationPrincipal AuthUserPrincipal principal, @PathVariable UUID itemId) {
-        return cartService.removeItem(principal.id(), itemId);
+    public CartResponse remove(HttpServletRequest request, HttpServletResponse response, @PathVariable UUID itemId) {
+        return cartService.removeItem(actor(request, response), itemId);
     }
 
     @DeleteMapping
-    public Map<String, Boolean> clear(@AuthenticationPrincipal AuthUserPrincipal principal) {
-        cartService.clearCart(principal.id());
+    public Map<String, Boolean> clear(HttpServletRequest request, HttpServletResponse response) {
+        cartService.clearCart(actor(request, response));
         return Map.of("ok", true);
+    }
+
+    private ShopActor actor(HttpServletRequest request, HttpServletResponse response) {
+        return shopActors.resolve(request, response);
     }
 }

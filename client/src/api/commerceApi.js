@@ -27,7 +27,7 @@ async function request(path, options = {}) {
   }
   const token = await getValidToken();
   if (token) headers.Authorization = `Bearer ${token}`;
-  const res = await fetch(`${API_BASE}${path}`, { ...options, headers });
+  const res = await fetch(`${API_BASE}${path}`, { ...options, headers, credentials: 'include' });
   return parseResponse(res);
 }
 
@@ -50,6 +50,8 @@ export const apiQuoteOrder = (items) => request('/api/orders/quote', { method: '
 export const apiCreateOrder = (body) => request('/api/orders', { method: 'POST', body: JSON.stringify(body) });
 export const apiGetMyOrders = () => request('/api/orders');
 export const apiGetOrder = (id) => request(`/api/orders/${id}`);
+export const apiLookupOrder = (ref) =>
+  request(`/api/orders/lookup?ref=${encodeURIComponent(String(ref || '').trim())}`);
 export const apiPaymentConfig = () => request('/api/payments/config');
 export const apiConfirmPayment = (body) =>
   request('/api/payments/confirm', { method: 'POST', body: JSON.stringify(body) });

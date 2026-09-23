@@ -30,6 +30,8 @@ class SiteContentServiceTest {
         records.put("settings", new SiteContentEntity("settings", "{\"footerNewsletterEnabled\":true}"));
         assertFalse(service.get("settings").path("customPageEnabled").asBoolean());
         assertFalse(service.get("settings").path("footerNewsletterEnabled").asBoolean());
+        assertEquals("뎅 마시 (Den Marshi)", service.get("settings").path("legalName").asText());
+        assertEquals("222-11-93177", service.get("settings").path("businessNumber").asText());
         assertThrows(ResponseStatusException.class, service::requireCustomPageEnabled);
     }
 

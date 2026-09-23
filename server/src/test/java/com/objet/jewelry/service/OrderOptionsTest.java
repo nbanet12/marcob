@@ -25,7 +25,8 @@ class OrderOptionsTest {
     private ProductEntity product;
 
     @BeforeEach void setup() {
-        service = new OrderService(orders, products, cart, users, mock(NotificationService.class), mock(TossPaymentsClient.class));
+        CartService carts = new CartService(cart, products);
+        service = new OrderService(orders, products, cart, carts, users, mock(NotificationService.class), mock(TossPaymentsClient.class));
         when(users.lockForPurchase(userId)).thenReturn(Optional.of(new AppUser(userId, "buyer@example.test", "Buyer", UserRole.USER)));
         product = ProductEntity.create("ring");
         product.setName("Ring"); product.setRef("R1"); product.setPrice(100_000);
@@ -81,5 +82,23 @@ class OrderOptionsTest {
         when(orders.lockByRef(order.getRef())).thenReturn(Optional.of(order));
         service.failUnpaidOrder(userId, new FailPaymentRequest(order.getRef(), "TEST", "failure"));
         assertEquals(1, product.getSizes().get(0).getQuantity());
+    }
+
+    @Test void guestOrderKeepsEngravingAndGuestKey() {
+        var guest = com.objet.jewelry.shop.ShopActor.guest("guest-test-key-abcdefghijklmnopqrstuv");
+        var body = new CreateOrderRequest(
+                false,
+                List.of(new OrderItemRequest(77L, "M", "Gold", "Ruby", "MARCOB", 1)),
+                "Guest", "01012345678", "Seoul", null, "Guest", "guest@example.test", "01012345678",
+                null, null, null, null, false
+        );
+        var result = service.createOrder(guest, body);
+        assertTrue(result.guest());
+        assertNull(result.userId());
+        assertEquals("MARCOB", result.items().get(0).engraving());
+        var saved = ArgumentCaptor.forClass(OrderEntity.class);
+        verify(orders).save(saved.capture());
+        assertEquals("guest-test-key-abcdefghijklmnopqrstuv", saved.getValue().getGuestKey());
+        assertNull(saved.getValue().getUserId());
     }
 }

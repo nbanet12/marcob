@@ -19,10 +19,17 @@ public class SocialLoginController {
     private final SocialLoginService social;
     private final SessionService sessions;
     private final AuthProperties auth;
+    private final com.objet.jewelry.service.CartService cartService;
+    private final com.objet.jewelry.shop.GuestCookieService guestCookies;
     private final String origin;
     public SocialLoginController(SocialProperties props, SocialLoginService social, SessionService sessions, AuthProperties auth,
+            com.objet.jewelry.service.CartService cartService,
+            com.objet.jewelry.shop.GuestCookieService guestCookies,
             @Value("${app.public-origin}") String origin) {
-        this.props = props; this.social = social; this.sessions = sessions; this.auth = auth; this.origin = origin.replaceAll("/$", "");
+        this.props = props; this.social = social; this.sessions = sessions; this.auth = auth;
+        this.cartService = cartService;
+        this.guestCookies = guestCookies;
+        this.origin = origin.replaceAll("/$", "");
     }
     @GetMapping("/providers")
     public Map<String, Boolean> providers() { return Map.of("naver", props.enabled("naver"), "kakao", props.enabled("kakao")); }
@@ -49,6 +56,7 @@ public class SocialLoginController {
             if (!props.enabled(provider) || error != null) throw new AuthException(HttpStatus.BAD_REQUEST, "로그인이 취소되었습니다.");
             var completed = social.complete(provider, code, state, browserState);
             sessions.create(completed.user().getId(), completed.rememberMe(), response);
+            cartService.mergeGuestCart(completed.user().getId(), guestCookies.read(request));
             response.sendRedirect(UriComponentsBuilder.fromUriString(origin + "/login").queryParam("oauth", "success")
                     .queryParam("next", completed.nextPath()).build().encode().toUriString());
         } catch (AuthException ex) {

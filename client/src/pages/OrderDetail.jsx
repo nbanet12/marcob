@@ -1,9 +1,9 @@
 import { selectionSummary } from '../lib/productOptions';
 import { useCallback, useEffect, useState } from 'react';
-import { navigate } from '../components';
-import { AuthLoading, useRequireAuth } from '../context/Auth';
+import { Footer, navigate } from '../components';
+import { AuthLoading, useAuth } from '../context/Auth';
 import { fmtPrice } from '../data';
-import { apiGetOrder, apiCancelOrder, ORDER_STATUS_LABEL, PAYMENT_STATUS_LABEL } from '../api/commerceApi';
+import { apiGetOrder, apiLookupOrder, apiCancelOrder, ORDER_STATUS_LABEL, PAYMENT_STATUS_LABEL } from '../api/commerceApi';
 import { formatDateTime } from '../lib/format';
 import { CARRIERS } from '../lib/carriers';
 import AccountLayout from './account/AccountLayout';
@@ -24,30 +24,50 @@ function carrierLabel(code) {
 }
 
 export default function OrderDetail({ id }) {
-  const { user, ready, allowed } = useRequireAuth();
+  const { user, ready } = useAuth();
   const [order, setOrder] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [cancelBusy, setCancelBusy] = useState(false);
+  const [canCancel, setCanCancel] = useState(false);
 
   const load = useCallback(async () => {
     setLoading(true);
     setError('');
+    setCanCancel(false);
     try {
       const data = await apiGetOrder(id);
       setOrder(data);
-    } catch (err) {
-      setError(err.message || '주문을 찾을 수 없습니다.');
+      setCanCancel(true);
+    } catch (ownedErr) {
+      const ref = new URLSearchParams(window.location.search).get('ref');
+      if (!ref) {
+        setError(ownedErr.message || '주문을 찾을 수 없습니다.');
+        setOrder(null);
+        return;
+      }
+      try {
+        const data = await apiLookupOrder(ref);
+        if (String(data.id) !== String(id)) {
+          setError('주문을 찾을 수 없습니다.');
+          setOrder(null);
+          return;
+        }
+        setOrder(data);
+      } catch (err) {
+        setError(err.message || '주문을 찾을 수 없습니다.');
+        setOrder(null);
+      }
     } finally {
       setLoading(false);
     }
   }, [id]);
 
   useEffect(() => {
-    if (ready && user) load();
-  }, [ready, user, load]);
+    if (ready) load();
+  }, [ready, load]);
 
-  if (!allowed) return <AuthLoading />;
+  if (!ready) return <AuthLoading />;
 
   const status = order ? (ORDER_STATUS_LABEL[order.status] || order.status) : '';
   const pay = order ? (PAYMENT_STATUS_LABEL[order.paymentStatus] || order.paymentStatus) : '';
@@ -70,8 +90,8 @@ export default function OrderDetail({ id }) {
     }
   };
 
-  return (
-    <AccountLayout section="orders" eyebrow="Order" title="Your" italic="order." lead={lead}>
+  const body = (
+    <>
       {error ? <p className="auth-form__banner" role="alert">{error}</p> : null}
       {loading ? <p className="eyebrow">Loading…</p> : null}
 
@@ -155,20 +175,46 @@ export default function OrderDetail({ id }) {
           </section>
 
           <div className="receipt-actions">
-            <button type="button" className="btn ghost" onClick={() => navigate('/account/orders')}>
-              ← 주문 목록
+            <button type="button" className="btn ghost" onClick={() => navigate(user ? '/account/orders' : '/orders/lookup')}>
+              {user ? '← 주문 목록' : '← 주문 조회'}
             </button>
-            {['PLACED', 'ACCEPTED'].includes(order.status) ? (
+            {canCancel && ['PLACED', 'ACCEPTED'].includes(order.status) ? (
               <button type="button" className="btn ghost" disabled={cancelBusy} onClick={cancel}>
                 {cancelBusy ? '취소 중…' : '주문 취소'}
               </button>
             ) : null}
-            <button type="button" className="btn dark" onClick={() => navigate(`/inquiry?orderId=${order.id}`)}>
-              이 주문 문의하기 <span className="arr">→</span>
-            </button>
+            {user ? (
+              <button type="button" className="btn dark" onClick={() => navigate(`/inquiry?orderId=${order.id}`)}>
+                이 주문 문의하기 <span className="arr">→</span>
+              </button>
+            ) : null}
           </div>
         </div>
       ) : null}
-    </AccountLayout>
+    </>
+  );
+
+  if (user) {
+    return (
+      <AccountLayout section="orders" eyebrow="Order" title="Your" italic="order." lead={lead}>
+        {body}
+      </AccountLayout>
+    );
+  }
+
+  return (
+    <main className="page-enter checkout-page">
+      <section className="checkout-layout checkout-layout--single">
+        <div className="checkout-main">
+          <div className="eyebrow" style={{ marginBottom: 20 }}>Order</div>
+          <h1 className="display checkout-title">
+            Your <span className="display-italic">order.</span>
+          </h1>
+          <p className="auth-page__lead">{lead}</p>
+          {body}
+        </div>
+      </section>
+      <Footer />
+    </main>
   );
 }

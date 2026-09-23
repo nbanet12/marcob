@@ -1,13 +1,13 @@
 import { selectionSummary } from '../lib/productOptions';
 import { useCallback, useEffect, useState } from 'react';
-import { navigate } from '../components';
-import { AuthLoading, useRequireAuth } from '../context/Auth';
+import { Footer, navigate } from '../components';
+import { AuthLoading, useAuth } from '../context/Auth';
 import { fmtPrice } from '../data';
 import { apiGetCart, apiUpdateCartItem, apiRemoveCartItem, apiClearCart } from '../api/commerceApi';
 import AccountLayout from './account/AccountLayout';
 
 export default function Cart() {
-  const { user, ready, allowed } = useRequireAuth();
+  const { user, ready } = useAuth();
   const [cart, setCart] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
@@ -27,7 +27,7 @@ export default function Cart() {
   }, []);
 
   useEffect(() => {
-    if (ready && user) load();
+    if (ready) load();
   }, [ready, user, load]);
 
   const updateQty = async (itemId, quantity) => {
@@ -74,7 +74,7 @@ export default function Cart() {
     }
   };
 
-  if (!allowed) return <AuthLoading />;
+  if (!ready) return <AuthLoading />;
 
   const items = cart?.items || [];
   const lead = loading
@@ -83,8 +83,8 @@ export default function Cart() {
       ? `${items.length}개 상품 · ${fmtPrice(cart?.totalAmount || 0)}`
       : '장바구니가 비어 있습니다.';
 
-  return (
-    <AccountLayout section="cart" eyebrow="Bag" title="Your" italic="bag." lead={lead}>
+  const body = (
+    <>
       {error ? <p className="auth-form__banner" role="alert">{error}</p> : null}
       {loading ? (
         <p className="eyebrow">Loading…</p>
@@ -198,6 +198,30 @@ export default function Cart() {
           </div>
         </div>
       )}
-    </AccountLayout>
+    </>
+  );
+
+  if (user) {
+    return (
+      <AccountLayout section="cart" eyebrow="Bag" title="Your" italic="bag." lead={lead}>
+        {body}
+      </AccountLayout>
+    );
+  }
+
+  return (
+    <main className="page-enter checkout-page">
+      <section className="checkout-layout checkout-layout--single">
+        <div className="checkout-main">
+          <div className="eyebrow" style={{ marginBottom: 20 }}>Bag</div>
+          <h1 className="display checkout-title">
+            Your <span className="display-italic">bag.</span>
+          </h1>
+          <p className="auth-page__lead">{lead}</p>
+          {body}
+        </div>
+      </section>
+      <Footer />
+    </main>
   );
 }

@@ -73,6 +73,11 @@ export function renderHtml(template, meta, origin) {
     tag('name', 'twitter:description', meta.description), tag('name', 'twitter:image', meta.image),
     meta.data ? `<script id="marcob-jsonld" type="application/ld+json">${JSON.stringify(meta.data).replace(/</g, '\\u003c')}</script>` : '',
   ].join('\n');
-  return template.replace(/<!--seo:start-->[\s\S]*?<!--seo:end-->/, () => `<!--seo:start-->${head}<!--seo:end-->`)
-    .replace(/<div id="root">[\s\S]*?<\/div>/, () => `<div id="root"><main>${meta.content || `<h1>${escapeHtml(meta.title)}</h1>`}<nav><a href="/shop">Shop</a> · <a href="/collections">Collections</a> · <a href="/story">Atelier</a></nav></main></div>`);
+  const body = `<main>${meta.content || `<h1>${escapeHtml(meta.title)}</h1>`}<nav><a href="/shop">Shop</a> · <a href="/collections">Collections</a> · <a href="/story">Atelier</a></nav></main>`;
+  const prerender = `<div id="seo-prerender" class="seo-prerender" hidden>${body}</div>`;
+  const withHead = template.replace(/<!--seo:start-->[\s\S]*?<!--seo:end-->/, () => `<!--seo:start-->${head}<!--seo:end-->`);
+  if (/id="seo-prerender"/.test(withHead)) {
+    return withHead.replace(/<div id="seo-prerender"[^>]*>[\s\S]*?<\/div>/, () => prerender);
+  }
+  return withHead.replace(/<div id="root"/, () => `${prerender}<div id="root"`);
 }

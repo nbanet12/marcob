@@ -24,6 +24,7 @@ import com.objet.jewelry.payment.ConfirmPaymentRequest;
 import com.objet.jewelry.payment.FailPaymentRequest;
 import com.objet.jewelry.payment.TossConfirmResponse;
 import com.objet.jewelry.payment.TossPaymentsClient;
+import com.objet.jewelry.shop.ShopActor;
 import java.security.SecureRandom;
 import java.time.Instant;
 import java.util.ArrayList;
@@ -51,6 +52,7 @@ public class OrderService {
     private final OrderRepository orderRepository;
     private final ProductRepository productRepository;
     private final CartRepository cartRepository;
+    private final CartService cartService;
     private final AppUserRepository appUserRepository;
     private final NotificationService notificationService;
     private final TossPaymentsClient tossPaymentsClient;
@@ -59,6 +61,7 @@ public class OrderService {
             OrderRepository orderRepository,
             ProductRepository productRepository,
             CartRepository cartRepository,
+            CartService cartService,
             AppUserRepository appUserRepository,
             NotificationService notificationService,
             TossPaymentsClient tossPaymentsClient
@@ -66,6 +69,7 @@ public class OrderService {
         this.orderRepository = orderRepository;
         this.productRepository = productRepository;
         this.cartRepository = cartRepository;
+        this.cartService = cartService;
         this.appUserRepository = appUserRepository;
         this.notificationService = notificationService;
         this.tossPaymentsClient = tossPaymentsClient;
@@ -90,15 +94,25 @@ public class OrderService {
 
     @Transactional
     public OrderDto createOrder(UUID userId, CreateOrderRequest request) {
-        // Serialize pending-order replacement for this customer across all application instances.
-        appUserRepository.lockForPurchase(userId)
-                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "회원을 찾을 수 없습니다."));
-        cancelUnpaidPending(userId);
+        return createOrder(ShopActor.member(userId, null), request);
+    }
+
+    @Transactional
+    public OrderDto createOrder(ShopActor actor, CreateOrderRequest request) {
+        cartService.mergeGuestCart(actor);
+        if (actor.isMember()) {
+            appUserRepository.lockForPurchase(actor.userId())
+                    .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "회원을 찾을 수 없습니다."));
+            cancelUnpaidPending(actor.userId());
+        } else {
+            requireGuestEmail(request.customerEmail());
+            cancelUnpaidPendingGuest(actor.guestKey());
+        }
 
         List<ResolvedLine> lines = new ArrayList<>();
 
         if (request.isFromCart()) {
-            List<CartItemEntity> cartItems = cartRepository.findAllByUserIdOrderByCreatedAtAsc(userId);
+            List<CartItemEntity> cartItems = cartService.listItems(actor);
             if (cartItems.isEmpty()) {
                 throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "장바구니가 비어 있습니다.");
             }
@@ -118,7 +132,11 @@ public class OrderService {
             }
         }
 
-        OrderEntity order = OrderEntity.create(generateRef(), userId);
+        OrderEntity order = OrderEntity.create(
+                generateRef(),
+                actor.userId(),
+                actor.isMember() ? null : actor.guestKey()
+        );
         String customerName = blankToNull(request.customerName());
         order.setCustomerName(customerName != null ? customerName : request.shippingName());
         order.setCustomerEmail(blankToNull(request.customerEmail()));
@@ -131,7 +149,9 @@ public class OrderService {
         order.setFromCart(request.isFromCart());
         order.setPaymentStatus(PaymentStatus.PENDING);
 
-        persistShippingProfile(userId, request);
+        if (actor.isMember()) {
+            persistShippingProfile(actor.userId(), request);
+        }
 
         long total = 0;
         for (ResolvedLine line : lines) {
@@ -162,11 +182,14 @@ public class OrderService {
 
     @Transactional
     public OrderDto confirmPayment(UUID userId, ConfirmPaymentRequest request) {
+        return confirmPayment(ShopActor.member(userId, null), request);
+    }
+
+    @Transactional
+    public OrderDto confirmPayment(ShopActor actor, ConfirmPaymentRequest request) {
         OrderEntity order = orderRepository.lockByRef(request.orderId())
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "주문을 찾을 수 없습니다."));
-        if (!order.getUserId().equals(userId)) {
-            throw new ResponseStatusException(HttpStatus.NOT_FOUND, "주문을 찾을 수 없습니다.");
-        }
+        requireOwned(order, actor);
         if (order.getPaymentStatus() == PaymentStatus.PAID) {
             return OrderDto.from(order);
         }
@@ -236,7 +259,11 @@ public class OrderService {
         orderRepository.save(order);
 
         if (order.isFromCart()) {
-            cartRepository.deleteAllByUserId(order.getUserId());
+            if (order.getUserId() != null) {
+                cartRepository.deleteAllByUserId(order.getUserId());
+            } else if (order.getGuestKey() != null) {
+                cartRepository.deleteAllByGuestKey(order.getGuestKey());
+            }
         }
         notificationService.notifyPaid(order.getRef(), order.getCustomerEmail(), order.getTotalAmount());
         return OrderDto.from(order);
@@ -256,11 +283,14 @@ public class OrderService {
 
     @Transactional
     public OrderDto failUnpaidOrder(UUID userId, FailPaymentRequest request) {
+        return failUnpaidOrder(ShopActor.member(userId, null), request);
+    }
+
+    @Transactional
+    public OrderDto failUnpaidOrder(ShopActor actor, FailPaymentRequest request) {
         OrderEntity order = orderRepository.lockByRef(request.orderId())
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "주문을 찾을 수 없습니다."));
-        if (!order.getUserId().equals(userId)) {
-            throw new ResponseStatusException(HttpStatus.NOT_FOUND, "주문을 찾을 수 없습니다.");
-        }
+        requireOwned(order, actor);
         if (order.getPaymentStatus() == PaymentStatus.PAID) {
             return OrderDto.from(order);
         }
@@ -280,13 +310,27 @@ public class OrderService {
     }
 
     private void cancelUnpaidPending(UUID userId) {
-        List<OrderEntity> pending = orderRepository.lockPendingForUser(userId, PaymentStatus.PENDING);
+        cancelUnpaid(orderRepository.lockPendingForUser(userId, PaymentStatus.PENDING));
+    }
+
+    private void cancelUnpaidPendingGuest(String guestKey) {
+        cancelUnpaid(orderRepository.lockPendingForGuest(guestKey, PaymentStatus.PENDING));
+    }
+
+    private void cancelUnpaid(List<OrderEntity> pending) {
         for (OrderEntity previous : pending) {
             restoreStock(previous);
             previous.setPaymentStatus(PaymentStatus.CANCELED);
             previous.setStatus(OrderStatus.CANCELLED);
             previous.touch();
             orderRepository.save(previous);
+        }
+    }
+
+    private void requireGuestEmail(String email) {
+        String value = blankToNull(email);
+        if (value == null || !value.contains("@") || value.length() < 5) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "주문 확인용 이메일을 입력해 주세요.");
         }
     }
 
@@ -313,6 +357,23 @@ public class OrderService {
         if (changed) {
             appUserRepository.save(user);
         }
+    }
+
+    private void requireOwned(OrderEntity order, ShopActor actor) {
+        if (owns(order, actor)) {
+            return;
+        }
+        throw new ResponseStatusException(HttpStatus.NOT_FOUND, "주문을 찾을 수 없습니다.");
+    }
+
+    private static boolean owns(OrderEntity order, ShopActor actor) {
+        if (actor == null) {
+            return false;
+        }
+        if (actor.isMember() && actor.userId().equals(order.getUserId())) {
+            return true;
+        }
+        return order.getGuestKey() != null && order.getGuestKey().equals(actor.guestKey());
     }
 
     private String blankToNull(String value) {
@@ -365,11 +426,26 @@ public class OrderService {
 
     @Transactional(readOnly = true)
     public OrderDto getOrderForUser(UUID id, UUID userId, boolean isAdmin) {
+        return getOrderForActor(id, ShopActor.member(userId, null), isAdmin);
+    }
+
+    @Transactional(readOnly = true)
+    public OrderDto getOrderForActor(UUID id, ShopActor actor, boolean isAdmin) {
         OrderEntity order = requireOrder(id);
-        if (!isAdmin && !order.getUserId().equals(userId)) {
-            throw new ResponseStatusException(HttpStatus.NOT_FOUND, "주문을 찾을 수 없습니다.");
+        if (!isAdmin) {
+            requireOwned(order, actor);
         }
         return OrderDto.from(order);
+    }
+
+    @Transactional(readOnly = true)
+    public OrderDto lookupByRef(String ref) {
+        String value = blankToNull(ref);
+        if (value == null) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "주문번호를 입력해 주세요.");
+        }
+        return OrderDto.from(orderRepository.findByRef(value)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "주문을 찾을 수 없습니다.")));
     }
 
     @Transactional(readOnly = true)
@@ -419,10 +495,13 @@ public class OrderService {
 
     @Transactional
     public OrderDto cancelForUser(UUID userId, UUID orderId, String reason) {
+        return cancelForActor(ShopActor.member(userId, null), orderId, reason);
+    }
+
+    @Transactional
+    public OrderDto cancelForActor(ShopActor actor, UUID orderId, String reason) {
         OrderEntity order = requireLockedOrder(orderId);
-        if (!order.getUserId().equals(userId)) {
-            throw new ResponseStatusException(HttpStatus.NOT_FOUND, "주문을 찾을 수 없습니다.");
-        }
+        requireOwned(order, actor);
         if (order.getStatus() == OrderStatus.CANCELLED || order.getStatus() == OrderStatus.REFUNDED) {
             return OrderDto.from(order);
         }

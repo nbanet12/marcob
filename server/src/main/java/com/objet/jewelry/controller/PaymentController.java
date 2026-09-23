@@ -1,20 +1,21 @@
 package com.objet.jewelry.controller;
 
-import com.objet.jewelry.auth.AuthUserPrincipal;
 import com.objet.jewelry.config.TossProperties;
 import com.objet.jewelry.order.OrderDto;
 import com.objet.jewelry.service.OrderService;
+import com.objet.jewelry.shop.ShopActorResolver;
 import com.objet.jewelry.payment.ConfirmPaymentRequest;
 import com.objet.jewelry.payment.FailPaymentRequest;
 import com.objet.jewelry.payment.PaymentConfigResponse;
 import com.objet.jewelry.payment.TossWebhookPayload;
 import com.fasterxml.jackson.databind.JsonNode;
+import jakarta.servlet.http.HttpServletRequest;
+import jakarta.servlet.http.HttpServletResponse;
 import jakarta.validation.Valid;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
-import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
@@ -30,35 +31,38 @@ public class PaymentController {
 
     private final TossProperties tossProperties;
     private final OrderService orderService;
+    private final ShopActorResolver shopActors;
 
-    public PaymentController(TossProperties tossProperties, OrderService orderService) {
+    public PaymentController(TossProperties tossProperties, OrderService orderService, ShopActorResolver shopActors) {
         this.tossProperties = tossProperties;
         this.orderService = orderService;
+        this.shopActors = shopActors;
     }
 
     @GetMapping("/config")
-    public PaymentConfigResponse config(@AuthenticationPrincipal AuthUserPrincipal principal) {
+    public PaymentConfigResponse config(HttpServletRequest request, HttpServletResponse response) {
         if (!tossProperties.isConfigured()) {
             throw new ResponseStatusException(HttpStatus.SERVICE_UNAVAILABLE, "토스 결제 키가 설정되지 않았습니다.");
         }
-        String customerKey = principal.id().toString().replace("-", "");
-        return new PaymentConfigResponse(tossProperties.clientKey().trim(), customerKey);
+        return new PaymentConfigResponse(tossProperties.clientKey().trim(), shopActors.resolve(request, response).tossCustomerKey());
     }
 
     @PostMapping("/confirm")
     public OrderDto confirm(
-            @AuthenticationPrincipal AuthUserPrincipal principal,
-            @Valid @RequestBody ConfirmPaymentRequest request
+            HttpServletRequest request,
+            HttpServletResponse response,
+            @Valid @RequestBody ConfirmPaymentRequest body
     ) {
-        return orderService.confirmPayment(principal.id(), request);
+        return orderService.confirmPayment(shopActors.resolve(request, response), body);
     }
 
     @PostMapping("/fail")
     public OrderDto fail(
-            @AuthenticationPrincipal AuthUserPrincipal principal,
-            @Valid @RequestBody FailPaymentRequest request
+            HttpServletRequest request,
+            HttpServletResponse response,
+            @Valid @RequestBody FailPaymentRequest body
     ) {
-        return orderService.failUnpaidOrder(principal.id(), request);
+        return orderService.failUnpaidOrder(shopActors.resolve(request, response), body);
     }
 
     @PostMapping("/webhook")

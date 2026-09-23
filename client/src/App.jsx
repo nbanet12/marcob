@@ -32,6 +32,7 @@ import PaymentSuccess from './pages/PaymentSuccess';
 import PaymentFail from './pages/PaymentFail';
 import Wishlist from './pages/Wishlist';
 import OrderDetail from './pages/OrderDetail';
+import OrderLookup from './pages/OrderLookup';
 import Recommend from './pages/Recommend';
 import Inquiry from './pages/Inquiry';
 import CustomRequest from './pages/CustomRequest';
@@ -279,6 +280,8 @@ function Storefront() {
     page = <Checkout />;
   } else if (parts[0] === 'wishlist') {
     page = <Wishlist />;
+  } else if (parts[0] === 'orders' && parts[1] === 'lookup') {
+    page = <OrderLookup />;
   } else if (parts[0] === 'orders' && parts.length >= 2) {
     page = <OrderDetail id={parts[1]} />;
   } else if (parts[0] === 'recommend') {
