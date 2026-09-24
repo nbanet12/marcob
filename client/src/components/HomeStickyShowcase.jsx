@@ -1,13 +1,14 @@
 import { Link } from './index';
 import { fmtPrice } from '../data';
 import { useCatalog } from '../context/CatalogContext';
-import { STICKY_BANNERS } from '../assets/homeImages';
+import { resolveHomeImage } from '../assets/homeImages';
 import HomeProductPhoto from './HomeProductPhoto';
 import { shopProductPath } from '../lib/productRoutes';
 
-export default function HomeStickyShowcase({ reversed = false, products, visualKey = 'a', eyebrow }) {
+export default function HomeStickyShowcase({ reversed = false, products, visualKey = 'a', imageUrl, eyebrow }) {
   const { getProductEditionLabel } = useCatalog();
-  const bannerSrc = STICKY_BANNERS[visualKey] ?? STICKY_BANNERS.a;
+  const bannerSrc = resolveHomeImage(visualKey === 'b' ? 'sticky-b' : 'sticky-a', imageUrl);
+  const items = Array.isArray(products) ? products : [];
 
   return (
     <section className={`home-sticky-row${reversed ? ' home-sticky-row--flip' : ''}`}>
@@ -19,7 +20,7 @@ export default function HomeStickyShowcase({ reversed = false, products, visualK
         </aside>
 
         <div className="home-sticky-row__list">
-          {products.map((p, i) => (
+          {items.map((p, i) => (
             <article key={p.id} className="home-sticky-row__item">
               <Link
                 className="home-sticky-row__card"

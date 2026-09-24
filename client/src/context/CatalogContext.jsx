@@ -1,8 +1,10 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
 import { apiFetchProducts } from '../api/catalogApi';
 import { apiFetchCollections, apiFetchContent } from '../api/commerceApi';
+import { PRODUCTS as FALLBACK_PRODUCTS } from '../data';
 import {
   cacheApiSnapshot,
+  DEFAULT_HOME,
   getAdminState,
   getCollectionById,
   subscribeAdminState,
@@ -25,9 +27,11 @@ export function CatalogProvider({ children }) {
   const refreshApiProducts = useCallback(async () => {
     try {
       const data = await apiFetchProducts();
-      setApiProducts(data);
+      setApiProducts(Array.isArray(data) ? data : []);
       setApiError(false);
-      cacheApiSnapshot({ products: data });
+      if (Array.isArray(data) && data.length) {
+        cacheApiSnapshot({ products: data });
+      }
     } catch {
       setApiError(true);
     }
@@ -78,17 +82,31 @@ export function CatalogProvider({ children }) {
     };
   }, [refreshApiProducts, refreshApiCollections, refreshContent]);
 
-  const products = useMemo(() => {
-    const list = apiProducts ?? state.products;
-    return (list || []).filter((p) => p.visible !== false);
+  const catalogList = useMemo(() => {
+    if (Array.isArray(apiProducts) && apiProducts.length) return apiProducts;
+    if (state.products?.length) return state.products;
+    return FALLBACK_PRODUCTS;
   }, [apiProducts, state.products]);
+
+  const products = useMemo(
+    () => catalogList.filter((p) => p.visible !== false),
+    [catalogList],
+  );
 
   const collections = useMemo(() => {
     if (apiCollections) return apiCollections;
     return state.collections || [];
   }, [apiCollections, state.collections]);
 
-  const home = useMemo(() => cms?.home ?? state.home, [cms, state]);
+  const home = useMemo(() => {
+    const raw = { ...DEFAULT_HOME, ...(cms?.home ?? state.home ?? {}) };
+    return {
+      ...raw,
+      featuredProductIds: raw.featuredProductIds?.length ? raw.featuredProductIds : DEFAULT_HOME.featuredProductIds,
+      stickyShowcaseA: raw.stickyShowcaseA?.length ? raw.stickyShowcaseA : DEFAULT_HOME.stickyShowcaseA,
+      stickyShowcaseB: raw.stickyShowcaseB?.length ? raw.stickyShowcaseB : DEFAULT_HOME.stickyShowcaseB,
+    };
+  }, [cms, state]);
   const story = useMemo(() => cms?.story ?? state.story, [cms, state]);
   const settings = useMemo(() => ({
     bagEnabled: true,
@@ -116,8 +134,8 @@ export function CatalogProvider({ children }) {
       const key = String(routeId ?? '');
       return list.find((p) => p.id === routeId || String(p.idx) === key) ?? null;
     };
-    return byRoute(apiProducts ?? state.products);
-  }, [apiProducts, state.products]);
+    return byRoute(catalogList);
+  }, [catalogList]);
 
   const getCollection = useCallback(
     (id) => collections.find((c) => c.id === id) ?? getCollectionById(id),
@@ -133,9 +151,8 @@ export function CatalogProvider({ children }) {
   }, [collections]);
 
   const getCollectionProducts = useCallback((collection) => {
-    const allProducts = apiProducts ?? state.products;
-    return getCollectionProductsResolved(collection, allProducts, getProduct);
-  }, [getProduct, apiProducts, state.products]);
+    return getCollectionProductsResolved(collection, catalogList, getProduct);
+  }, [getProduct, catalogList]);
 
   const getProductsByIds = useCallback((ids) => {
     if (!ids?.length) return [];
@@ -151,7 +168,7 @@ export function CatalogProvider({ children }) {
       settings,
       appearance,
       inventory,
-      catalogSource: apiProducts ? 'api' : apiError ? 'fallback' : 'loading',
+      catalogSource: apiProducts?.length ? 'api' : (apiError || apiProducts?.length === 0) ? 'fallback' : 'loading',
       getProduct,
       getCollection,
       getCollectionForProduct,

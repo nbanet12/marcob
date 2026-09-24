@@ -64,6 +64,15 @@ public class OrderController {
         return orderService.lookupByRef(ref);
     }
 
+    @PostMapping("/lookup")
+    public List<OrderDto> lookupByContact(
+            HttpServletRequest request,
+            @RequestBody com.objet.jewelry.order.OrderLookupRequest body
+    ) {
+        lookupLimiter.check(clientIp(request));
+        return orderService.lookup(body);
+    }
+
     @GetMapping("/{id}")
     public OrderDto get(
             @AuthenticationPrincipal AuthUserPrincipal principal,

@@ -38,6 +38,23 @@ export const STICKY_BANNERS = {
   b: banner2,
 };
 
+/** 홈 이미지 슬롯의 번들 기본값. 커스텀 URL이 비면 이 값으로 되돌린다. */
+export const HOME_DEFAULT_IMAGES = {
+  hero: null,
+  'sticky-a': banner1,
+  'sticky-b': banner2,
+};
+
+export function resolveHomeImage(slot, customUrl) {
+  const custom = String(customUrl || '').trim();
+  if (custom) return custom;
+  return HOME_DEFAULT_IMAGES[slot] || null;
+}
+
+export function isCustomHomeImage(customUrl) {
+  return Boolean(String(customUrl || '').trim());
+}
+
 /** 메인 그리드 슬롯 → 상품 id */
 export const HOME_SLOT_PRODUCT = {
   [HOME_IMAGE_SLOTS.cardA]: 'halo-narrow',

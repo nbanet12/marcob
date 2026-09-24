@@ -15,6 +15,8 @@ import com.objet.jewelry.order.CreateOrderRequest;
 import com.objet.jewelry.order.EngravingRules;
 import com.objet.jewelry.order.OrderDto;
 import com.objet.jewelry.order.OrderEntity;
+import com.objet.jewelry.order.OrderLookupKeys;
+import com.objet.jewelry.order.OrderLookupRequest;
 import com.objet.jewelry.order.OrderItemEntity;
 import com.objet.jewelry.order.OrderItemRequest;
 import com.objet.jewelry.order.OrderRepository;
@@ -446,6 +448,27 @@ public class OrderService {
         }
         return OrderDto.from(orderRepository.findByRef(value)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "주문을 찾을 수 없습니다.")));
+    }
+
+    @Transactional(readOnly = true)
+    public List<OrderDto> lookup(OrderLookupRequest request) {
+        if (request != null && blankToNull(request.ref()) != null) {
+            return List.of(lookupByRef(request.ref()));
+        }
+        String name = request == null ? null : request.name();
+        String phone = request == null ? null : request.phone();
+        if (OrderLookupKeys.nameKey(name).isEmpty() || OrderLookupKeys.phoneKey(phone).length() < 8) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "이름과 연락처를 입력해 주세요.");
+        }
+        List<OrderDto> found = orderRepository.findForLookupByName(OrderLookupKeys.nameKey(name)).stream()
+                .filter(order -> OrderLookupKeys.phoneMatches(order, phone))
+                .limit(30)
+                .map(OrderDto::from)
+                .toList();
+        if (found.isEmpty()) {
+            throw new ResponseStatusException(HttpStatus.NOT_FOUND, "주문을 찾을 수 없습니다.");
+        }
+        return found;
     }
 
     @Transactional(readOnly = true)

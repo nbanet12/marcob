@@ -15,8 +15,9 @@ export default function ContentAdmin() {
       fields: [
         { label: '헤드라인', value: [home?.heroLine1, home?.heroLine2].filter(Boolean).join(' ') || '—' },
         { label: '리드', value: (home?.heroLead || '').slice(0, 80) || '—' },
+        { label: '히어로 이미지', value: home?.heroImageUrl ? '변경됨' : '기본 화면' },
       ],
-      hint: '메인 히어로 카피와 추천 상품',
+      hint: '메인 히어로 이미지·카피와 추천 상품',
       path: `${ADMIN_BASE}/home`,
     },
     {
@@ -24,8 +25,9 @@ export default function ContentAdmin() {
       status: 'LIVE',
       fields: [
         { label: '영역', value: '스크롤 고정 상품 쇼케이스' },
+        { label: '고정 이미지', value: [home?.stickyImageA, home?.stickyImageB].filter(Boolean).length ? `${[home?.stickyImageA, home?.stickyImageB].filter(Boolean).length}장 변경됨` : '기본 이미지' },
       ],
-      hint: '홈 콘텐츠에서 함께 편집합니다',
+      hint: '좌·우 고정 이미지와 상품을 홈 콘텐츠에서 편집합니다',
       path: `${ADMIN_BASE}/home`,
     },
     {

@@ -21,6 +21,15 @@ public interface OrderRepository extends JpaRepository<OrderEntity, UUID> {
     Optional<OrderEntity> findByRef(String ref);
 
     @EntityGraph(attributePaths = {"items"})
+    @org.springframework.data.jpa.repository.Query("""
+            select o from OrderEntity o
+            where lower(replace(coalesce(o.customerName, ''), ' ', '')) = :name
+               or lower(replace(coalesce(o.shippingName, ''), ' ', '')) = :name
+            order by o.createdAt desc
+            """)
+    List<OrderEntity> findForLookupByName(@org.springframework.data.repository.query.Param("name") String name);
+
+    @EntityGraph(attributePaths = {"items"})
     List<OrderEntity> findAllByUserIdAndPaymentStatus(UUID userId, PaymentStatus paymentStatus);
 
     @org.springframework.data.jpa.repository.Lock(jakarta.persistence.LockModeType.PESSIMISTIC_WRITE)

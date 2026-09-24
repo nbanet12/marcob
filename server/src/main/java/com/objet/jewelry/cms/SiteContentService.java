@@ -133,7 +133,7 @@ public class SiteContentService {
         }
         boolean changed = false;
         for (String key : new String[] {
-                "legalName", "ceoName", "businessAddress", "businessPhone", "businessNumber", "asPhone"
+                "legalName", "ceoName", "businessAddress", "businessPhone", "businessNumber", "mailOrderNumber", "asPhone"
         }) {
             String fallback = defaults.path(key).asText("");
             if (fallback.isBlank()) continue;

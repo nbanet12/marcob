@@ -107,6 +107,16 @@ export async function apiAdminDeleteProduct(idx) {
   return request(`/api/admin/products/${idx}`, { method: 'DELETE' });
 }
 
+export async function apiAdminUploadContentImage(slot, file) {
+  const form = new FormData();
+  form.append('file', await optimizeImageUpload(file, { role: IMAGE_ROLE_GALLERY }));
+  const qs = new URLSearchParams({ slot: slot || 'home' });
+  return request(`/api/admin/upload/content-image?${qs}`, {
+    method: 'POST',
+    body: form,
+  });
+}
+
 export async function apiAdminUploadProductImage(idx, file, { role = IMAGE_ROLE_GALLERY, ratio = 'auto', label = '' } = {}) {
   const form = new FormData();
   form.append('file', await optimizeImageUpload(file, { role }));

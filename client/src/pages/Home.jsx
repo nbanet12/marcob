@@ -5,8 +5,15 @@ import EditablePhotoSlot from '../components/EditablePhotoSlot';
 import HomeStickyShowcase from '../components/HomeStickyShowcase';
 import { useHomeImageEdit, HOME_IMAGE_SLOTS } from '../context/HomeImageEdit';
 import { fmtPrice } from '../data';
+import { DEFAULT_HOME } from '../admin/store';
 import { useCatalog } from '../context/CatalogContext';
 import { shopProductPath } from '../lib/productRoutes';
+
+function resolveHomeProducts(getProductsByIds, ids, fallbackIds) {
+  const selected = getProductsByIds(ids);
+  if (selected.length) return selected;
+  return getProductsByIds(fallbackIds);
+}
 
 const FEATURED_IMAGE_SLOTS = [
   HOME_IMAGE_SLOTS.cardA,
@@ -18,21 +25,23 @@ const FEATURED_IMAGE_SLOTS = [
 
 export default function Home() {
   const { home, getProductsByIds, getProductEditionLabel } = useCatalog();
-  const featured = getProductsByIds(home.featuredProductIds);
-  const stickyA = getProductsByIds(home.stickyShowcaseA);
-  const stickyB = getProductsByIds(home.stickyShowcaseB);
+  const featured = resolveHomeProducts(getProductsByIds, home.featuredProductIds, DEFAULT_HOME.featuredProductIds);
+  const stickyA = resolveHomeProducts(getProductsByIds, home.stickyShowcaseA, DEFAULT_HOME.stickyShowcaseA);
+  const stickyB = resolveHomeProducts(getProductsByIds, home.stickyShowcaseB, DEFAULT_HOME.stickyShowcaseB);
   const { editMode, pickSlot, getImage } = useHomeImageEdit();
-  const heroSrc = editMode ? getImage(HOME_IMAGE_SLOTS.hero) : null;
+  const heroSrc = (editMode && getImage(HOME_IMAGE_SLOTS.hero))
+    || String(home.heroImageUrl || '').trim()
+    || null;
 
   return (
     <main className="page-enter">
       {/* ===== HERO ===== */}
       <section className="home-hero">
         <div
-          className={`home-hero-visual${editMode ? ' home-hero-visual--edit' : ''}`}
+          className={`home-hero-visual${heroSrc ? ' home-hero-visual--photo' : ''}${editMode ? ' home-hero-visual--edit' : ''}`}
           style={{
             background: heroSrc
-              ? '#1A1A1A'
+              ? undefined
               : 'linear-gradient(180deg, var(--hero-bg-top) 0%, color-mix(in srgb, var(--hero-bg-top) 42%, var(--hero-bg-bottom)) 55%, var(--hero-bg-bottom) 100%)',
           }}
           onClick={editMode ? (e) => { e.preventDefault(); pickSlot(HOME_IMAGE_SLOTS.hero); } : undefined}
@@ -88,7 +97,7 @@ export default function Home() {
                   {home.heroLead}
                 </p>
                 <Link className="btn dark" to="/shop" style={{ marginTop: 28 }}>
-                  Enter the edition <span className="arr">→</span>
+                  {home.heroCtaLabel || 'Enter the edition'} <span className="arr">→</span>
                 </Link>
               </div>
             </Reveal>
@@ -205,7 +214,8 @@ export default function Home() {
       <HomeStickyShowcase
         products={stickyA}
         visualKey="a"
-        eyebrow="Edition 04 · Lookbook"
+        imageUrl={home.stickyImageA}
+        eyebrow={home.stickyLabelA || 'Edition 04 · Lookbook'}
       />
 
       {/* ===== Sticky showcase — image right (mirrored) ===== */}
@@ -213,7 +223,8 @@ export default function Home() {
         reversed
         products={stickyB}
         visualKey="b"
-        eyebrow="Archive · Selected"
+        imageUrl={home.stickyImageB}
+        eyebrow={home.stickyLabelB || 'Archive · Selected'}
       />
 
       <Footer />

@@ -35,6 +35,14 @@ public class AdminUploadController {
         this.products = products;
     }
 
+    @PostMapping("/content-image")
+    public Map<String, String> uploadContentImage(
+            @RequestParam("file") MultipartFile file,
+            @RequestParam(value = "slot", defaultValue = "home") String slot
+    ) {
+        return Map.of("imageUrl", storage.uploadContentImage(slot, file), "slot", slot);
+    }
+
     @PostMapping("/product-image/{idx}")
     public Map<String, Object> uploadProductImage(
             @PathVariable long idx,

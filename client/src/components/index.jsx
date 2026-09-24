@@ -219,6 +219,7 @@ const LEGAL_FALLBACK = {
   businessAddress: '경기도 양주시 삼숭로 155, 상가동 1층 4호(삼숭동, 1필지)',
   businessPhone: '010-2970-7981',
   businessNumber: '222-11-93177',
+  mailOrderNumber: '2026-경기양주-2948',
 };
 
 function legalField(settings, key) {
@@ -227,8 +228,10 @@ function legalField(settings, key) {
 
 function legalRows(settings) {
   const businessNumber = legalField(settings, 'businessNumber');
-  const mailOrder = settings.mailOrderNumber
-    ? `${settings.mailOrderNumber}${settings.mailOrderOffice ? ` (${settings.mailOrderOffice})` : ''}`
+  const mailOrderNumber = legalField(settings, 'mailOrderNumber');
+  const mailOrderOffice = String(settings?.mailOrderOffice || '').trim();
+  const mailOrder = mailOrderNumber
+    ? `${mailOrderNumber}${mailOrderOffice ? ` (${mailOrderOffice})` : ''}`
     : '';
   return [
     ['상호', legalField(settings, 'legalName')],

@@ -30,7 +30,19 @@ public class ProductImageStorageService {
         this.http = RestClient.builder().baseUrl(BLOB_API).build();
     }
 
+    public String uploadContentImage(String slot, MultipartFile file) {
+        String safeSlot = slot == null ? "misc" : slot.replaceAll("[^a-zA-Z0-9_-]", "");
+        if (safeSlot.isBlank()) {
+            safeSlot = "misc";
+        }
+        return putBlob(file, "content/" + safeSlot + "/", "gallery");
+    }
+
     public String uploadProductImage(String productId, MultipartFile file, String role) {
+        return putBlob(file, "products/" + productId + "/", role);
+    }
+
+    private String putBlob(MultipartFile file, String prefix, String role) {
         if (!blob.configured()) {
             throw new ResponseStatusException(
                     HttpStatus.SERVICE_UNAVAILABLE,
@@ -43,7 +55,7 @@ public class ProductImageStorageService {
         try {
             ImageOptimizer.Result optimized = ImageOptimizer.optimize(file.getBytes(), role);
             String contentType = optimized.contentType();
-            String pathname = "products/" + productId + "/" + UUID.randomUUID() + optimized.extension();
+            String pathname = prefix + UUID.randomUUID() + optimized.extension();
             String uri = "/?pathname=" + URLEncoder.encode(pathname, StandardCharsets.UTF_8);
             String body = http.put()
                     .uri(uri)

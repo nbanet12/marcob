@@ -32,6 +32,7 @@ class SiteContentServiceTest {
         assertFalse(service.get("settings").path("footerNewsletterEnabled").asBoolean());
         assertEquals("뎅 마시 (Den Marshi)", service.get("settings").path("legalName").asText());
         assertEquals("222-11-93177", service.get("settings").path("businessNumber").asText());
+        assertEquals("2026-경기양주-2948", service.get("settings").path("mailOrderNumber").asText());
         assertThrows(ResponseStatusException.class, service::requireCustomPageEnabled);
     }
 

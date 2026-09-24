@@ -52,6 +52,8 @@ export const apiGetMyOrders = () => request('/api/orders');
 export const apiGetOrder = (id) => request(`/api/orders/${id}`);
 export const apiLookupOrder = (ref) =>
   request(`/api/orders/lookup?ref=${encodeURIComponent(String(ref || '').trim())}`);
+export const apiLookupOrders = (body) =>
+  request('/api/orders/lookup', { method: 'POST', body: JSON.stringify(body) });
 export const apiPaymentConfig = () => request('/api/payments/config');
 export const apiConfirmPayment = (body) =>
   request('/api/payments/confirm', { method: 'POST', body: JSON.stringify(body) });
