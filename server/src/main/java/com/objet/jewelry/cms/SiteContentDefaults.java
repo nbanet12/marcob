@@ -84,6 +84,7 @@ public final class SiteContentDefaults {
               "heroBgTop": "#F5EFE0", "heroBgBottom": "#E8E2D4",
               "heroTitleColor": "#1A1A1A", "heroItalicColor": "#5C5A55",
               "heroLeadColor": "#3A3936", "heroHeadlineVisible": true,
+              "homeFeaturedVisible": false, "homeCategoriesVisible": false,
               "productCardMode": "tone", "productCardBg": "#F5EFE0", "liveImages": false
             }
             """;

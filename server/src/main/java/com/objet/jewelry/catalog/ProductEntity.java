@@ -66,6 +66,9 @@ public class ProductEntity {
     @Column(nullable = false)
     private boolean showBeforeOpen = false;
 
+    @Column(nullable = false, columnDefinition = "boolean default false")
+    private boolean engravingEnabled = false;
+
     private Instant preOrderStartAt;
 
     private Instant preOrderEndAt;
@@ -253,6 +256,14 @@ public class ProductEntity {
 
     public void setShowBeforeOpen(boolean showBeforeOpen) {
         this.showBeforeOpen = showBeforeOpen;
+    }
+
+    public boolean isEngravingEnabled() {
+        return engravingEnabled;
+    }
+
+    public void setEngravingEnabled(boolean engravingEnabled) {
+        this.engravingEnabled = engravingEnabled;
     }
 
     public Instant getPreOrderStartAt() {

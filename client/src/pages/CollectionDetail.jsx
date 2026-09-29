@@ -216,7 +216,7 @@ export default function CollectionDetail({ id }) {
                 <div className="eyebrow" style={{ color: 'rgba(217,209,191,0.6)', marginBottom: 8 }}>
                   Studio film · Edition {c.n}
                 </div>
-                <div style={{ fontFamily: 'var(--serif)', fontSize: 'clamp(18px, 2vw, 24px)', fontStyle: 'italic', color: 'var(--bone)' }}>
+                <div style={{ fontFamily: 'var(--serif)', fontSize: 'clamp(18px, 2vw, 24px)', color: 'var(--bone)' }}>
                   "{c.tagline}"
                 </div>
               </div>
@@ -330,7 +330,7 @@ export default function CollectionDetail({ id }) {
           text-align: center;
         }
         .coll-ed-season-label {
-          font-family: var(--serif); font-style: italic; font-size: 18px;
+          font-family: var(--serif); font-style: normal; font-size: 18px;
           text-transform: none; letter-spacing: 0; font-weight: 400;
         }
         .coll-ed-h1 {

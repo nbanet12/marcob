@@ -79,7 +79,7 @@ function RouteSeo({ path, parts }) {
     } else if (root === 'story') {
       applySeo({ title: 'Atelier', path: '/story', description: 'The house of Marcob. — Seoul atelier, numbered editions.' });
     } else if (root === 'recommend') {
-      applySeo({ title: '추천', path: '/recommend', description: 'Curated pieces from every Marcob. edition.' });
+      applySeo({ title: 'Recommend', path: '/recommend', description: 'Curated pieces from every Marcob. edition.' });
     } else if (root === 'terms') {
       applySeo({ title: '이용약관', path: '/terms', description: 'Marcob. 온라인 스토어 이용약관.' });
     } else if (root === 'privacy') {

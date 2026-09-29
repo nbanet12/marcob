@@ -51,7 +51,7 @@ export default function Story() {
           </div>
           <div style={{ position: 'absolute', bottom: 32, left: 40, color: 'var(--ink)' }}>
             <div className="eyebrow" style={{ marginBottom: 8 }}>The casting room</div>
-            <div style={{ fontFamily: 'var(--serif)', fontSize: 'clamp(18px, 2vw, 24px)', fontStyle: 'italic' }}>"Heat, then patience."</div>
+            <div style={{ fontFamily: 'var(--serif)', fontSize: 'clamp(18px, 2vw, 24px)' }}>"Heat, then patience."</div>
           </div>
           <div style={{ position: 'absolute', bottom: 32, right: 40, fontFamily: 'var(--mono)', fontSize: 10, letterSpacing: '0.18em', color: 'var(--pewter)', textTransform: 'uppercase' }}>
             ▶ Play film — 02:46

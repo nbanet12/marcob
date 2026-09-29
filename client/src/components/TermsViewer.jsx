@@ -33,7 +33,7 @@ export default function TermsViewer({ open, term, onClose }) {
         aria-label="닫기"
         onClick={onClose}
       />
-      <div className="terms-viewer__panel">
+      <div className={`terms-viewer__panel${term.wide ? ' terms-viewer__panel--wide' : ''}`}>
         <header className="terms-viewer__head">
           <div>
             <p className="eyebrow terms-viewer__meta">Terms · {term.updated}</p>
@@ -52,6 +52,30 @@ export default function TermsViewer({ open, term, onClose }) {
               <p className="terms-viewer__section-body" style={{ whiteSpace: 'pre-wrap' }}>{section.body}</p>
             </section>
           ))}
+          {term.tables?.length ? (
+            <div className="size-chart">
+              {term.tables.map((rows) => (
+                <table key={rows[0]?.[0]} className="size-chart__table">
+                  <thead>
+                    <tr>
+                      <th>반지 호수</th>
+                      <th>손가락 둘레</th>
+                      <th>반지 안지름</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {rows.map(([size, circumference, diameter]) => (
+                      <tr key={size}>
+                        <td>{size}</td>
+                        <td>{Number(circumference).toFixed(1)}mm</td>
+                        <td>{Number(diameter).toFixed(2)}mm</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              ))}
+            </div>
+          ) : null}
         </div>
         <footer className="terms-viewer__foot">
           <button type="button" className="btn dark" onClick={onClose}>

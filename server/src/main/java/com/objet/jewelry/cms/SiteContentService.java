@@ -95,7 +95,7 @@ public class SiteContentService {
             boolean valid = defaults.has(key);
             if (valid && (key.endsWith("Color") || Set.of("heroBgTop", "heroBgBottom", "productCardBg").contains(key))) {
                 valid = value.isTextual() && value.asText().matches("#[0-9a-fA-F]{6}");
-            } else if (valid && Set.of("revealMotion", "heroHeadlineVisible", "liveImages").contains(key)) {
+            } else if (valid && Set.of("revealMotion", "heroHeadlineVisible", "liveImages", "homeFeaturedVisible", "homeCategoriesVisible").contains(key)) {
                 valid = value.isBoolean();
             } else if (valid && key.endsWith("Scale")) {
                 valid = inRange(value, 50, 200);

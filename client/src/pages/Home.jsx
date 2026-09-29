@@ -9,10 +9,12 @@ import { DEFAULT_HOME } from '../admin/store';
 import { useCatalog } from '../context/CatalogContext';
 import { shopProductPath } from '../lib/productRoutes';
 
-function resolveHomeProducts(getProductsByIds, ids, fallbackIds) {
+function resolveHomeProducts(getProductsByIds, ids, fallbackIds, liveProducts) {
   const selected = getProductsByIds(ids);
   if (selected.length) return selected;
-  return getProductsByIds(fallbackIds);
+  const fallback = getProductsByIds(fallbackIds);
+  if (fallback.length) return fallback;
+  return liveProducts || [];
 }
 
 const FEATURED_IMAGE_SLOTS = [
@@ -24,10 +26,12 @@ const FEATURED_IMAGE_SLOTS = [
 ];
 
 export default function Home() {
-  const { home, getProductsByIds, getProductEditionLabel } = useCatalog();
-  const featured = resolveHomeProducts(getProductsByIds, home.featuredProductIds, DEFAULT_HOME.featuredProductIds);
-  const stickyA = resolveHomeProducts(getProductsByIds, home.stickyShowcaseA, DEFAULT_HOME.stickyShowcaseA);
-  const stickyB = resolveHomeProducts(getProductsByIds, home.stickyShowcaseB, DEFAULT_HOME.stickyShowcaseB);
+  const { home, appearance, products, getProductsByIds, getProductEditionLabel } = useCatalog();
+  const showFeatured = appearance.homeFeaturedVisible === true;
+  const showCategories = appearance.homeCategoriesVisible === true;
+  const featured = resolveHomeProducts(getProductsByIds, home.featuredProductIds, DEFAULT_HOME.featuredProductIds, products);
+  const stickyA = resolveHomeProducts(getProductsByIds, home.stickyShowcaseA, DEFAULT_HOME.stickyShowcaseA, products);
+  const stickyB = resolveHomeProducts(getProductsByIds, home.stickyShowcaseB, DEFAULT_HOME.stickyShowcaseB, products);
   const { editMode, pickSlot, getImage } = useHomeImageEdit();
   const heroSrc = (editMode && getImage(HOME_IMAGE_SLOTS.hero))
     || String(home.heroImageUrl || '').trim()
@@ -111,7 +115,7 @@ export default function Home() {
       </div>
 
       {/* ===== Featured pieces — asymmetric editorial grid ===== */}
-      <section className="home-featured-section">
+      {showFeatured ? <section className="home-featured-section">
         <Reveal>
           <div className="home-intro">
             <h2 className="display">
@@ -159,7 +163,7 @@ export default function Home() {
         <div className="home-featured-section__cta">
           <Link className="btn ghost" to="/shop">View all 12 pieces <span className="arr">→</span></Link>
         </div>
-      </section>
+      </section> : null}
 
       {/* ===== Atelier banner ===== */}
       <section style={{ marginTop: 160, padding: '0 var(--gx)' }}>
@@ -189,7 +193,7 @@ export default function Home() {
       </section>
 
       {/* ===== Categories ===== */}
-      <section className="home-categories-section" style={{ padding: '160px var(--gx) 0' }}>
+      {showCategories ? <section className="home-categories-section" style={{ padding: '160px var(--gx) 0' }}>
         <div className="category-grid">
           {[
             { name: 'Rings',      count: '18 pieces', kind: 'ring',    tone: 'bone' },
@@ -208,7 +212,7 @@ export default function Home() {
             </Reveal>
           ))}
         </div>
-      </section>
+      </section> : null}
 
       {/* ===== Sticky showcase — image left ===== */}
       <HomeStickyShowcase

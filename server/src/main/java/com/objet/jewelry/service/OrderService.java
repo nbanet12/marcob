@@ -89,7 +89,7 @@ public class OrderService {
             ProductOptions.Selection selected = ProductOptions.resolve(product, item.size(), item.material(), item.gemstone());
             ProductPurchaseRules.requireStock(product, selected.size(), item.quantity());
             return new com.objet.jewelry.order.OrderQuoteItem(product.getIdx(), product.getName(), selected.size(),
-                    selected.material(), selected.gemstone(), EngravingRules.normalize(item.engraving()), item.quantity(),
+                    selected.material(), selected.gemstone(), EngravingRules.forProduct(product.isEngravingEnabled(), item.engraving()), item.quantity(),
                     selected.unitPrice(), Math.multiplyExact(selected.unitPrice(), item.quantity()));
         }).toList();
     }
@@ -121,7 +121,7 @@ public class OrderService {
             for (CartItemEntity cartItem : cartItems.stream().sorted(java.util.Comparator.comparing(CartItemEntity::getProductId)).toList()) {
                 ProductEntity product = productRepository.lockById(cartItem.getProductId())
                         .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "상품을 찾을 수 없습니다."));
-                lines.add(new ResolvedLine(product, cartItem.getSizeLabel(), cartItem.getMaterialLabel(), cartItem.getGemstoneLabel(), cartItem.getQuantity(), EngravingRules.normalize(cartItem.getEngraving())));
+                lines.add(new ResolvedLine(product, cartItem.getSizeLabel(), cartItem.getMaterialLabel(), cartItem.getGemstoneLabel(), cartItem.getQuantity(), EngravingRules.forProduct(product.isEngravingEnabled(), cartItem.getEngraving())));
             }
         } else {
             if (request.items() == null || request.items().isEmpty()) {
@@ -130,7 +130,7 @@ public class OrderService {
             for (OrderItemRequest item : request.items().stream().sorted(java.util.Comparator.comparing(OrderItemRequest::productIdx)).toList()) {
                 ProductEntity product = productRepository.lockByIdx(item.productIdx())
                         .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "상품을 찾을 수 없습니다: " + item.productIdx()));
-                lines.add(new ResolvedLine(product, item.size(), item.material(), item.gemstone(), item.quantity(), EngravingRules.normalize(item.engraving())));
+                lines.add(new ResolvedLine(product, item.size(), item.material(), item.gemstone(), item.quantity(), EngravingRules.forProduct(product.isEngravingEnabled(), item.engraving())));
             }
         }
 

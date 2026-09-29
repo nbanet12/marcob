@@ -171,6 +171,7 @@ export function productToApiBody(form) {
       ? new Date(form.preOrderEndAt).toISOString()
       : null,
     showBeforeOpen: !!form.showBeforeOpen,
+    engravingEnabled: form.engravingEnabled === true,
     sortOrder: Number(form.sortOrder) || 0,
     weightNote: (form.weightNote || '').trim(),
     originCountry: (form.originCountry || '').trim(),

@@ -67,6 +67,7 @@ const NEW_PRODUCT = {
   preOrderStartAt: '',
   preOrderEndAt: '',
   showBeforeOpen: false,
+  engravingEnabled: false,
   sortOrder: 0,
   weightNote: '',
   originCountry: '',
@@ -90,6 +91,7 @@ function initForm(product) {
     preOrderStartAt: product?.preOrderStartAt ? toDatetimeLocal(product.preOrderStartAt) : '',
     preOrderEndAt: product?.preOrderEndAt ? toDatetimeLocal(product.preOrderEndAt) : '',
     showBeforeOpen: !!product?.showBeforeOpen,
+    engravingEnabled: product?.engravingEnabled === true,
     sortOrder: Number(product?.sortOrder) || 0,
   };
 }
@@ -634,6 +636,7 @@ export default function ProductsAdmin({ editId }) {
             <ToggleRow on={!!form.stockNew} onClick={() => set('stockNew', !form.stockNew)} label="NEW 배지" hint="샵 카드에 NEW를 표시합니다" />
             <ToggleRow on={form.visible !== false} onClick={() => set('visible', form.visible === false)} label="샵 목록 노출" hint="끄면 샵에서 숨깁니다" />
             <ToggleRow on={!!form.showBeforeOpen} onClick={() => set('showBeforeOpen', !form.showBeforeOpen)} label="오픈 전 미리보기" hint="오픈 전에도 카운트다운과 함께 노출합니다" />
+            <ToggleRow on={form.engravingEnabled === true} onClick={() => set('engravingEnabled', form.engravingEnabled !== true)} label="이니셜 옵션" hint="켜면 상품 상세에 이니셜 입력란이 나옵니다" />
             <CompactField label="오픈 예약" note="비우면 즉시 판매" hint="오픈 시각까지 구매 불가. 오픈 전 미리보기를 켜면 카운트다운과 함께 노출됩니다.">
               <input type="datetime-local" value={form.publishAt || ''} onChange={(e) => set('publishAt', e.target.value)} />
             </CompactField>

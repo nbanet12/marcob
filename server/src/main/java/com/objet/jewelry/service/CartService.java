@@ -104,7 +104,7 @@ public class CartService {
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "상품을 찾을 수 없습니다."));
         ProductPurchaseRules.requirePurchasable(product);
         ProductOptions.Selection selected = ProductOptions.resolve(product, request.size(), request.material(), request.gemstone());
-        String engraving = EngravingRules.normalize(request.engraving());
+        String engraving = EngravingRules.forProduct(product.isEngravingEnabled(), request.engraving());
         String key = selectionKey(selected, engraving);
         var existing = findExisting(actor, product.getId(), key);
         if (existing.isEmpty()) {

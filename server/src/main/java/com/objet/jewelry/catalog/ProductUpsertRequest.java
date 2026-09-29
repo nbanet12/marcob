@@ -37,6 +37,7 @@ public record ProductUpsertRequest(
         String warrantyNote,
         String qualityGuarantee,
         List<ProductOption> materials,
-        List<ProductOption> gemstones
+        List<ProductOption> gemstones,
+        Boolean engravingEnabled
 ) {
 }

@@ -55,7 +55,8 @@ public final class ProductMapper {
                 entity.getWarrantyNote(),
                 entity.getQualityGuarantee(),
                 entity.getMaterials().stream().map(o -> new com.objet.jewelry.model.ProductOption(o.getLabel(), o.getAdditionalPrice())).toList(),
-                entity.getGemstones().stream().map(o -> new com.objet.jewelry.model.ProductOption(o.getLabel(), o.getAdditionalPrice())).toList()
+                entity.getGemstones().stream().map(o -> new com.objet.jewelry.model.ProductOption(o.getLabel(), o.getAdditionalPrice())).toList(),
+                entity.isEngravingEnabled()
         );
     }
 
@@ -78,6 +79,7 @@ public final class ProductMapper {
         entity.setPreOrderStartAt(request.preOrderStartAt());
         entity.setPreOrderEndAt(request.preOrderEndAt());
         entity.setShowBeforeOpen(request.showBeforeOpen() != null && request.showBeforeOpen());
+        entity.setEngravingEnabled(request.engravingEnabled() != null && request.engravingEnabled());
         if (request.sortOrder() != null) {
             entity.setSortOrder(request.sortOrder());
         }

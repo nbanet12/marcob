@@ -162,7 +162,7 @@ export default function Detail({ id }) {
         material: material || undefined,
         gemstone: gemstone || undefined,
         quantity: 1,
-        engraving: engravingValue || undefined,
+        engraving: product.engravingEnabled === true ? (engravingValue || undefined) : undefined,
       });
       window.dispatchEvent(new CustomEvent('marcob-cart-refresh'));
       setCartMsg('장바구니에 담았습니다.');
@@ -183,7 +183,7 @@ export default function Detail({ id }) {
       quantity: 1,
       productName: product.name,
       price: selectedPrice,
-      engraving: engravingValue || undefined,
+      engraving: product.engravingEnabled === true ? (engravingValue || undefined) : undefined,
     });
     navigate('/checkout');
   };
@@ -308,7 +308,7 @@ export default function Detail({ id }) {
           <button type="button" className="auth-link" style={{ marginBottom: 20 }} onClick={() => setSizeGuideOpen(true)}>Find your size →</button>
           <ProductOptionSelect id="pdp-gemstone" label="3. 보석" options={product.gemstones} value={gemstone} onChange={setGemstone} />
 
-          <div className="pdp-buy__engrave is-open">
+          {product.engravingEnabled === true ? <div className="pdp-buy__engrave is-open">
             <div style={{ flex: 1, minWidth: 0 }}>
               <label className="eyebrow" htmlFor="pdp-engraving" style={{ display: 'block', marginBottom: 6 }}>
                 Engraving
@@ -342,7 +342,7 @@ export default function Detail({ id }) {
                 Clear
               </button>
             ) : null}
-          </div>
+          </div> : null}
 
           {settings.reservationEnabled !== false ? (
             <button

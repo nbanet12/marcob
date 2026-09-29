@@ -31,4 +31,12 @@ public final class EngravingRules {
         }
         return trimmed;
     }
+
+    public static String forProduct(boolean enabled, String value) {
+        String normalized = normalize(value);
+        if (normalized != null && !enabled) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "이 상품은 이니셜을 받지 않습니다.");
+        }
+        return normalized;
+    }
 }

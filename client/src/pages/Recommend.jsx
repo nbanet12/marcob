@@ -48,10 +48,10 @@ export default function Recommend() {
         <Reveal>
           <div className="eyebrow" style={{ marginBottom: 28 }}>Curated / All editions</div>
           <h1 className="display" style={{ fontSize: 'clamp(48px, 9vw, 96px)', lineHeight: 0.92, letterSpacing: '-0.025em' }}>
-            <span className="display-italic">추천.</span>
+            <span className="display-italic">Recommend.</span>
           </h1>
           <p style={{ fontSize: 14, color: 'var(--ink-2)', marginTop: 20, maxWidth: 480 }}>
-            지금까지의 모든 에디션에서 고른, 지금 눈에 담아둘 만한 오브제.
+            Chosen from every edition — objects worth keeping in view.
           </p>
         </Reveal>
       </section>
@@ -73,7 +73,7 @@ export default function Recommend() {
             </Reveal>
           ))}
           {!items.length ? (
-            <p className="eyebrow" style={{ gridColumn: '1 / -1' }}>추천할 상품을 준비 중입니다.</p>
+            <p className="eyebrow" style={{ gridColumn: '1 / -1' }}>Pieces are being prepared.</p>
           ) : null}
         </div>
       </section>

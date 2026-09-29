@@ -85,6 +85,7 @@ class OrderOptionsTest {
     }
 
     @Test void guestOrderKeepsEngravingAndGuestKey() {
+        product.setEngravingEnabled(true);
         var guest = com.objet.jewelry.shop.ShopActor.guest("guest-test-key-abcdefghijklmnopqrstuv");
         var body = new CreateOrderRequest(
                 false,

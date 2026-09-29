@@ -78,6 +78,8 @@ export default function AppearanceAdmin() {
           </div>
           <ToggleRow label="등장 애니메이션" on={draft.revealMotion} onClick={() => set('revealMotion', !draft.revealMotion)} />
           <ToggleRow label="메인 히어로 제목 표시" on={draft.heroHeadlineVisible} onClick={() => set('heroHeadlineVisible', !draft.heroHeadlineVisible)} />
+          <ToggleRow label="메인 12피스 섹션" hint="끄면 홈의 Twelve pieces 그리드를 숨깁니다" on={draft.homeFeaturedVisible} onClick={() => set('homeFeaturedVisible', !draft.homeFeaturedVisible)} />
+          <ToggleRow label="메인 카테고리 섹션" hint="끄면 아틀리에 아래 Rings·Necklaces 영역을 숨깁니다" on={draft.homeCategoriesVisible} onClick={() => set('homeCategoriesVisible', !draft.homeCategoriesVisible)} />
           <ToggleRow label="운영 상품 이미지 표시" on={draft.liveImages} onClick={() => set('liveImages', !draft.liveImages)} />
           <div className="admin-appearance-preview" style={{ marginTop: 18, background: draft.bgColor, color: draft.accentColor }}>
             <div style={{ fontSize: `${28 * draft.displayScale / 100}px` }}>Quiet objects.</div>
