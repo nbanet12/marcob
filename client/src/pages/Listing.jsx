@@ -147,7 +147,6 @@ export default function Listing() {
                 <div className="product-info">
                   <div>
                     <div className="name">{p.name}</div>
-                    <div className="ref">{p.ref} · {p.mat?.split(',')[0]?.toLowerCase()}</div>
                   </div>
                   <div className="price">{fmtPrice(p.price)}</div>
                 </div>
