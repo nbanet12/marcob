@@ -1,5 +1,24 @@
 import { readFile } from 'node:fs/promises';
+import { dirname, join } from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { pageSeo, renderHtml } from '../server/seo.mjs';
+
+const roots = [
+  process.cwd(),
+  join(dirname(fileURLToPath(import.meta.url)), '..'),
+];
+
+async function readProjectFile(name) {
+  let lastError;
+  for (const root of roots) {
+    try {
+      return await readFile(join(root, name), 'utf8');
+    } catch (error) {
+      lastError = error;
+    }
+  }
+  throw lastError;
+}
 
 let template;
 export default async function handler(req, res) {
@@ -8,8 +27,16 @@ export default async function handler(req, res) {
   res.setHeader('Cache-Control', 'private, no-store');
   res.setHeader('Referrer-Policy', 'strict-origin-when-cross-origin');
   try {
-    template ||= await readFile(`${process.cwd()}/dist/index.html`, 'utf8');
-    const config = JSON.parse(await readFile(`${process.cwd()}/vercel.json`, 'utf8'));
+    template ||= await readProjectFile('dist/index.html');
+  } catch {
+    res.statusCode = 503;
+    res.setHeader('Retry-After', '60');
+    res.end('<!doctype html><html lang="ko"><title>Marcob.</title><p>잠시 후 다시 방문해 주세요.</p></html>');
+    return;
+  }
+
+  try {
+    const config = JSON.parse(await readProjectFile('vercel.json'));
     const apiOrigin = process.env.SEO_API_ORIGIN || config.rewrites.find((rule) => rule.source === '/api/:path*').destination.split('/api/')[0];
     const requestUrl = new URL(req.url, 'https://localhost');
     const raw = req.query?.path ?? requestUrl.searchParams.get('path') ?? '';
@@ -27,9 +54,8 @@ export default async function handler(req, res) {
     res.statusCode = meta.status;
     res.end(renderHtml(template, meta, origin));
   } catch {
-    res.statusCode = 503;
-    res.setHeader('Retry-After', '60');
-    // Do not return a false product 404 during an API outage.
-    res.end(template || '<!doctype html><html lang="ko"><title>Marcob.</title><p>잠시 후 다시 방문해 주세요.</p></html>');
+    // Catalog lookup failed. Still open the app instead of the one-line outage page.
+    res.statusCode = 200;
+    res.end(template);
   }
 }
