@@ -2,7 +2,7 @@ import { Link } from './index';
 import { fmtPrice } from '../data';
 import { useCatalog } from '../context/CatalogContext';
 import { resolveHomeImage } from '../assets/homeImages';
-import HomeProductPhoto from './HomeProductPhoto';
+import ProductThumbnail from './ProductThumbnail';
 import { shopProductPath } from '../lib/productRoutes';
 
 export default function HomeStickyShowcase({ reversed = false, products, visualKey = 'a', imageUrl, eyebrow }) {
@@ -27,8 +27,8 @@ export default function HomeStickyShowcase({ reversed = false, products, visualK
                 to={shopProductPath(p)}
               >
                 <div className="home-sticky-row__card-photo">
-                  <HomeProductPhoto
-                    productId={p.id}
+                  <ProductThumbnail
+                    product={p}
                     ratio="4/5"
                     tone={p.tone}
                     kind={p.kind}

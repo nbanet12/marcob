@@ -1,10 +1,10 @@
 import { useEffect, useMemo, useState } from 'react';
-import { Reveal, Footer, ProductPhoto, Link, goLogin, navigate } from '../components';
+import { Reveal, Footer, Link, goLogin, navigate } from '../components';
 import TermsViewer from '../components/TermsViewer';
 import { SIZE_GUIDE } from '../content/sizeGuide';
 import ProductThumbnail from '../components/ProductThumbnail';
 import OpenCountdown from '../components/OpenCountdown';
-import { fmtPrice, splitCollectionTitle } from '../data';
+import { fmtPrice } from '../data';
 import { useCatalog } from '../context/CatalogContext';
 import { useAuth } from '../context/Auth';
 import { getPdpMedia } from '../lib/pdpMedia';
@@ -20,7 +20,6 @@ import { getProductThumbnail } from '../api/catalogApi';
 import { shopProductPath } from '../lib/productRoutes';
 import PdpGallery from '../components/pdp/PdpGallery';
 import PdpDetailStack from '../components/pdp/PdpDetailStack';
-import PdpImage from '../components/pdp/PdpImage';
 import { disclosureRows } from '../lib/productDisclosure';
 import ProductOptionSelect from '../components/ProductOptionSelect';
 import { configuredPrice, minimumConfiguredPrice } from '../lib/productOptions';
@@ -53,7 +52,6 @@ export default function Detail({ id }) {
   const product = getProduct(id);
   const editionLabel = product ? getProductEditionLabel(product) : '';
   const collection = product ? getCollectionForProduct(product) : null;
-  const collectionTitleParts = collection ? splitCollectionTitle(collection.title) : null;
   const sizeStock = useMemo(() => (product ? normalizeSizeStock(product, inventory) : []), [product, inventory]);
   const [size, setSize] = useState(() => pickDefaultSize(sizeStock));
   const [material, setMaterial] = useState('');
@@ -135,8 +133,7 @@ export default function Detail({ id }) {
     return () => { cancelled = true; };
   }, [ready, user, product?.idx]);
 
-  const { hero, gallery, details } = getPdpMedia(product || {});
-  const notesImage = details[0] || hero;
+  const { gallery, details } = getPdpMedia(product || {});
   const pairs = product
     ? PRODUCTS.filter((p) => p.id !== product.id && p.cat === product.cat).slice(0, 4)
     : [];
@@ -302,11 +299,11 @@ export default function Detail({ id }) {
             기본 {fmtPrice(product.price)} + 선택 옵션 {fmtPrice(selectedPrice - product.price)}
           </div>
           {product.materials?.length ? (
-            <ProductOptionSelect id="pdp-material" label="1. 재질" options={product.materials} value={material} onChange={setMaterial} />
+            <ProductOptionSelect id="pdp-material" label="재질" options={product.materials} value={material} onChange={setMaterial} />
           ) : <div style={{ marginBottom: 20 }}><div className="eyebrow">Material</div>{product.mat}</div>}
-          <ProductOptionSelect id="pdp-size" label="2. 사이즈" options={sizeStock} value={size} onChange={setSize} stock />
+          <ProductOptionSelect id="pdp-size" label="사이즈" options={sizeStock} value={size} onChange={setSize} stock />
           <button type="button" className="auth-link" style={{ marginBottom: 20 }} onClick={() => setSizeGuideOpen(true)}>Find your size →</button>
-          <ProductOptionSelect id="pdp-gemstone" label="3. 보석" options={product.gemstones} value={gemstone} onChange={setGemstone} />
+          <ProductOptionSelect id="pdp-gemstone" label="보석" options={product.gemstones} value={gemstone} onChange={setGemstone} />
 
           {product.engravingEnabled === true ? <div className="pdp-buy__engrave is-open">
             <div style={{ flex: 1, minWidth: 0 }}>
@@ -459,49 +456,6 @@ export default function Detail({ id }) {
                 ))}
               </tbody>
             </table>
-          </div>
-        </div>
-      </section>
-
-      <section className="pdp-section">
-        <div className="hr-strong" />
-        <div className="pdp-strip">
-          <div className="pdp-notes">
-            <Reveal>
-              {collection ? (
-                <>
-                  <Link
-                    className="display pdp-notes__title pdp-notes__set-link"
-                    to={`/collections/${collection.id}`}
-                  >
-                    {collectionTitleParts.lead ? `${collectionTitleParts.lead} ` : null}
-                    <span className="display-italic">{collectionTitleParts.italic}</span>
-                  </Link>
-                  <p className="pdp-notes__text">
-                    {product.name}은 {collection.title} 세트에 포함된 피스입니다. 컬렉션에서 함께 구성된 피스를 보고 세트로 담을 수 있습니다.
-                  </p>
-                </>
-              ) : (
-                <>
-                  <h3 className="display pdp-notes__title">
-                    On the hand of the maker.
-                  </h3>
-                  <p className="pdp-notes__text">
-                    Each {product.name} is cast individually, then filed, brushed, and finished by Han at our atelier in Seongsu. The narrow profile sits flush against the finger, gathering a soft patina with wear. We do not polish to a mirror finish — we believe the small marks of process belong on the object.
-                  </p>
-                  <p className="pdp-notes__text">
-                    Returned annually for re-finishing, the {product.name} remains as it was made: handed, quiet, particular.
-                  </p>
-                </>
-              )}
-            </Reveal>
-            <Reveal delay={120}>
-              {notesImage?.url ? (
-                <PdpImage image={notesImage} alt={product.name} caption="Atelier" className="pdp-figure--notes" />
-              ) : (
-                <ProductPhoto tone="warm" kind={product.kind} refLabel="ATELIER" topR="HAND-FINISH" botL="SEONGSU" botR="SEOUL" ratio="4/5" />
-              )}
-            </Reveal>
           </div>
         </div>
       </section>

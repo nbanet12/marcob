@@ -37,7 +37,7 @@ export default function TermsViewer({ open, term, onClose }) {
         <header className="terms-viewer__head">
           <div>
             <p className="eyebrow terms-viewer__meta">Terms · {term.updated}</p>
-            <h2 id="terms-viewer-title" className="display terms-viewer__title">
+            <h2 id="terms-viewer-title" className={`display terms-viewer__title${term.titleSans ? ' terms-viewer__title--sans' : ''}`}>
               {term.title}
             </h2>
           </div>

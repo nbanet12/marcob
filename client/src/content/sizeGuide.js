@@ -34,6 +34,7 @@ export const KS_RING_SIZES = [
 
 export const SIZE_GUIDE = {
   title: 'KS 규격 사이즈',
+  titleSans: true,
   updated: '반지 호수',
   wide: true,
   sections: [
