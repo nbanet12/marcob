@@ -55,6 +55,17 @@ public final class SiteContentDefaults {
               "reservationEnabled": true,
               "footerNewsletterEnabled": false,
               "customPageEnabled": false,
+              "navCollectionsEnabled": false,
+              "navAtelierEnabled": false,
+              "navRecommendEnabled": false,
+              "homeAtelierSectionEnabled": false,
+              "categoryVisibility": {
+                "Rings": false,
+                "Necklaces": true,
+                "Earrings": false,
+                "Bracelets": false,
+                "Objects": false
+              },
               "contactEmail": "hello@marcob.studio",
               "hostingProvider": "Vercel (웹), Amazon Web Services (API·DB)",
               "legalName": "뎅 마시 (Den Marshi)",

@@ -47,12 +47,13 @@ export default function Inquiry() {
     const q = new URLSearchParams(window.location.search);
     const orderId = q.get('orderId') || '';
     const productIdx = q.get('productIdx') || '';
-    if (!orderId && !productIdx) return;
+    const type = q.get('type') || '';
+    if (!orderId && !productIdx && !type) return;
     setForm((f) => ({
       ...f,
       orderId: orderId || f.orderId,
       productIdx: productIdx || f.productIdx,
-      type: productIdx ? 'PRODUCT' : f.type,
+      type: productIdx ? 'PRODUCT' : (TYPES.some((item) => item.value === type) ? type : f.type),
     }));
   }, []);
 

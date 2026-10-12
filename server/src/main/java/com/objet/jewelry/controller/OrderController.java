@@ -92,7 +92,8 @@ public class OrderController {
             @RequestBody(required = false) java.util.Map<String, String> body
     ) {
         String reason = body == null ? null : body.get("reason");
-        return orderService.cancelForActor(shopActors.resolve(request, response), id, reason);
+        String ref = body == null ? null : body.get("ref");
+        return orderService.cancelForActor(shopActors.resolve(request, response), id, reason, ref);
     }
 
     private static String clientIp(HttpServletRequest request) {

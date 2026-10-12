@@ -3,6 +3,7 @@ import { navigate, Link } from '../hooks/useRoute';
 import { useAuth } from '../context/Auth';
 import { useCatalog } from '../context/CatalogContext';
 import { apiGetCart } from '../api/commerceApi';
+import { navSectionEnabled } from '../lib/storefrontFlags';
 
 export { navigate, Link, loginPath, goLogin } from '../hooks/useRoute';
 
@@ -127,6 +128,10 @@ export function Marquee({ items }) {
 
 export function Nav({ tone = 'transparent' }) {
   const { user, ready, isAdmin } = useAuth();
+  const { settings } = useCatalog();
+  const showCollections = navSectionEnabled(settings, 'navCollectionsEnabled');
+  const showAtelier = navSectionEnabled(settings, 'navAtelierEnabled');
+  const showRecommend = navSectionEnabled(settings, 'navRecommendEnabled');
   const [scrolled, setScrolled] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
   const [cartCount, setCartCount] = useState(0);
@@ -174,13 +179,13 @@ export function Nav({ tone = 'transparent' }) {
       >
         <div className="left">
           <a className="desktop-only" href="/shop" onClick={(e) => { e.preventDefault(); go('/shop'); }}>Shop</a>
-          <a className="desktop-only" href="/collections" onClick={(e) => { e.preventDefault(); go('/collections'); }}>Collections</a>
-          <a className="desktop-only" href="/story" onClick={(e) => { e.preventDefault(); go('/story'); }}>Atelier</a>
+          {showCollections ? <a className="desktop-only" href="/collections" onClick={(e) => { e.preventDefault(); go('/collections'); }}>Collections</a> : null}
+          {showAtelier ? <a className="desktop-only" href="/story" onClick={(e) => { e.preventDefault(); go('/story'); }}>Atelier</a> : null}
           <button type="button" className="mobile-only" onClick={() => setMenuOpen(true)} style={{ fontFamily: 'var(--mono)', fontSize: 11, letterSpacing: '0.18em', textTransform: 'uppercase' }}>Menu</button>
         </div>
         <div className="wordmark" onClick={() => go('/')} role="link" tabIndex={0}>Marcob.</div>
         <div className="right">
-          <a className="desktop-only" href="/recommend" onClick={(e) => { e.preventDefault(); go('/recommend'); }}>Recommend</a>
+          {showRecommend ? <a className="desktop-only" href="/recommend" onClick={(e) => { e.preventDefault(); go('/recommend'); }}>Recommend</a> : null}
           {user ? <a className="desktop-only" href="/wishlist" onClick={(e) => { e.preventDefault(); go('/wishlist'); }}>Wishlist</a> : null}
           <a className="desktop-only" href={accountPath} onClick={(e) => { e.preventDefault(); go(accountPath); }}>
             {ready && user ? user.name.split(' ')[0] : 'Account'}
@@ -197,9 +202,9 @@ export function Nav({ tone = 'transparent' }) {
         <div style={{ marginTop: 24 }}>
           <a className="item" href="/" onClick={(e) => { e.preventDefault(); go('/'); }}>Home <span className="it">— overview</span></a>
           <a className="item" href="/shop" onClick={(e) => { e.preventDefault(); go('/shop'); }}>Shop <span className="it">— the collection</span></a>
-          <a className="item" href="/collections" onClick={(e) => { e.preventDefault(); go('/collections'); }}>Collections <span className="it">— the archive</span></a>
-          <a className="item" href="/story" onClick={(e) => { e.preventDefault(); go('/story'); }}>Atelier <span className="it">— our house</span></a>
-          <a className="item" href="/recommend" onClick={(e) => { e.preventDefault(); go('/recommend'); }}>Recommend <span className="it">— curated</span></a>
+          {showCollections ? <a className="item" href="/collections" onClick={(e) => { e.preventDefault(); go('/collections'); }}>Collections <span className="it">— the archive</span></a> : null}
+          {showAtelier ? <a className="item" href="/story" onClick={(e) => { e.preventDefault(); go('/story'); }}>Atelier <span className="it">— our house</span></a> : null}
+          {showRecommend ? <a className="item" href="/recommend" onClick={(e) => { e.preventDefault(); go('/recommend'); }}>Recommend <span className="it">— curated</span></a> : null}
           {user ? <a className="item" href="/wishlist" onClick={(e) => { e.preventDefault(); go('/wishlist'); }}>Wishlist <span className="it">— saved</span></a> : null}
           <a className="item" href="/cart" onClick={(e) => { e.preventDefault(); go('/cart'); }}>Bag <span className="it">— {cartCount} items</span></a>
           <a className="item" href={accountPath} onClick={(e) => { e.preventDefault(); go(accountPath); }}>Account <span className="it">— {user ? 'your profile' : 'sign in'}</span></a>

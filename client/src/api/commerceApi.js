@@ -65,8 +65,11 @@ export const apiAdminPatchOrder = (id, body) =>
   request(`/api/admin/orders/${id}`, { method: 'PATCH', body: JSON.stringify(body) });
 export const apiAdminNotifyOrder = (id) =>
   request(`/api/admin/orders/${id}/notify`, { method: 'POST' });
-export const apiCancelOrder = (id, reason) =>
-  request(`/api/orders/${id}/cancel`, { method: 'POST', body: JSON.stringify({ reason: reason || '고객 취소' }) });
+export const apiCancelOrder = (id, reason, ref) =>
+  request(`/api/orders/${id}/cancel`, {
+    method: 'POST',
+    body: JSON.stringify({ reason: reason || '고객 환불 요청', ref: ref || undefined }),
+  });
 
 export const ORDER_STATUSES = [
   'PLACED',
@@ -80,7 +83,7 @@ export const ORDER_STATUSES = [
 
 export const ORDER_STATUS_LABEL = {
   PLACED: '주문',
-  ACCEPTED: '주문접수',
+  ACCEPTED: '주문확인',
   IN_PRODUCTION: '제작',
   SHIPPING: '배송',
   DELIVERED: '배송완료',

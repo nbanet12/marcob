@@ -4,6 +4,8 @@ import {
 import EditablePhotoSlot from '../components/EditablePhotoSlot';
 import HomeStickyShowcase from '../components/HomeStickyShowcase';
 import { useHomeImageEdit, HOME_IMAGE_SLOTS } from '../context/HomeImageEdit';
+import HomeRecentRail, { recentProducts } from '../components/HomeRecentRail';
+import { useMemo } from 'react';
 import { fmtPrice } from '../data';
 import { DEFAULT_HOME } from '../admin/store';
 import { useCatalog } from '../context/CatalogContext';
@@ -26,12 +28,14 @@ const FEATURED_IMAGE_SLOTS = [
 ];
 
 export default function Home() {
-  const { home, appearance, products, getProductsByIds, getProductEditionLabel } = useCatalog();
+  const { home, appearance, settings, products, getProductsByIds, getProductEditionLabel } = useCatalog();
+  const showAtelierSection = settings.homeAtelierSectionEnabled === true;
   const showFeatured = appearance.homeFeaturedVisible === true;
   const showCategories = appearance.homeCategoriesVisible === true;
   const featured = resolveHomeProducts(getProductsByIds, home.featuredProductIds, DEFAULT_HOME.featuredProductIds, products);
   const stickyA = resolveHomeProducts(getProductsByIds, home.stickyShowcaseA, DEFAULT_HOME.stickyShowcaseA, products);
   const stickyB = resolveHomeProducts(getProductsByIds, home.stickyShowcaseB, DEFAULT_HOME.stickyShowcaseB, products);
+  const recent = useMemo(() => recentProducts(products, settings), [products, settings]);
   const { editMode, pickSlot, getImage } = useHomeImageEdit();
   const heroSrc = (editMode && getImage(HOME_IMAGE_SLOTS.hero))
     || String(home.heroImageUrl || '').trim()
@@ -166,7 +170,7 @@ export default function Home() {
       </section> : null}
 
       {/* ===== Atelier banner ===== */}
-      <section style={{ marginTop: 160, padding: '0 var(--gx)' }}>
+      {showAtelierSection ? <section style={{ marginTop: 160, padding: '0 var(--gx)' }}>
         <Reveal>
           <div style={{
             position: 'relative', height: 'clamp(440px, 56vw, 720px)',
@@ -190,7 +194,9 @@ export default function Home() {
             </div>
           </div>
         </Reveal>
-      </section>
+      </section> : null}
+
+      <HomeRecentRail products={recent} />
 
       {/* ===== Categories ===== */}
       {showCategories ? <section className="home-categories-section" style={{ padding: '160px var(--gx) 0' }}>

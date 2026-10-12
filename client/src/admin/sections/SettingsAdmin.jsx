@@ -3,6 +3,7 @@ import { useCallback, useState } from 'react';
 import { cacheApiSnapshot, resetAdminState } from '../store';
 import { CompactField, ToggleRow } from '../components';
 import { useCatalog } from '../../context/CatalogContext';
+import { SHOP_CATEGORIES, SHOP_CATEGORY_LABEL, categoryVisibilityMap, categoryVisible } from '../../lib/storefrontFlags';
 import { useAuth } from '../../context/Auth';
 import { apiAdminPutContent } from '../../api/commerceApi';
 import { useAdminChrome, useAdminHeader } from '../chrome';
@@ -51,6 +52,17 @@ export default function SettingsAdmin() {
     { key: 'bagEnabled', label: '장바구니', hint: 'Save to bag / 장바구니 기능을 켭니다' },
     { key: 'customPageEnabled', label: '커스텀 제작 페이지', hint: '켜면 고객에게 메뉴·신청 페이지를 공개합니다. 끄면 URL 접근과 신규 요청이 차단됩니다.' },
   ];
+
+  const menuToggles = [
+    { key: 'navCollectionsEnabled', label: '메뉴 · Collections', hint: '상단 메뉴와 모바일 메뉴의 콜렉션을 표시합니다.' },
+    { key: 'navAtelierEnabled', label: '메뉴 · Atelier', hint: '상단 메뉴와 모바일 메뉴의 아뜰리에를 표시합니다.' },
+    { key: 'navRecommendEnabled', label: '메뉴 · Recommend', hint: '상단 메뉴와 모바일 메뉴의 추천을 표시합니다.' },
+    { key: 'homeAtelierSectionEnabled', label: '메인 · Visit the atelier', hint: '메인 화면의 Visit the atelier 섹션을 표시합니다.' },
+  ];
+
+  const setCategory = (name, on) => {
+    set('categoryVisibility', { ...categoryVisibilityMap(settings), [name]: on });
+  };
 
   return (
     <form onSubmit={save}>
@@ -121,6 +133,44 @@ export default function SettingsAdmin() {
                 key={t.key}
                 on={settings[t.key] !== false}
                 onClick={() => set(t.key, settings[t.key] === false)}
+                label={t.label}
+                hint={t.hint}
+              />
+            ))}
+          </div>
+        </section>
+        <section className="admin-panel">
+          <div className="admin-panel__head">
+            <span className="admin-panel__title">샵 카테고리</span>
+          </div>
+          <p className="admin-muted" style={{ margin: '0 0 16px', fontSize: 13, color: 'var(--pewter)' }}>
+            끈 카테고리는 샵 필터와 상품 목록에서 숨깁니다. 지금은 목걸이만 열려 있습니다.
+          </p>
+          <div className="admin-panel__body" style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
+            {SHOP_CATEGORIES.map((name) => (
+              <ToggleRow
+                key={name}
+                on={categoryVisible(settings, name)}
+                onClick={() => setCategory(name, !categoryVisible(settings, name))}
+                label={SHOP_CATEGORY_LABEL[name]}
+                hint={name}
+              />
+            ))}
+          </div>
+        </section>
+        <section className="admin-panel">
+          <div className="admin-panel__head">
+            <span className="admin-panel__title">메뉴 · 메인 섹션</span>
+          </div>
+          <p className="admin-muted" style={{ margin: '0 0 16px', fontSize: 13, color: 'var(--pewter)' }}>
+            끄면 메뉴 또는 메인 화면에서만 숨깁니다. 주소로 직접 들어가는 페이지는 그대로입니다.
+          </p>
+          <div className="admin-panel__body" style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
+            {menuToggles.map((t) => (
+              <ToggleRow
+                key={t.key}
+                on={settings[t.key] === true}
+                onClick={() => set(t.key, settings[t.key] !== true)}
                 label={t.label}
                 hint={t.hint}
               />

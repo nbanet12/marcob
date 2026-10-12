@@ -254,9 +254,6 @@ public class OrderService {
         order.setPaymentKey(toss.paymentKey() != null ? toss.paymentKey() : fallbackPaymentKey);
         order.setPaymentMethod(toss.methodLabel());
         order.setPaidAt(Instant.now());
-        if (order.getStatus() == OrderStatus.PLACED) {
-            order.setStatus(OrderStatus.ACCEPTED);
-        }
         order.touch();
         orderRepository.save(order);
 
@@ -359,6 +356,17 @@ public class OrderService {
         if (changed) {
             appUserRepository.save(user);
         }
+    }
+
+    private void requireRefundActor(OrderEntity order, ShopActor actor, String refProof) {
+        if (owns(order, actor)) {
+            return;
+        }
+        String proof = blankToNull(refProof);
+        if (proof != null && proof.equals(order.getRef()) && order.getStatus() == OrderStatus.PLACED) {
+            return;
+        }
+        throw new ResponseStatusException(HttpStatus.NOT_FOUND, "주문을 찾을 수 없습니다.");
     }
 
     private void requireOwned(OrderEntity order, ShopActor actor) {
@@ -518,18 +526,23 @@ public class OrderService {
 
     @Transactional
     public OrderDto cancelForUser(UUID userId, UUID orderId, String reason) {
-        return cancelForActor(ShopActor.member(userId, null), orderId, reason);
+        return cancelForActor(ShopActor.member(userId, null), orderId, reason, null);
     }
 
     @Transactional
     public OrderDto cancelForActor(ShopActor actor, UUID orderId, String reason) {
+        return cancelForActor(actor, orderId, reason, null);
+    }
+
+    @Transactional
+    public OrderDto cancelForActor(ShopActor actor, UUID orderId, String reason, String refProof) {
         OrderEntity order = requireLockedOrder(orderId);
-        requireOwned(order, actor);
+        requireRefundActor(order, actor, refProof);
         if (order.getStatus() == OrderStatus.CANCELLED || order.getStatus() == OrderStatus.REFUNDED) {
             return OrderDto.from(order);
         }
-        if (order.getStatus() != OrderStatus.PLACED && order.getStatus() != OrderStatus.ACCEPTED) {
-            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "제작이 시작된 주문은 문의로 취소해 주세요.");
+        if (order.getStatus() != OrderStatus.PLACED) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "주문확인 이후에는 사이트에서 환불할 수 없습니다. 문의하기로 요청해 주세요.");
         }
         String note = (reason == null || reason.isBlank()) ? "고객 취소" : reason.trim();
         if (order.getPaymentStatus() == PaymentStatus.PAID) {

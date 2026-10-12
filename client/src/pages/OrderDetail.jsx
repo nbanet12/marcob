@@ -29,16 +29,18 @@ export default function OrderDetail({ id }) {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [cancelBusy, setCancelBusy] = useState(false);
-  const [canCancel, setCanCancel] = useState(false);
+  const [canRefund, setCanRefund] = useState(false);
+  const [refundRef, setRefundRef] = useState('');
 
   const load = useCallback(async () => {
     setLoading(true);
     setError('');
-    setCanCancel(false);
+    setCanRefund(false);
+    setRefundRef('');
     try {
       const data = await apiGetOrder(id);
       setOrder(data);
-      setCanCancel(true);
+      setCanRefund(true);
     } catch (ownedErr) {
       const ref = new URLSearchParams(window.location.search).get('ref');
       if (!ref) {
@@ -54,6 +56,8 @@ export default function OrderDetail({ id }) {
           return;
         }
         setOrder(data);
+        setRefundRef(data.ref || ref);
+        setCanRefund(true);
       } catch (err) {
         setError(err.message || '주문을 찾을 수 없습니다.');
         setOrder(null);
@@ -77,14 +81,14 @@ export default function OrderDetail({ id }) {
       ? '불러오는 중…'
       : '주문을 찾을 수 없습니다.';
 
-  const cancel = async () => {
-    if (!window.confirm('이 주문을 취소할까요? 결제가 완료된 경우 환불이 진행됩니다.')) return;
+  const refund = async () => {
+    if (!window.confirm('주문확인 이전이라 환불이 바로 진행됩니다. 결제가 완료된 금액은 결제 수단으로 환불됩니다.')) return;
     setCancelBusy(true);
     setError('');
     try {
-      setOrder(await apiCancelOrder(order.id));
+      setOrder(await apiCancelOrder(order.id, '고객 환불 요청', refundRef));
     } catch (err) {
-      setError(err.message || '취소에 실패했습니다.');
+      setError(err.message || '환불 요청에 실패했습니다.');
     } finally {
       setCancelBusy(false);
     }
@@ -174,20 +178,30 @@ export default function OrderDetail({ id }) {
             <Row label="승인">{formatDateTime(order.paidAt)}</Row>
           </section>
 
+          <section className="receipt-card">
+            <div className="eyebrow receipt-card__head">환불</div>
+            <p className="account-muted" style={{ margin: 0, lineHeight: 1.6 }}>
+              주문 상태가 「주문확인」으로 바뀌기 전에는 환불을 요청하면 결제 금액이 바로 환불됩니다.
+              「주문확인」 이후에는 사이트에서 환불할 수 없으며, 문의하기로 요청해 주세요.
+            </p>
+          </section>
+
           <div className="receipt-actions">
             <button type="button" className="btn ghost" onClick={() => navigate(user ? '/account/orders' : '/orders/lookup')}>
               {user ? '← 주문 목록' : '← 주문 조회'}
             </button>
-            {canCancel && ['PLACED', 'ACCEPTED'].includes(order.status) ? (
-              <button type="button" className="btn ghost" disabled={cancelBusy} onClick={cancel}>
-                {cancelBusy ? '취소 중…' : '주문 취소'}
+            {canRefund && order.status === 'PLACED' ? (
+              <button type="button" className="btn ghost" disabled={cancelBusy} onClick={refund}>
+                {cancelBusy ? '환불 중…' : '환불 요청'}
               </button>
             ) : null}
-            {user ? (
-              <button type="button" className="btn dark" onClick={() => navigate(`/inquiry?orderId=${order.id}`)}>
-                이 주문 문의하기 <span className="arr">→</span>
-              </button>
-            ) : null}
+            <button
+              type="button"
+              className="btn dark"
+              onClick={() => navigate(`/inquiry?orderId=${order.id}&type=REFUND`)}
+            >
+              {order.status === 'PLACED' ? '이 주문 문의하기' : '환불 문의하기'} <span className="arr">→</span>
+            </button>
           </div>
         </div>
       ) : null}

@@ -33,6 +33,7 @@ public class SiteContentService {
             if ("settings".equals(id) && content instanceof ObjectNode settings) {
                 settings.put("footerNewsletterEnabled", false);
                 if (!settings.has("customPageEnabled")) settings.put("customPageEnabled", false);
+                fillStorefrontFlags(settings);
                 if (fillBlankLegal(settings)) {
                     entity.setPayload(objectMapper.writeValueAsString(settings));
                     repository.save(entity);
@@ -57,6 +58,8 @@ public class SiteContentService {
             }
             settings.put("footerNewsletterEnabled", false);
             if (!settings.has("customPageEnabled")) settings.put("customPageEnabled", false);
+            validateStorefrontFlags(settings);
+            fillStorefrontFlags(settings);
         }
         if ("appearance".equals(id)) validateAppearance(body);
         String json;
@@ -122,6 +125,46 @@ public class SiteContentService {
 
     private static boolean inRange(JsonNode value, int min, int max) {
         return value.isIntegralNumber() && value.canConvertToInt() && value.asInt() >= min && value.asInt() <= max;
+    }
+
+    private static final String[] STOREFRONT_FLAGS = {
+            "navCollectionsEnabled", "navAtelierEnabled", "navRecommendEnabled", "homeAtelierSectionEnabled"
+    };
+
+    private static final String[] SHOP_CATEGORIES = {
+            "Rings", "Necklaces", "Earrings", "Bracelets", "Objects"
+    };
+
+    private void validateStorefrontFlags(ObjectNode settings) {
+        for (String key : STOREFRONT_FLAGS) {
+            if (settings.has(key) && !settings.get(key).isBoolean()) {
+                throw new ResponseStatusException(HttpStatus.BAD_REQUEST, key + " must be boolean");
+            }
+        }
+        JsonNode categories = settings.get("categoryVisibility");
+        if (categories == null) return;
+        if (!categories.isObject()) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "categoryVisibility must be an object");
+        }
+        for (String name : SHOP_CATEGORIES) {
+            JsonNode value = categories.get(name);
+            if (value != null && !value.isBoolean()) {
+                throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "categoryVisibility." + name + " must be boolean");
+            }
+        }
+    }
+
+    private void fillStorefrontFlags(ObjectNode settings) {
+        for (String key : STOREFRONT_FLAGS) {
+            if (!settings.has(key)) settings.put(key, false);
+        }
+        JsonNode current = settings.get("categoryVisibility");
+        ObjectNode categories = current instanceof ObjectNode object ? object : settings.putObject("categoryVisibility");
+        for (String name : SHOP_CATEGORIES) {
+            if (!categories.has(name) || !categories.get(name).isBoolean()) {
+                categories.put(name, "Necklaces".equals(name));
+            }
+        }
     }
 
     private boolean fillBlankLegal(ObjectNode settings) {

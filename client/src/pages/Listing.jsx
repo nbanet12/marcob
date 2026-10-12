@@ -5,6 +5,7 @@ import { fmtPrice } from '../data';
 import { useCatalog } from '../context/CatalogContext';
 import { isComingSoon, isPreOrderActive, isPreOrderEnded, isPreOrderUpcoming } from '../lib/productAvailability';
 import { shopProductPath } from '../lib/productRoutes';
+import { categoryVisible, visibleCategories } from '../lib/storefrontFlags';
 
 const PRICE_BANDS = [
   { id: 'All', label: 'All prices' },
@@ -14,7 +15,7 @@ const PRICE_BANDS = [
 ];
 
 export default function Listing() {
-  const { products: PRODUCTS, getProductEditionLabel } = useCatalog();
+  const { products: PRODUCTS, settings, getProductEditionLabel } = useCatalog();
   const [cat, setCat] = useState('All');
   const [sort, setSort] = useState('Newest');
   const [matFilter, setMatFilter] = useState('All');
@@ -22,18 +23,24 @@ export default function Listing() {
   const [editionFilter, setEditionFilter] = useState('All');
   const [openExtra, setOpenExtra] = useState(null);
 
-  const cats = ['All', 'Rings', 'Necklaces', 'Earrings', 'Bracelets', 'Objects'];
+  const openCategories = useMemo(() => visibleCategories(settings), [settings]);
+  const listed = useMemo(
+    () => PRODUCTS.filter((p) => categoryVisible(settings, p.cat)),
+    [PRODUCTS, settings],
+  );
+  const activeCat = cat !== 'All' && openCategories.includes(cat) ? cat : 'All';
+  const cats = ['All', ...openCategories];
   const sorts = ['Newest', 'Price ↑', 'Price ↓'];
   const materials = useMemo(
-    () => ['All', ...new Set(PRODUCTS.map((p) => p.mat).filter(Boolean))],
-    [PRODUCTS],
+    () => ['All', ...new Set(listed.map((p) => p.mat).filter(Boolean))],
+    [listed],
   );
   const editions = useMemo(
-    () => ['All', ...new Set(PRODUCTS.map((p) => getProductEditionLabel(p)).filter(Boolean))],
-    [PRODUCTS, getProductEditionLabel],
+    () => ['All', ...new Set(listed.map((p) => getProductEditionLabel(p)).filter(Boolean))],
+    [listed, getProductEditionLabel],
   );
 
-  let items = cat === 'All' ? PRODUCTS : PRODUCTS.filter((p) => p.cat === cat);
+  let items = activeCat === 'All' ? listed : listed.filter((p) => p.cat === activeCat);
   if (matFilter !== 'All') items = items.filter((p) => p.mat === matFilter);
   if (priceFilter !== 'All') {
     const band = PRICE_BANDS.find((b) => b.id === priceFilter);
@@ -56,7 +63,7 @@ export default function Listing() {
             </h1>
           </div>
           <div className="listing-head-right">
-            <div className="eyebrow" style={{ marginBottom: 8 }}>{items.length} of {PRODUCTS.length} shown</div>
+            <div className="eyebrow" style={{ marginBottom: 8 }}>{items.length} of {listed.length} shown</div>
           </div>
         </div>
       </section>
@@ -65,8 +72,8 @@ export default function Listing() {
         <div className="filter-rail__row">
           <div className="chip-row filter-rail__cats">
             {cats.map((c) => (
-              <button key={c} className={`chip ${cat === c ? 'active' : ''}`} onClick={() => setCat(c)}>
-                {c}{c === 'All' ? ` · ${PRODUCTS.length}` : ''}
+              <button key={c} className={`chip ${activeCat === c ? 'active' : ''}`} onClick={() => setCat(c)}>
+                {c}{c === 'All' ? ` · ${listed.length}` : ''}
               </button>
             ))}
           </div>

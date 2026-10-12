@@ -12,7 +12,6 @@ export default function PdpDetailStack({ product, details }) {
           <PdpImage
             image={img}
             alt={`${product.name} — ${img.label || `detail ${i + 1}`}`}
-            caption={img.label || `Detail ${String(i + 1).padStart(2, '0')}`}
           />
         </Reveal>
       ))}
