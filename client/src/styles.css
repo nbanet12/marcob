@@ -84,6 +84,7 @@ html, body {
   text-rendering: optimizeLegibility;
   letter-spacing: 0.005em;
   scroll-behavior: smooth;
+  overflow-anchor: none;
 }
 body {
   scrollbar-width: none;

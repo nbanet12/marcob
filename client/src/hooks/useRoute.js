@@ -1,4 +1,4 @@
-import { useState, useEffect, createElement } from 'react';
+import { useState, useEffect, useLayoutEffect, createElement } from 'react';
 
 function normalizePath(path) {
   if (!path || path === '/') return '/';
@@ -18,6 +18,20 @@ function parseLocation() {
   return { path: pathname === '/' ? '/' : pathname, parts };
 }
 
+function scrollPageToTop() {
+  const root = document.documentElement;
+  const previous = root.style.scrollBehavior;
+  root.style.scrollBehavior = 'auto';
+  root.scrollTop = 0;
+  document.body.scrollTop = 0;
+  window.scrollTo(0, 0);
+  root.style.scrollBehavior = previous;
+}
+
+if (typeof window !== 'undefined' && 'scrollRestoration' in window.history) {
+  window.history.scrollRestoration = 'manual';
+}
+
 export const navigate = (path, { replace = false } = {}) => {
   const raw = path.startsWith('/') ? path : `/${path}`;
   const qIndex = raw.indexOf('?');
@@ -26,7 +40,7 @@ export const navigate = (path, { replace = false } = {}) => {
   const next = pathname + search;
   const current = `${window.location.pathname}${window.location.search}`;
   if (next === current && !replace) {
-    window.scrollTo({ top: 0, behavior: 'instant' in window ? 'instant' : 'auto' });
+    scrollPageToTop();
     return;
   }
   if (replace) window.history.replaceState(null, '', next);
@@ -61,12 +75,14 @@ export function Link({ to, className, children, onClick, ...rest }) {
 export function useRoute() {
   const [route, setRoute] = useState(parseLocation);
   useEffect(() => {
-    const on = () => {
-      setRoute(parseLocation());
-      window.scrollTo({ top: 0, behavior: 'instant' in window ? 'instant' : 'auto' });
-    };
+    const on = () => setRoute(parseLocation());
     window.addEventListener('popstate', on);
     return () => window.removeEventListener('popstate', on);
   }, []);
+  useLayoutEffect(() => {
+    scrollPageToTop();
+    const id = requestAnimationFrame(() => scrollPageToTop());
+    return () => cancelAnimationFrame(id);
+  }, [route.path]);
   return route;
 }
