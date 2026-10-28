@@ -1,4 +1,4 @@
-import { useState, useEffect, useCallback } from 'react';
+import { useState, useEffect, useCallback, useRef } from 'react';
 import { navigate } from '../../hooks/useRoute';
 import {
   getAdminState,
@@ -116,6 +116,10 @@ export default function ProductsAdmin({ editId }) {
       || (apiStatus === 'local' ? fallback.products.find((p) => String(p.idx) === String(editId) || p.id === editId) : null)
     : null;
   const [form, setForm] = useState(null);
+  const savedIdx = useRef(null);
+  const saveLock = useRef(false);
+  const createLock = useRef(null);
+  const formRoute = useRef(editId);
 
   useAdminHeader({
     count: editId ? '' : `${products.length}개`,
@@ -165,9 +169,21 @@ export default function ProductsAdmin({ editId }) {
   useEffect(() => { loadProducts(); }, [loadProducts, liveRevision]);
 
   useEffect(() => {
-    if (editId === 'new') setForm(initForm({ ...NEW_PRODUCT }));
-    else if (editing) setForm(initForm(editing));
-    else setForm(null);
+    if (formRoute.current !== editId) {
+      formRoute.current = editId;
+      savedIdx.current = null;
+    }
+    if (editId === 'new') {
+      if (savedIdx.current != null) return;
+      setForm(initForm({ ...NEW_PRODUCT }));
+      return;
+    }
+    if (editing) {
+      savedIdx.current = editing.idx ?? null;
+      setForm(initForm(editing));
+      return;
+    }
+    setForm(null);
   }, [editId, editing]);
 
   const syncLocalStore = (list) => {
@@ -213,22 +229,28 @@ export default function ProductsAdmin({ editId }) {
 
   const saveProduct = async (e) => {
     e.preventDefault();
+    if (saveLock.current) return;
+    saveLock.current = true;
     setSaveError('');
     const p = buildPayload(form);
     if (p.preOrder) {
       if (!p.preOrderStartAt || !p.preOrderEndAt) {
         setSaveError('프리오더 상품은 접수 시작·종료 시각을 모두 입력하세요.');
+        saveLock.current = false;
         return;
       }
       if (new Date(p.preOrderEndAt) <= new Date(p.preOrderStartAt)) {
         setSaveError('프리오더 종료 시각은 시작 시각보다 뒤여야 합니다.');
+        saveLock.current = false;
         return;
       }
     }
     if (isAdmin && apiStatus.startsWith('api')) {
       try {
+        if (createLock.current) await createLock.current;
         const body = productToApiBody(p);
-        if (editing?.idx != null) await apiAdminUpdateProduct(editing.idx, body);
+        const existingIdx = savedIdx.current ?? form.idx ?? editing?.idx;
+        if (existingIdx != null) await apiAdminUpdateProduct(existingIdx, body);
         else await apiAdminCreateProduct(body);
         await loadProducts();
         syncLocalStore(await apiFetchProducts().catch(() => products));
@@ -237,6 +259,8 @@ export default function ProductsAdmin({ editId }) {
       } catch (err) {
         setSaveError(err.message);
         return;
+      } finally {
+        saveLock.current = false;
       }
     }
 
@@ -260,6 +284,7 @@ export default function ProductsAdmin({ editId }) {
       return { ...s, products: next, inventory };
     });
     navigate(`${ADMIN_BASE}/products`);
+    saveLock.current = false;
   };
 
   const deleteProduct = async (idx) => {
@@ -290,14 +315,25 @@ export default function ProductsAdmin({ editId }) {
     }
 
     const body = productToApiBody(p);
-    if (form.idx != null) {
-      await apiAdminUpdateProduct(form.idx, body);
-      return form.idx;
+    const existingIdx = savedIdx.current ?? form.idx;
+    if (existingIdx != null) {
+      await apiAdminUpdateProduct(existingIdx, body);
+      return existingIdx;
     }
-    const created = await apiAdminCreateProduct(body);
-    setForm((f) => ({ ...f, idx: created.idx, id: created.id }));
-    await loadProducts();
-    return created.idx;
+    if (createLock.current) return createLock.current;
+    const creating = (async () => {
+      const created = await apiAdminCreateProduct(body);
+      savedIdx.current = created.idx;
+      setForm((f) => ({ ...f, idx: created.idx, id: created.id }));
+      await loadProducts();
+      return created.idx;
+    })();
+    createLock.current = creating;
+    try {
+      return await creating;
+    } finally {
+      createLock.current = null;
+    }
   };
 
   const productToApiPayload = (product, overrides = {}) => {

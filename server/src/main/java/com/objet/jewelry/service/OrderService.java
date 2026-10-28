@@ -289,23 +289,33 @@ public class OrderService {
     public OrderDto failUnpaidOrder(ShopActor actor, FailPaymentRequest request) {
         OrderEntity order = orderRepository.lockByRef(request.orderId())
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "주문을 찾을 수 없습니다."));
-        requireOwned(order, actor);
         if (order.getPaymentStatus() == PaymentStatus.PAID) {
             return OrderDto.from(order);
         }
-        if (order.getPaymentStatus() == PaymentStatus.PENDING) {
+        if (owns(order, actor) || order.getPaymentStatus() == PaymentStatus.PENDING) {
             log.warn("payment failed orderId={} code={} message={}",
                     request.orderId(), request.code(), request.message());
-            restoreStock(order);
-            order.setPaymentStatus(PaymentStatus.FAILED);
-            order.setStatus(OrderStatus.CANCELLED);
-            if (request.message() != null && !request.message().isBlank() && (order.getNote() == null || order.getNote().isBlank())) {
-                order.setNote("결제 실패: " + request.message());
-            }
-            order.touch();
-            orderRepository.save(order);
+            releasePendingStock(order, request.message());
         }
         return OrderDto.from(order);
+    }
+
+    @Transactional
+    public void releaseUnpaidByRef(String orderId, String reason) {
+        if (orderId == null || orderId.isBlank()) return;
+        orderRepository.lockByRef(orderId).ifPresent(order -> releasePendingStock(order, reason));
+    }
+
+    private void releasePendingStock(OrderEntity order, String reason) {
+        if (order.getPaymentStatus() != PaymentStatus.PENDING) return;
+        restoreStock(order);
+        order.setPaymentStatus(PaymentStatus.FAILED);
+        order.setStatus(OrderStatus.CANCELLED);
+        if (reason != null && !reason.isBlank() && (order.getNote() == null || order.getNote().isBlank())) {
+            order.setNote("결제 실패: " + reason.trim());
+        }
+        order.touch();
+        orderRepository.save(order);
     }
 
     private void cancelUnpaidPending(UUID userId) {
@@ -404,6 +414,7 @@ public class OrderService {
                         size.setQuantity(size.getQuantity() + item.getQuantity()));
                 productRepository.save(product);
             });
+            item.releaseInventoryReservation();
         }
     }
 

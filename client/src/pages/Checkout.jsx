@@ -8,7 +8,7 @@ import TermsViewer from '../components/TermsViewer';
 import { CHECKOUT_TERMS } from '../content/checkoutTerms';
 import { AuthLoading, useAuth } from '../context/Auth';
 import { fmtPrice } from '../data';
-import { apiGetCart, apiCreateOrder, apiPaymentConfig, apiQuoteOrder } from '../api/commerceApi';
+import { apiGetCart, apiCreateOrder, apiPaymentConfig, apiQuoteOrder, apiFailPayment } from '../api/commerceApi';
 import { buyNowLines, readBuyNowItem } from '../lib/buyNow';
 import { defaultAddressLabel, formatShippingAddress, hasDefaultAddress } from '../lib/format';
 import { startTossPayment } from '../lib/toss';
@@ -154,6 +154,19 @@ export default function Checkout() {
       return;
     }
     setSubmitting(true);
+    let createdRef = '';
+    const releaseUnpaid = async (message) => {
+      if (!createdRef) return;
+      try {
+        await apiFailPayment({
+          orderId: createdRef,
+          code: 'PAY_REQUEST_FAILED',
+          message: message || '결제 요청이 완료되지 않았습니다.',
+        });
+      } catch {
+        /* 이미 취소됐거나 서버가 재고를 되돌린 경우 */
+      }
+    };
     try {
       const shippingAddress = formatShippingAddress({
         zip: form.zip,
@@ -187,6 +200,7 @@ export default function Checkout() {
         body.fromCart = true;
       }
       const order = await apiCreateOrder(body);
+      createdRef = order.ref || '';
       if (user && (form.saveAsDefault || !user.phone)) {
         try { await refreshUser(); } catch { /* checkout can continue */ }
       }
@@ -195,6 +209,8 @@ export default function Checkout() {
         if (buyNow) setQuotedItems(order.items.map((it) => ({ ...it, size: it.sizeLabel, material: it.materialLabel, gemstone: it.gemstoneLabel, price: it.unitPrice })));
         else setCart({ items: order.items, totalAmount: order.totalAmount });
         setError('상품 가격이 변경되었습니다. 변경된 주문 금액을 확인한 뒤 결제를 다시 진행해 주세요.');
+        await releaseUnpaid('주문 금액이 변경되어 결제를 취소했습니다.');
+        createdRef = '';
         return;
       }
       const config = await apiPaymentConfig();
@@ -209,6 +225,7 @@ export default function Checkout() {
         },
       });
     } catch (err) {
+      await releaseUnpaid(err.message);
       setError(err.message || '결제 요청에 실패했습니다.');
     } finally {
       setSubmitting(false);

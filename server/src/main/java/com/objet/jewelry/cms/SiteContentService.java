@@ -33,8 +33,8 @@ public class SiteContentService {
             if ("settings".equals(id) && content instanceof ObjectNode settings) {
                 settings.put("footerNewsletterEnabled", false);
                 if (!settings.has("customPageEnabled")) settings.put("customPageEnabled", false);
-                fillStorefrontFlags(settings);
-                if (fillBlankLegal(settings)) {
+                boolean storefrontChanged = fillStorefrontFlags(settings);
+                if (storefrontChanged || fillBlankLegal(settings)) {
                     entity.setPayload(objectMapper.writeValueAsString(settings));
                     repository.save(entity);
                 }
@@ -154,17 +154,33 @@ public class SiteContentService {
         }
     }
 
-    private void fillStorefrontFlags(ObjectNode settings) {
+    private boolean fillStorefrontFlags(ObjectNode settings) {
+        boolean changed = false;
         for (String key : STOREFRONT_FLAGS) {
-            if (!settings.has(key)) settings.put(key, false);
+            if (!settings.has(key)) {
+                settings.put(key, false);
+                changed = true;
+            }
         }
         JsonNode current = settings.get("categoryVisibility");
         ObjectNode categories = current instanceof ObjectNode object ? object : settings.putObject("categoryVisibility");
+        if (!(current instanceof ObjectNode)) changed = true;
+        boolean reviewPreset = true;
         for (String name : SHOP_CATEGORIES) {
-            if (!categories.has(name) || !categories.get(name).isBoolean()) {
-                categories.put(name, "Necklaces".equals(name));
+            JsonNode value = categories.get(name);
+            boolean necklacesOnly = "Necklaces".equals(name);
+            if (value == null || !value.isBoolean() || value.asBoolean() != necklacesOnly) {
+                reviewPreset = false;
+                break;
             }
         }
+        for (String name : SHOP_CATEGORIES) {
+            if (reviewPreset || !categories.has(name) || !categories.get(name).isBoolean()) {
+                categories.put(name, true);
+                changed = true;
+            }
+        }
+        return changed;
     }
 
     private boolean fillBlankLegal(ObjectNode settings) {

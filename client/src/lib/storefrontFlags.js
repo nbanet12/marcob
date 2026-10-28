@@ -15,7 +15,7 @@ export function categoryVisibilityMap(settings) {
     if (raw && typeof raw === 'object' && typeof raw[name] === 'boolean') {
       map[name] = raw[name];
     } else {
-      map[name] = name === 'Necklaces';
+      map[name] = true;
     }
   });
   return map;

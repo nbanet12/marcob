@@ -144,7 +144,7 @@ export default function SettingsAdmin() {
             <span className="admin-panel__title">샵 카테고리</span>
           </div>
           <p className="admin-muted" style={{ margin: '0 0 16px', fontSize: 13, color: 'var(--pewter)' }}>
-            끈 카테고리는 샵 필터와 상품 목록에서 숨깁니다. 지금은 목걸이만 열려 있습니다.
+            끈 카테고리는 샵 필터와 상품 목록에서 숨깁니다.
           </p>
           <div className="admin-panel__body" style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
             {SHOP_CATEGORIES.map((name) => (

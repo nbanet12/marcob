@@ -60,11 +60,11 @@ public final class SiteContentDefaults {
               "navRecommendEnabled": false,
               "homeAtelierSectionEnabled": false,
               "categoryVisibility": {
-                "Rings": false,
+                "Rings": true,
                 "Necklaces": true,
-                "Earrings": false,
-                "Bracelets": false,
-                "Objects": false
+                "Earrings": true,
+                "Bracelets": true,
+                "Objects": true
               },
               "contactEmail": "hello@marcob.studio",
               "hostingProvider": "Vercel (웹), Amazon Web Services (API·DB)",

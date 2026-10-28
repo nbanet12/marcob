@@ -66,6 +66,7 @@ public class OrderItemEntity {
     public long getSizePrice() { return sizePrice; }
     public long getGemstonePrice() { return gemstonePrice; }
     public boolean isInventoryReserved() { return inventoryReserved; }
+    public void releaseInventoryReservation() { inventoryReserved = false; }
 
     @Column(length = 24)
     private String engraving;

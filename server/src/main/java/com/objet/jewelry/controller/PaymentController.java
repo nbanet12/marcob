@@ -73,7 +73,10 @@ public class PaymentController {
         String status = TossWebhookPayload.status(body);
         log.info("toss webhook event={} orderId={} status={}", eventType, orderId, status);
 
-        if (eventType != null && eventType.toUpperCase(java.util.Locale.ROOT).contains("CANCEL")) {
+        if (isPaymentFailure(eventType, status)) {
+            if (orderId != null) {
+                orderService.releaseUnpaidByRef(orderId, status != null ? status : eventType);
+            }
             return ResponseEntity.ok().build();
         }
         if (paymentKey == null || orderId == null) {
@@ -95,5 +98,14 @@ public class PaymentController {
             throw ex;
         }
         return ResponseEntity.ok().build();
+    }
+
+    private static boolean isPaymentFailure(String eventType, String status) {
+        String event = eventType == null ? "" : eventType.toUpperCase(java.util.Locale.ROOT);
+        String pay = status == null ? "" : status.toUpperCase(java.util.Locale.ROOT);
+        if (event.contains("CANCEL") || event.contains("FAIL") || event.contains("ABORT") || event.contains("EXPIRE")) {
+            return true;
+        }
+        return "CANCELED".equals(pay) || "ABORTED".equals(pay) || "EXPIRED".equals(pay);
     }
 }
