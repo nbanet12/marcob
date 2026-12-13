@@ -5,7 +5,7 @@ import { CompactField, ToggleRow } from '../components';
 import { useCatalog } from '../../context/CatalogContext';
 import { SHOP_CATEGORIES, SHOP_CATEGORY_LABEL, categoryVisibilityMap, categoryVisible } from '../../lib/storefrontFlags';
 import { useAuth } from '../../context/Auth';
-import { apiAdminPutContent } from '../../api/commerceApi';
+import { apiAdminPutContent, apiAdminTestMail } from '../../api/commerceApi';
 import { useAdminChrome, useAdminHeader } from '../chrome';
 
 export default function SettingsAdmin() {
@@ -15,6 +15,39 @@ export default function SettingsAdmin() {
   const [settings, setSettings, { remoteChanged, markSaved, acceptRemote }] = useAdminDraft({ ...liveSettings });
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState('');
+  const [mailBusy, setMailBusy] = useState('');
+  const [mailNote, setMailNote] = useState('');
+
+  const mailTests = [
+    ['PAID', '결제 완료'],
+    ['PLACED', '주문 접수'],
+    ['ACCEPTED', '주문 확인'],
+    ['IN_PRODUCTION', '제작 중'],
+    ['SHIPPING', '출고'],
+    ['DELIVERED', '배송 완료'],
+    ['CANCELLED', '주문 취소'],
+    ['REFUNDED', '환불'],
+  ];
+
+  const sendTestMail = async (kind, label) => {
+    setMailBusy(kind);
+    setMailNote('');
+    try {
+      const result = await apiAdminTestMail(kind);
+      const text = result.sent
+        ? `${result.label || label} 메일을 ${result.to}로 보냈습니다.`
+        : (result.detail || '보내지 못했습니다.');
+      setMailNote(text);
+      showToast(result.sent ? '테스트 메일을 보냈습니다' : text);
+      if (result.sent) addLog(`${label} 테스트 메일 발송`);
+    } catch (err) {
+      const text = err.message || '테스트 메일을 보내지 못했습니다.';
+      setMailNote(text);
+      showToast(text);
+    } finally {
+      setMailBusy('');
+    }
+  };
 
 
   const set = (key, val) => setSettings((s) => ({ ...s, [key]: val }));
@@ -176,6 +209,30 @@ export default function SettingsAdmin() {
               />
             ))}
           </div>
+        </section>
+        <section className="admin-panel">
+          <div className="admin-panel__head">
+            <span className="admin-panel__title">알림 메일</span>
+          </div>
+          <p className="admin-muted" style={{ margin: 0, padding: '12px 14px 4px', fontSize: 13, color: 'var(--pewter)' }}>
+            버튼마다 해당 템플릿의 샘플 주문을 운영 메일로 보냅니다. 고객에게는 가지 않습니다.
+          </p>
+          <div className="admin-mail-tests">
+            {mailTests.map(([kind, label]) => (
+              <div className="admin-mail-test" key={kind}>
+                <span>{label}</span>
+                <button
+                  type="button"
+                  className="admin-btn admin-btn--sm"
+                  disabled={Boolean(mailBusy)}
+                  onClick={() => sendTestMail(kind, label)}
+                >
+                  {mailBusy === kind ? '보내는 중…' : '테스트'}
+                </button>
+              </div>
+            ))}
+          </div>
+          {mailNote ? <p className="admin-mail-test__note" role="status">{mailNote}</p> : null}
         </section>
       </div>
       <div className="admin-actions" style={{ marginTop: 16 }}>

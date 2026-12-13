@@ -10,7 +10,6 @@ import com.objet.jewelry.catalog.ProductPurchaseRules;
 import com.objet.jewelry.catalog.ProductRepository;
 import com.objet.jewelry.notification.NotificationService;
 import com.objet.jewelry.order.AdminOrderUpdateRequest;
-import com.objet.jewelry.order.CarrierTracking;
 import com.objet.jewelry.order.CreateOrderRequest;
 import com.objet.jewelry.order.EngravingRules;
 import com.objet.jewelry.order.OrderDto;
@@ -264,7 +263,7 @@ public class OrderService {
                 cartRepository.deleteAllByGuestKey(order.getGuestKey());
             }
         }
-        notificationService.notifyPaid(order.getRef(), order.getCustomerEmail(), order.getTotalAmount());
+        notificationService.notifyPaid(order);
         return OrderDto.from(order);
     }
 
@@ -568,7 +567,7 @@ public class OrderService {
         order.setNote(note);
         order.touch();
         orderRepository.save(order);
-        notificationService.notifyCancelled(order.getRef(), order.getCustomerEmail(), order.getStatus().name());
+        notificationService.notifyCancelled(order);
         return OrderDto.from(order);
     }
 
@@ -588,14 +587,7 @@ public class OrderService {
         if (order.getStatus() != OrderStatus.SHIPPING && order.getStatus() != OrderStatus.DELIVERED) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "배송 중인 주문만 알림을 보낼 수 있습니다.");
         }
-        notificationService.notifyShipped(
-                order.getRef(),
-                order.getCustomerEmail(),
-                order.getCustomerPhone(),
-                order.getCarrier(),
-                order.getTrackingNumber(),
-                CarrierTracking.trackingUrl(order.getCarrier(), order.getTrackingNumber())
-        );
+        notificationService.notifyShipped(order);
         order.setNotifiedShipped(true);
         order.touch();
         return OrderDto.from(orderRepository.save(order));
@@ -631,14 +623,7 @@ public class OrderService {
             }
             order.setStatus(target);
             if (!order.isNotifiedShipped()) {
-                notificationService.notifyShipped(
-                        order.getRef(),
-                        order.getCustomerEmail(),
-                        order.getCustomerPhone(),
-                        order.getCarrier(),
-                        order.getTrackingNumber(),
-                        CarrierTracking.trackingUrl(order.getCarrier(), order.getTrackingNumber())
-                );
+                notificationService.notifyShipped(order);
                 order.setNotifiedShipped(true);
             }
             return;
@@ -647,16 +632,17 @@ public class OrderService {
             refundPaidIfNeeded(order, "관리자 취소");
             restoreStock(order);
             order.setStatus(target);
-            notificationService.notifyCancelled(order.getRef(), order.getCustomerEmail(), target.name());
+            notificationService.notifyCancelled(order);
             return;
         }
         if (target == OrderStatus.REFUNDED) {
             refundPaidIfNeeded(order, "관리자 환불");
             order.setStatus(target);
-            notificationService.notifyCancelled(order.getRef(), order.getCustomerEmail(), target.name());
+            notificationService.notifyCancelled(order);
             return;
         }
         order.setStatus(target);
+        notificationService.notifyStatus(order);
     }
 
     private static boolean canAutoShip(OrderEntity order) {

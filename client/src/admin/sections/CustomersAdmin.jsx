@@ -1,5 +1,5 @@
 import { useAdminLiveRevision } from '../useAdminLive';
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { navigate } from '../../hooks/useRoute';
 import { AdminLoading, AdminPill, AdminSearch, CompactField } from '../components';
 import {
@@ -50,6 +50,7 @@ export default function CustomersAdmin() {
   const [orders, setOrders] = useState([]);
   const [queue, setQueue] = useState([]);
   const [loading, setLoading] = useState(true);
+  const listLoaded = useRef(false);
   const [error, setError] = useState('');
   const [query, setQuery] = useState('');
   const [busyId, setBusyId] = useState(null);
@@ -62,7 +63,7 @@ export default function CustomersAdmin() {
   const liveRevision = useAdminLiveRevision(dirty || profileSaving);
 
   const load = useCallback(async () => {
-    setLoading(true);
+    if (!listLoaded.current) setLoading(true);
     setError('');
     try {
       const [list, orderList, inquiries, customs] = await Promise.all([
@@ -81,6 +82,7 @@ export default function CustomersAdmin() {
     } catch (err) {
       setError(err.message || '회원 목록을 불러오지 못했습니다.');
     } finally {
+      listLoaded.current = true;
       setLoading(false);
     }
   }, []);

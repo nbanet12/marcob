@@ -3,18 +3,43 @@ import { fmtPrice } from '../data';
 import { useCatalog } from '../context/CatalogContext';
 import { resolveHomeImage } from '../assets/homeImages';
 import ProductThumbnail from './ProductThumbnail';
+import ResponsiveFrame from './ResponsiveFrame';
 import { shopProductPath } from '../lib/productRoutes';
+import { frameFlags, stickyFrameStyle } from '../lib/homeFrame';
 
-export default function HomeStickyShowcase({ reversed = false, products, visualKey = 'a', imageUrl, eyebrow }) {
+export default function HomeStickyShowcase({
+  reversed = false,
+  products,
+  visualKey = 'a',
+  imageUrl,
+  mobileImageUrl,
+  frame = {},
+  eyebrow,
+}) {
   const { getProductEditionLabel } = useCatalog();
   const bannerSrc = resolveHomeImage(visualKey === 'b' ? 'sticky-b' : 'sticky-a', imageUrl);
+  const mobileSrc = resolveHomeImage(visualKey === 'b' ? 'sticky-b' : 'sticky-a', mobileImageUrl);
   const items = Array.isArray(products) ? products : [];
+  const flags = frameFlags(
+    visualKey === 'b' ? frame.stickyRatioB : frame.stickyRatioA,
+    visualKey === 'b' ? frame.stickyRatioBMobile : frame.stickyRatioAMobile,
+  );
 
   return (
     <section className={`home-sticky-row${reversed ? ' home-sticky-row--flip' : ''}`}>
       <div className="home-sticky-row__inner">
-        <aside className="home-sticky-row__visual" aria-hidden="true">
-          <img className="home-sticky-row__visual-img" src={bannerSrc} alt="" loading="lazy" decoding="async" />
+        <aside
+          className="home-sticky-row__visual"
+          style={stickyFrameStyle(frame, visualKey)}
+          data-ratio={flags['data-ratio']}
+          data-ratio-mobile={flags['data-ratio-mobile']}
+          aria-hidden="true"
+        >
+          <ResponsiveFrame
+            webSrc={bannerSrc}
+            mobileSrc={mobileImageUrl ? mobileSrc : ''}
+            imgClassName="home-sticky-row__visual-img"
+          />
           <div className="home-sticky-row__visual-grain" />
           {eyebrow && <span className="eyebrow home-sticky-row__visual-label">{eyebrow}</span>}
         </aside>

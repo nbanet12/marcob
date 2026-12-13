@@ -1,5 +1,5 @@
 import { useAdminLiveRevision } from '../useAdminLive';
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { apiAdminPlacements, apiAdminReplacePlacements } from '../../api/commerceApi';
 import { apiFetchProducts } from '../../api/catalogApi';
 import { AdminChip, CompactField, AdminLoading } from '../components';
@@ -49,6 +49,7 @@ export default function PlacementsAdmin() {
   const [saved, setSaved] = useState(false);
   const [newLayerName, setNewLayerName] = useState('');
   const [baseline, setBaseline] = useState('{}');
+  const loadedPage = useRef(null);
   const liveRevision = useAdminLiveRevision(JSON.stringify(layers) !== baseline || saving);
 
   const productName = useMemo(() => {
@@ -58,9 +59,10 @@ export default function PlacementsAdmin() {
   }, [products]);
 
   const load = useCallback(async (targetPage) => {
-    setLoading(true);
+    const background = loadedPage.current === targetPage;
+    if (!background) setLoading(true);
     setError('');
-    setSaved(false);
+    if (!background) setSaved(false);
     try {
       const items = await apiAdminPlacements(targetPage);
       const next = groupByLayer(items);
@@ -69,6 +71,7 @@ export default function PlacementsAdmin() {
     } catch (err) {
       setError(err.message || '진열 정보를 불러오지 못했습니다.');
     } finally {
+      loadedPage.current = targetPage;
       setLoading(false);
     }
   }, []);

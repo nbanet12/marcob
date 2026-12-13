@@ -1,17 +1,14 @@
 package com.objet.jewelry.notification;
 
+import com.objet.jewelry.order.OrderEntity;
+
 public interface NotificationService {
 
-    void notifyPaid(String orderRef, String email, long amount);
+    void notifyPaid(OrderEntity order);
 
-    void notifyShipped(
-            String orderRef,
-            String email,
-            String phone,
-            String carrier,
-            String trackingNumber,
-            String trackingUrl
-    );
+    void notifyShipped(OrderEntity order);
 
-    void notifyCancelled(String orderRef, String email, String status);
+    void notifyCancelled(OrderEntity order);
+
+    void notifyStatus(OrderEntity order);
 }

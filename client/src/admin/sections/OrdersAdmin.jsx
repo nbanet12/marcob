@@ -1,6 +1,6 @@
 import { useAdminLiveRevision } from '../useAdminLive';
 import { selectionSummary } from '../../lib/productOptions';
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { navigate } from '../../hooks/useRoute';
 import {
   apiAdminOrders,
@@ -56,7 +56,7 @@ export default function OrdersAdmin({ viewId }) {
   const [orders, setOrders] = useState([]);
   const [listLoading, setListLoading] = useState(true);
   const [listError, setListError] = useState('');
-  const [view, setView] = useState('todo');
+  const [view, setView] = useState('all');
   const [query, setQuery] = useState('');
 
   const [order, setOrder] = useState(null);
@@ -64,26 +64,30 @@ export default function OrdersAdmin({ viewId }) {
   const [detailLoading, setDetailLoading] = useState(false);
   const [saveError, setSaveError] = useState('');
   const [saving, setSaving] = useState(false);
+  const listLoaded = useRef(false);
+  const detailId = useRef(null);
 
   const dirty = !!form && !!order && Object.entries(form).some(([key, value]) => value !== (order[key] || ''));
   const liveRevision = useAdminLiveRevision(dirty || saving);
 
   const loadList = useCallback(async () => {
-    setListLoading(true);
+    if (!listLoaded.current) setListLoading(true);
     setListError('');
     try {
       setOrders(await apiAdminOrders());
     } catch (err) {
       setListError(err.message || '주문을 불러오지 못했습니다.');
     } finally {
+      listLoaded.current = true;
       setListLoading(false);
     }
   }, []);
 
   const loadDetail = useCallback(async (id) => {
-    setDetailLoading(true);
+    if (detailId.current !== id) setDetailLoading(true);
     try {
       const data = await apiAdminOrder(id);
+      detailId.current = id;
       setOrder(data);
       setForm({
         status: data.status,
@@ -104,7 +108,11 @@ export default function OrdersAdmin({ viewId }) {
   useEffect(() => { loadList(); }, [loadList, liveRevision]);
   useEffect(() => {
     if (viewId) loadDetail(viewId);
-    else { setOrder(null); setForm(null); }
+    else {
+      detailId.current = null;
+      setOrder(null);
+      setForm(null);
+    }
   }, [viewId, loadDetail, liveRevision]);
 
   const rows = useMemo(() => {
@@ -162,7 +170,7 @@ export default function OrdersAdmin({ viewId }) {
   };
 
   if (listLoading) return <AdminLoading label="주문 불러오는 중…" />;
-  if (listError) {
+  if (listError && orders.length === 0) {
     return (
       <div className="admin-alert admin-alert--error">
         {listError}
@@ -175,6 +183,7 @@ export default function OrdersAdmin({ viewId }) {
 
   return (
     <>
+      {listError ? <div className="admin-alert admin-alert--error" style={{ marginBottom: 12 }}>{listError}</div> : null}
       <div className="admin-filter-row">
         {[
           ['todo', '처리 필요'],

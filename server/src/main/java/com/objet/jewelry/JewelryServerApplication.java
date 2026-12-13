@@ -4,6 +4,7 @@ import com.objet.jewelry.config.AuthProperties;
 import com.objet.jewelry.config.BlobProperties;
 import com.objet.jewelry.config.CorsProperties;
 import com.objet.jewelry.config.TossProperties;
+import com.objet.jewelry.notification.AdminMailProperties;
 import org.springframework.boot.SpringApplication;
 import org.springframework.boot.autoconfigure.SpringBootApplication;
 import org.springframework.boot.autoconfigure.security.servlet.UserDetailsServiceAutoConfiguration;
@@ -14,7 +15,8 @@ import org.springframework.boot.context.properties.EnableConfigurationProperties
         AuthProperties.class,
         BlobProperties.class,
         CorsProperties.class,
-        TossProperties.class
+        TossProperties.class,
+        AdminMailProperties.class
 })
 public class JewelryServerApplication {
 

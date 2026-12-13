@@ -22,9 +22,14 @@ function scrollPageToTop() {
   const root = document.documentElement;
   const previous = root.style.scrollBehavior;
   root.style.scrollBehavior = 'auto';
+  const scrolling = document.scrollingElement;
+  if (scrolling) scrolling.scrollTop = 0;
   root.scrollTop = 0;
   document.body.scrollTop = 0;
   window.scrollTo(0, 0);
+  document.querySelectorAll('.admin-drawer__body, .terms-viewer__body').forEach((el) => {
+    el.scrollTop = 0;
+  });
   root.style.scrollBehavior = previous;
 }
 
@@ -75,14 +80,27 @@ export function Link({ to, className, children, onClick, ...rest }) {
 export function useRoute() {
   const [route, setRoute] = useState(parseLocation);
   useEffect(() => {
-    const on = () => setRoute(parseLocation());
+    const on = () => {
+      setRoute(parseLocation());
+      scrollPageToTop();
+    };
     window.addEventListener('popstate', on);
     return () => window.removeEventListener('popstate', on);
   }, []);
   useLayoutEffect(() => {
     scrollPageToTop();
-    const id = requestAnimationFrame(() => scrollPageToTop());
-    return () => cancelAnimationFrame(id);
+    let second = 0;
+    const first = requestAnimationFrame(() => {
+      scrollPageToTop();
+      second = requestAnimationFrame(() => {
+        scrollPageToTop();
+        document.documentElement.style.scrollBehavior = '';
+      });
+    });
+    return () => {
+      cancelAnimationFrame(first);
+      cancelAnimationFrame(second);
+    };
   }, [route.path]);
   return route;
 }

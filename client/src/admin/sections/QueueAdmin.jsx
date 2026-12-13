@@ -1,5 +1,5 @@
 import { useAdminLiveRevision } from '../useAdminLive';
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { navigate } from '../../hooks/useRoute';
 import { apiAdminInquiries, apiAdminPatchInquiry, apiAdminCustomRequests, apiAdminPatchCustomRequest } from '../../api/commerceApi';
 import { AdminChip, AdminLoading, AdminPill } from '../components';
@@ -33,9 +33,10 @@ export default function QueueAdmin({ initialType = 'all' }) {
   const [quoteAmount, setQuoteAmount] = useState('');
   const [etaNote, setEtaNote] = useState('');
   const [saving, setSaving] = useState(false);
+  const listLoaded = useRef(false);
 
   const load = useCallback(async () => {
-    setLoading(true);
+    if (!listLoaded.current) setLoading(true);
     setError('');
     try {
       const [inquiries, customs] = await Promise.all([
@@ -65,6 +66,7 @@ export default function QueueAdmin({ initialType = 'all' }) {
     } catch (err) {
       setError(err.message || '목록을 불러오지 못했습니다.');
     } finally {
+      listLoaded.current = true;
       setLoading(false);
     }
   }, []);
@@ -134,7 +136,7 @@ export default function QueueAdmin({ initialType = 'all' }) {
   };
 
   if (loading) return <AdminLoading label="문의·커스텀 불러오는 중…" />;
-  if (error) {
+  if (error && items.length === 0) {
     return (
       <div className="admin-alert admin-alert--error">
         {error}
@@ -159,6 +161,7 @@ export default function QueueAdmin({ initialType = 'all' }) {
 
   return (
     <>
+      {error ? <div className="admin-alert admin-alert--error" style={{ marginBottom: 12 }}>{error}</div> : null}
       <div className="admin-filter-row">
         <AdminChip active={view === 'todo' && typeFilter === 'all'} count={counts.todo} onClick={() => { setView('todo'); setTypeFilter('all'); }}>처리 필요</AdminChip>
         <AdminChip active={typeFilter === 'inquiry'} count={counts.inquiry} onClick={() => { setView('all'); setTypeFilter('inquiry'); }}>문의</AdminChip>

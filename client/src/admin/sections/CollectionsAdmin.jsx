@@ -1,5 +1,5 @@
 import { useAdminLiveRevision } from '../useAdminLive';
-import { useState, useEffect, useCallback } from 'react';
+import { useState, useEffect, useCallback, useRef } from 'react';
 import { navigate } from '../../hooks/useRoute';
 import { getAdminState, updateAdminState, cacheApiSnapshot, PRODUCT_TONES, PRODUCT_KINDS } from '../store';
 import { AdminLoading, AdminPill, CompactField, FeLink } from '../components';
@@ -62,6 +62,7 @@ export default function CollectionsAdmin({ editId }) {
   const [collections, setCollections] = useState(localState.collections);
   const [apiStatus, setApiStatus] = useState('local');
   const [loading, setLoading] = useState(true);
+  const listLoaded = useRef(false);
   const [form, setForm] = useState(null);
   const [saveError, setSaveError] = useState('');
   const [saving, setSaving] = useState(false);
@@ -78,33 +79,36 @@ export default function CollectionsAdmin({ editId }) {
   });
 
   const load = useCallback(async () => {
-    setLoading(true);
+    if (!listLoaded.current) setLoading(true);
     let prods = localState.products;
     try {
-      prods = await apiFetchProducts();
-      setProducts(prods);
-    } catch {
-      setProducts(localState.products);
-    }
-
-    if (isAdmin) {
       try {
-        const cols = await apiAdminCollections();
-        setCollections(cols.map((c) => ({
-          ...c,
-          products: (c.products || []).map((pid) => keyFromProductId(prods, pid)),
-        })));
-        setApiStatus('api');
-        cacheApiSnapshot({ collections: cols, products: prods });
-        setLoading(false);
-        return;
+        prods = await apiFetchProducts();
+        setProducts(prods);
       } catch {
-        /* fall back to local */
+        setProducts(localState.products);
       }
+
+      if (isAdmin) {
+        try {
+          const cols = await apiAdminCollections();
+          setCollections(cols.map((c) => ({
+            ...c,
+            products: (c.products || []).map((pid) => keyFromProductId(prods, pid)),
+          })));
+          setApiStatus('api');
+          cacheApiSnapshot({ collections: cols, products: prods });
+          return;
+        } catch {
+          /* fall back to local */
+        }
+      }
+      setCollections(localState.collections);
+      setApiStatus('local');
+    } finally {
+      listLoaded.current = true;
+      setLoading(false);
     }
-    setCollections(localState.collections);
-    setApiStatus('local');
-    setLoading(false);
   }, [isAdmin]);
 
   useEffect(() => { load(); }, [load, liveRevision]);

@@ -65,6 +65,8 @@ export const apiAdminPatchOrder = (id, body) =>
   request(`/api/admin/orders/${id}`, { method: 'PATCH', body: JSON.stringify(body) });
 export const apiAdminNotifyOrder = (id) =>
   request(`/api/admin/orders/${id}/notify`, { method: 'POST' });
+export const apiAdminTestMail = (kind) =>
+  request(`/api/admin/mail/test/${kind}`, { method: 'POST' });
 export const apiCancelOrder = (id, reason, ref) =>
   request(`/api/orders/${id}/cancel`, {
     method: 'POST',

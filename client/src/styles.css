@@ -616,13 +616,29 @@ html.reveal-off .reveal { opacity: 1; transform: none; transition: none; }
   position: absolute; inset: 0; overflow: hidden;
 }
 .home-hero-visual.home-hero-visual--edit { cursor: pointer; }
+.home-frame { display: contents; }
+.home-frame__web,
+.home-frame__mobile,
 .home-hero-img {
   width: 100%; height: 100%; object-fit: cover; display: block;
 }
-.home-hero-visual--photo .home-hero-img {
+.home-hero-visual--photo .home-hero-img,
+.home-hero-visual--photo .home-frame__web,
+.home-hero-visual--photo .home-frame__mobile {
   position: absolute;
   inset: 0;
   max-width: none;
+}
+.home-frame--pair .home-frame__mobile { display: none; }
+@media (max-width: 900px) {
+  .home-frame--pair .home-frame__web { display: none; }
+  .home-frame--pair .home-frame__mobile { display: block; }
+  .home-hero-img,
+  .home-hero-visual--photo .home-frame__web,
+  .home-hero-visual--photo .home-frame__mobile {
+    object-fit: cover;
+    object-position: center;
+  }
 }
 .home-image-edit-active .home-hero-visual--edit {
   outline: 2px dashed rgba(12, 11, 9, 0.35);
@@ -1747,11 +1763,13 @@ html.live-images .home-featured-section .featured-grid .editable-photo-img {
   position: sticky;
   top: 0;
   align-self: start;
-  height: 100vh;
-  height: 100dvh;
+  height: min(var(--frame-max, 100dvh), 100dvh);
   min-height: 480px;
   overflow: hidden;
   z-index: 1;
+}
+.home-sticky-row__visual[data-ratio="set"] {
+  height: min(var(--frame-max, 100dvh), calc(100vw * var(--frame-rh) / var(--frame-rw)), 100dvh);
 }
 .home-sticky-row__visual-img {
   position: absolute;
@@ -1875,8 +1893,20 @@ html.live-images .home-featured-section .featured-grid .editable-photo-img {
     grid-template-columns: 1fr;
   }
   .home-sticky-row__visual {
+    background: var(--bone);
+  }
+  .home-sticky-row__visual-img {
+    object-fit: contain;
+    object-position: center;
+  }
+  .home-sticky-row__visual,
+  .home-sticky-row__visual[data-ratio="set"] {
     position: relative;
-    height: clamp(280px, 52vw, 420px);
+    height: min(var(--frame-max-mobile, 420px), 100dvh);
+    min-height: 240px;
+  }
+  .home-sticky-row__visual[data-ratio-mobile="set"] {
+    height: min(var(--frame-max-mobile, 420px), calc(100vw * var(--frame-rh-m) / var(--frame-rw-m)), 100dvh);
     min-height: 0;
   }
   .home-sticky-row__list {

@@ -57,7 +57,7 @@ export function useAdminLiveConnection(enabled) {
               const block = buffer.slice(0, boundary);
               buffer = buffer.slice(boundary + 2);
               const event = block.split('\n').find((line) => line.startsWith('event:'))?.slice(6).trim();
-              if (event === 'ready' || event === 'change') refresh();
+              if (event === 'change') refresh();
             }
           }
         } finally { reader.releaseLock(); }

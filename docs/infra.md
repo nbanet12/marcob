@@ -14,7 +14,7 @@
 | 영역 | 코드 | 인프라가 없으면 |
 | --- | --- | --- |
 | 비밀번호 재설정 | `POST /api/auth/forgot` · `/auth/reset` | 재설정 링크가 **서버 로그**에만 찍힘 |
-| 결제·출고·취소 안내 | `NotificationService` | 동일, 로그뿐. 고객 메일 없음 |
+| 결제·출고·취소 안내 | `AdminMailNotificationService` | 운영 Gmail. 앱 비밀번호가 없으면 로그만 |
 | 토스 웹훅 | `POST /api/payments/webhook` (조회 검증·멱등) | 테스트 키. 대시보드 URL·라이브 키 없음 |
 | API 프록시 | `client/vercel.json`이 EC2 `http://` IP | 브라우저·혼합콘텐츠·인증서 이슈 |
 | 뉴스레터 | 구독 저장 + 어드민 CSV | 발송 도구(ESP) 없음 |
@@ -27,19 +27,19 @@
 
 가짜 도메인·가짜 사업자번호를 코드에 넣지 않는다. 값이 생기면 env와 어드민 설정에만 넣는다.
 
-### 1.1 SMTP (트랜잭셔널 메일)
+### 1.1 SMTP (관리자 알림 메일)
 
-**왜 인프라인가.** 발신 도메인, SPF/DKIM, 벤더 계정, 일일 한도가 앱 코드보다 먼저다.
+주문 상태 메일은 고객이 아니라 운영 Gmail로 간다. 비밀번호 재설정 메일은 아직 서버 로그다.
 
-| 항목 | 권장 |
+| 항목 | 값 |
 | --- | --- |
-| 용도 | 비밀번호 재설정, 결제 완료, 출고(송장), 취소 |
-| 후보 | Amazon SES (같은 AWS), Resend, 네이버 클라우드 아웃바운드 |
-| 발신 | `noreply@<공개도메인>` 또는 `hello@<공개도메인>` |
-| DNS | SPF, DKIM, (가능하면) DMARC |
-| env (아직 미배선) | `MAIL_HOST` `MAIL_PORT` `MAIL_USERNAME` `MAIL_PASSWORD` `MAIL_FROM` |
+| 용도 | 결제 완료, 주문 확인, 제작, 출고, 배송 완료, 취소, 환불 |
+| SMTP | `smtp.gmail.com:587` STARTTLS |
+| 발신·기본 수신 | `GOOGLE_ACCOUNT` |
+| 인증 | `GOOGLE_APP_PASSWORD` (Gmail 앱 비밀번호, 계정 비밀번호 아님) |
+| 추가 수신 | `MAIL_TO` (쉼표). 비우면 `GOOGLE_ACCOUNT`만 |
 
-코드 연결은 SMTP 계정이 생긴 뒤 한 스프린트. 그 전까지 `LoggingNotificationService`와 forgot 로그를 유지한다.
+앱 비밀번호가 비어 있으면 주문은 그대로 저장되고 메일만 건너뛴다. 운영 API를 재시작해야 env가 반영된다.
 
 알림톡/SMS는 이 항목이 아니다. 아래 2.1.
 
@@ -128,15 +128,9 @@
 
 ## 3. env 자리만 비워 둔 것
 
-코드가 아직 읽지 않는다. 계정이 생기면 여기에 적고 배선 스프린트를 연다.
+관리자 메일은 `GOOGLE_ACCOUNT`와 `GOOGLE_APP_PASSWORD`를 읽는다. 공개 전환 때 채울 값은 아래다.
 
 ```
-MAIL_HOST=
-MAIL_PORT=587
-MAIL_USERNAME=
-MAIL_PASSWORD=
-MAIL_FROM=
-
 # 공개 전환 시
 # WEB_CLIENT_URL=https://<store>
 # CORS_ALLOWED_ORIGINS=https://<store>

@@ -5,11 +5,13 @@ import EditablePhotoSlot from '../components/EditablePhotoSlot';
 import HomeStickyShowcase from '../components/HomeStickyShowcase';
 import { useHomeImageEdit, HOME_IMAGE_SLOTS } from '../context/HomeImageEdit';
 import HomeRecentRail, { recentProducts } from '../components/HomeRecentRail';
+import ResponsiveFrame from '../components/ResponsiveFrame';
 import { useMemo } from 'react';
 import { fmtPrice } from '../data';
 import { DEFAULT_HOME } from '../admin/store';
 import { useCatalog } from '../context/CatalogContext';
 import { shopProductPath } from '../lib/productRoutes';
+import { frameFlags, heroFrameStyle } from '../lib/homeFrame';
 
 function resolveHomeProducts(getProductsByIds, ids, fallbackIds, liveProducts) {
   const selected = getProductsByIds(ids);
@@ -40,15 +42,22 @@ export default function Home() {
   const heroSrc = (editMode && getImage(HOME_IMAGE_SLOTS.hero))
     || String(home.heroImageUrl || '').trim()
     || null;
+  const heroMobileSrc = String(home.heroImageUrlMobile || '').trim() || null;
+  const heroFlags = frameFlags(home.heroRatio, home.heroRatioMobile);
 
   return (
     <main className="page-enter">
       {/* ===== HERO ===== */}
-      <section className="home-hero">
+      <section
+        className="home-hero"
+        style={heroFrameStyle(home)}
+        data-ratio={heroFlags['data-ratio']}
+        data-ratio-mobile={heroFlags['data-ratio-mobile']}
+      >
         <div
-          className={`home-hero-visual${heroSrc ? ' home-hero-visual--photo' : ''}${editMode ? ' home-hero-visual--edit' : ''}`}
+          className={`home-hero-visual${heroSrc || heroMobileSrc ? ' home-hero-visual--photo' : ''}${editMode ? ' home-hero-visual--edit' : ''}`}
           style={{
-            background: heroSrc
+            background: heroSrc || heroMobileSrc
               ? undefined
               : 'linear-gradient(180deg, var(--hero-bg-top) 0%, color-mix(in srgb, var(--hero-bg-top) 42%, var(--hero-bg-bottom)) 55%, var(--hero-bg-bottom) 100%)',
           }}
@@ -57,8 +66,13 @@ export default function Home() {
           role={editMode ? 'button' : undefined}
           tabIndex={editMode ? 0 : undefined}
         >
-          {heroSrc ? (
-            <img className="home-hero-img" src={heroSrc} alt="" fetchPriority="high" decoding="async" />
+          {heroSrc || heroMobileSrc ? (
+            <ResponsiveFrame
+              webSrc={heroSrc}
+              mobileSrc={heroMobileSrc}
+              imgClassName="home-hero-img"
+              priority
+            />
           ) : (
             <>
               <div style={{
@@ -86,7 +100,7 @@ export default function Home() {
           )}
           {editMode && (
             <span className="editable-photo-badge" style={{ left: '50%', bottom: 24, transform: 'translateX(-50%)' }}>
-              {heroSrc ? 'Tap to change hero' : 'Tap to add hero image'}
+              {heroSrc || heroMobileSrc ? 'Tap to change hero' : 'Tap to add hero image'}
             </span>
           )}
         </div>
@@ -225,6 +239,8 @@ export default function Home() {
         products={stickyA}
         visualKey="a"
         imageUrl={home.stickyImageA}
+        mobileImageUrl={home.stickyImageAMobile}
+        frame={home}
         eyebrow={home.stickyLabelA || 'Edition 04 · Lookbook'}
       />
 
@@ -234,6 +250,8 @@ export default function Home() {
         products={stickyB}
         visualKey="b"
         imageUrl={home.stickyImageB}
+        mobileImageUrl={home.stickyImageBMobile}
+        frame={home}
         eyebrow={home.stickyLabelB || 'Archive · Selected'}
       />
 
@@ -243,7 +261,11 @@ export default function Home() {
       <style>{`
         .home-hero {
           position: relative;
-          min-height: min(920px, 100vh);
+          width: 100%;
+          height: min(var(--hero-max, 920px), 100dvh);
+        }
+        .home-hero[data-ratio="set"] {
+          height: min(var(--hero-max, 920px), calc(100vw * var(--hero-rh) / var(--hero-rw)), 100dvh);
         }
         .home-hero-visual {
           position: absolute;
@@ -252,7 +274,8 @@ export default function Home() {
         }
         .home-hero-content {
           position: relative;
-          min-height: min(920px, 100vh);
+          height: 100%;
+          min-height: 100%;
           display: flex;
           flex-direction: column;
           justify-content: flex-end;
@@ -275,6 +298,12 @@ export default function Home() {
         }
 
         @media (max-width: 900px) {
+          .home-hero,
+          .home-hero[data-ratio="set"],
+          .home-hero[data-ratio-mobile="set"] {
+            width: 100%;
+            height: min(var(--hero-max-mobile, 100dvh), 100dvh);
+          }
           .category-grid { grid-template-columns: 1fr 1fr; }
           .journal-grid { grid-template-columns: 1fr; gap: 48px; }
           .ate-meta { font-size: 9px; }

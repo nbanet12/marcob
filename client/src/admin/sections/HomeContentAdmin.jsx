@@ -8,6 +8,8 @@ import { useAuth } from '../../context/Auth';
 import { apiAdminPutContent } from '../../api/commerceApi';
 import { apiAdminUploadContentImage } from '../../api/catalogApi';
 import { HOME_DEFAULT_IMAGES, isCustomHomeImage } from '../../assets/homeImages';
+import { HOME_RATIO_OPTIONS, MOBILE_CROP_PRESETS, parseRatio } from '../../lib/homeFrame';
+import ImageCropModal from '../ImageCropModal';
 import { navigate } from '../../hooks/useRoute';
 import { ADMIN_BASE } from '../features';
 import { useAdminChrome, useAdminHeader } from '../chrome';
@@ -47,7 +49,7 @@ function ContentImageField({
   defaultSrc,
   defaultHint = '기본 이미지를 사용합니다',
   uploading,
-  variant,
+  previewRatio,
   onChange,
   onFile,
   onReset,
@@ -55,17 +57,26 @@ function ContentImageField({
   const inputRef = useRef(null);
   const custom = isCustomHomeImage(url);
   const preview = custom ? String(url).trim() : defaultSrc;
+  const ratio = parseRatio(previewRatio);
 
   return (
-    <div className={`admin-image-slot admin-content-image${variant === 'portrait' ? ' admin-content-image--portrait' : ''}`}>
+    <div className="admin-image-slot admin-content-image">
       <div className="admin-image-slot__head">
         <span>{label}</span>
         <span>{custom ? '변경됨' : '기본값'}</span>
       </div>
       {preview ? (
-        <img className="admin-image-slot__preview admin-content-image__preview" src={preview} alt="" />
+        <img
+          className="admin-image-slot__preview admin-content-image__preview"
+          src={preview}
+          alt=""
+          style={ratio ? { aspectRatio: `${ratio[0]} / ${ratio[1]}` } : undefined}
+        />
       ) : (
-        <div className="admin-image-slot__empty admin-content-image__empty">{defaultHint}</div>
+        <div
+          className="admin-image-slot__empty admin-content-image__empty"
+          style={ratio ? { aspectRatio: `${ratio[0]} / ${ratio[1]}` } : undefined}
+        >{defaultHint}</div>
       )}
       <div className="admin-content-image__actions">
         <button type="button" className="admin-btn" disabled={uploading} onClick={() => inputRef.current?.click()}>
@@ -104,6 +115,89 @@ function ContentImageField({
   );
 }
 
+function FrameControls({ ratio, maxHeight, onRatio, onMax }) {
+  return (
+    <div className="admin-frame-controls">
+      <CompactField label="비율">
+        <select value={ratio || 'auto'} onChange={(e) => onRatio(e.target.value)}>
+          {HOME_RATIO_OPTIONS.map((opt) => (
+            <option key={opt.value} value={opt.value}>{opt.label}</option>
+          ))}
+        </select>
+      </CompactField>
+      <CompactField label="최대 높이(px)" hint="0이면 화면 높이">
+        <input
+          type="number"
+          min="0"
+          max="1600"
+          step="10"
+          value={Number.isFinite(Number(maxHeight)) ? maxHeight : 0}
+          onChange={(e) => onMax(e.target.value === '' ? 0 : Number(e.target.value))}
+        />
+      </CompactField>
+    </div>
+  );
+}
+
+function HomeFrameEditor({
+  webLabel,
+  mobileLabel,
+  hint,
+  webUrl,
+  mobileUrl,
+  webDefault,
+  ratio,
+  ratioMobile,
+  maxHeight,
+  maxHeightMobile,
+  uploadingWeb,
+  uploadingMobile,
+  onWebUrl,
+  onMobileUrl,
+  onRatio,
+  onRatioMobile,
+  onMax,
+  onMaxMobile,
+  onWebFile,
+  onMobileFile,
+}) {
+  return (
+    <div className="admin-frame-editor">
+      <p className="admin-content-image__note">
+        {hint} 화면 너비 900px 이하에서는 모바일 이미지·비율·높이가 적용됩니다. 모바일 높이는 보이는 화면(100dvh)을 넘지 않아 힌지와 노치 안에 맞습니다. 모바일 이미지를 비우면 웹 이미지를 그대로 씁니다.
+      </p>
+      <div className="admin-frame-editor__pair">
+        <div>
+          <ContentImageField
+            label={webLabel}
+            hint="넓은 화면"
+            url={webUrl}
+            defaultSrc={webDefault}
+            previewRatio={ratio}
+            uploading={uploadingWeb}
+            onChange={onWebUrl}
+            onFile={onWebFile}
+          />
+          <FrameControls ratio={ratio} maxHeight={maxHeight} onRatio={onRatio} onMax={onMax} />
+        </div>
+        <div>
+          <ContentImageField
+            label={mobileLabel}
+            hint="900px 이하"
+            url={mobileUrl}
+            defaultHint="비우면 웹 이미지"
+            previewRatio={ratioMobile}
+            uploading={uploadingMobile}
+            onChange={onMobileUrl}
+            onFile={onMobileFile}
+          />
+          <FrameControls ratio={ratioMobile} maxHeight={maxHeightMobile} onRatio={onRatioMobile} onMax={onMaxMobile} />
+        </div>
+      </div>
+    </div>
+  );
+}
+
 export default function HomeContentAdmin() {
   const { products, home: liveHome, refreshContent } = useCatalog();
   const { isAdmin } = useAuth();
@@ -112,6 +206,7 @@ export default function HomeContentAdmin() {
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState('');
   const [uploadingSlot, setUploadingSlot] = useState('');
+  const [cropJob, setCropJob] = useState(null);
 
   const set = (key, val) => setHome((h) => ({ ...h, [key]: val }));
 
@@ -200,16 +295,43 @@ export default function HomeContentAdmin() {
             <span className="admin-panel__hint">최상단 이미지와 카피</span>
           </div>
           <div className="admin-panel__body">
-            <ContentImageField
-              label="히어로 이미지"
-              hint="메인 최상단"
-              url={home.heroImageUrl}
-              defaultSrc={HOME_DEFAULT_IMAGES.hero}
-              defaultHint="기본 화면 (링 그래픽)"
-              uploading={uploadingSlot === 'hero'}
-              onChange={(val) => set('heroImageUrl', val)}
-              onFile={(file) => uploadImage('heroImageUrl', 'hero', file)}
-              onReset={() => showToast('기본 화면으로 되돌렸습니다. 저장을 눌러 반영하세요.')}
+            <HomeFrameEditor
+              webLabel="웹 히어로"
+              mobileLabel="모바일 히어로"
+              hint="메인 최상단. 파일을 고르면 점선으로 보일 영역과 저장 크기를 정합니다."
+              webUrl={home.heroImageUrl}
+              mobileUrl={home.heroImageUrlMobile}
+              webDefault={HOME_DEFAULT_IMAGES.hero}
+              ratio={home.heroRatio}
+              ratioMobile={home.heroRatioMobile}
+              maxHeight={home.heroMaxHeight}
+              maxHeightMobile={home.heroMaxHeightMobile}
+              uploadingWeb={uploadingSlot === 'hero'}
+              uploadingMobile={uploadingSlot === 'hero-mobile'}
+              onWebUrl={(val) => set('heroImageUrl', val)}
+              onMobileUrl={(val) => set('heroImageUrlMobile', val)}
+              onRatio={(val) => set('heroRatio', val)}
+              onRatioMobile={(val) => set('heroRatioMobile', val)}
+              onMax={(val) => set('heroMaxHeight', val)}
+              onMaxMobile={(val) => set('heroMaxHeightMobile', val)}
+              onWebFile={(file) => setCropJob({
+                file,
+                key: 'heroImageUrl',
+                slot: 'hero',
+                label: '웹 히어로',
+                ratio: home.heroRatio,
+                maxHeight: home.heroMaxHeight,
+              })}
+              onMobileFile={(file) => setCropJob({
+                file,
+                key: 'heroImageUrlMobile',
+                slot: 'hero-mobile',
+                label: '모바일 히어로',
+                ratio: home.heroRatioMobile,
+                maxHeight: home.heroMaxHeightMobile,
+                presets: MOBILE_CROP_PRESETS,
+                ratioKey: 'heroRatioMobile',
+              })}
             />
           </div>
           <div className="admin-field-grid">
@@ -246,32 +368,54 @@ export default function HomeContentAdmin() {
           <div className="admin-panel__body">
             <div className="admin-sticky-pair">
               <div className="admin-sticky-pair__col">
-                <ContentImageField
-                  label="좌측"
-                  hint="홈 좌측 고정 1장"
-                  variant="portrait"
-                  url={home.stickyImageA}
-                  defaultSrc={HOME_DEFAULT_IMAGES['sticky-a']}
-                  uploading={uploadingSlot === 'sticky-a'}
-                  onChange={(val) => set('stickyImageA', val)}
-                  onFile={(file) => uploadImage('stickyImageA', 'sticky-a', file)}
-                  onReset={() => showToast('기본 이미지로 되돌렸습니다. 저장을 눌러 반영하세요.')}
+                <HomeFrameEditor
+                  webLabel="웹 · 좌측"
+                  mobileLabel="모바일 · 좌측"
+                  hint="좌측 고정 이미지."
+                  webUrl={home.stickyImageA}
+                  mobileUrl={home.stickyImageAMobile}
+                  webDefault={HOME_DEFAULT_IMAGES['sticky-a']}
+                  ratio={home.stickyRatioA}
+                  ratioMobile={home.stickyRatioAMobile}
+                  maxHeight={home.stickyMaxHeightA}
+                  maxHeightMobile={home.stickyMaxHeightAMobile}
+                  uploadingWeb={uploadingSlot === 'sticky-a'}
+                  uploadingMobile={uploadingSlot === 'sticky-a-mobile'}
+                  onWebUrl={(val) => set('stickyImageA', val)}
+                  onMobileUrl={(val) => set('stickyImageAMobile', val)}
+                  onRatio={(val) => set('stickyRatioA', val)}
+                  onRatioMobile={(val) => set('stickyRatioAMobile', val)}
+                  onMax={(val) => set('stickyMaxHeightA', val)}
+                  onMaxMobile={(val) => set('stickyMaxHeightAMobile', val)}
+                  onWebFile={(file) => uploadImage('stickyImageA', 'sticky-a', file)}
+                  onMobileFile={(file) => uploadImage('stickyImageAMobile', 'sticky-a-mobile', file)}
                 />
                 <CompactField label="좌측 라벨">
                   <input value={home.stickyLabelA || ''} onChange={(e) => set('stickyLabelA', e.target.value)} />
                 </CompactField>
               </div>
               <div className="admin-sticky-pair__col">
-                <ContentImageField
-                  label="우측"
-                  hint="홈 우측 고정 1장"
-                  variant="portrait"
-                  url={home.stickyImageB}
-                  defaultSrc={HOME_DEFAULT_IMAGES['sticky-b']}
-                  uploading={uploadingSlot === 'sticky-b'}
-                  onChange={(val) => set('stickyImageB', val)}
-                  onFile={(file) => uploadImage('stickyImageB', 'sticky-b', file)}
-                  onReset={() => showToast('기본 이미지로 되돌렸습니다. 저장을 눌러 반영하세요.')}
+                <HomeFrameEditor
+                  webLabel="웹 · 우측"
+                  mobileLabel="모바일 · 우측"
+                  hint="우측 고정 이미지."
+                  webUrl={home.stickyImageB}
+                  mobileUrl={home.stickyImageBMobile}
+                  webDefault={HOME_DEFAULT_IMAGES['sticky-b']}
+                  ratio={home.stickyRatioB}
+                  ratioMobile={home.stickyRatioBMobile}
+                  maxHeight={home.stickyMaxHeightB}
+                  maxHeightMobile={home.stickyMaxHeightBMobile}
+                  uploadingWeb={uploadingSlot === 'sticky-b'}
+                  uploadingMobile={uploadingSlot === 'sticky-b-mobile'}
+                  onWebUrl={(val) => set('stickyImageB', val)}
+                  onMobileUrl={(val) => set('stickyImageBMobile', val)}
+                  onRatio={(val) => set('stickyRatioB', val)}
+                  onRatioMobile={(val) => set('stickyRatioBMobile', val)}
+                  onMax={(val) => set('stickyMaxHeightB', val)}
+                  onMaxMobile={(val) => set('stickyMaxHeightBMobile', val)}
+                  onWebFile={(file) => uploadImage('stickyImageB', 'sticky-b', file)}
+                  onMobileFile={(file) => uploadImage('stickyImageBMobile', 'sticky-b-mobile', file)}
                 />
                 <CompactField label="우측 라벨">
                   <input value={home.stickyLabelB || ''} onChange={(e) => set('stickyLabelB', e.target.value)} />
@@ -322,6 +466,22 @@ export default function HomeContentAdmin() {
           <FeLink route="/" label="FE 홈 미리보기" />
         </div>
       </form>
+      {cropJob ? (
+        <ImageCropModal
+          file={cropJob.file}
+          label={cropJob.label}
+          ratio={cropJob.ratio}
+          maxHeight={cropJob.maxHeight}
+          ratioPresets={cropJob.presets}
+          onRatioPick={cropJob.ratioKey ? (value) => set(cropJob.ratioKey, value) : undefined}
+          onCancel={() => setCropJob(null)}
+          onApply={async (cropped) => {
+            const job = cropJob;
+            setCropJob(null);
+            await uploadImage(job.key, job.slot, cropped);
+          }}
+        />
+      ) : null}
     </AdminSplit>
   );
 }

@@ -1,5 +1,5 @@
 import { useAdminLiveRevision } from '../useAdminLive';
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { apiAdminInventory, apiAdminUpdateInventoryBatch } from '../../api/commerceApi';
 import { AdminChip, AdminLoading, AdminPill, AdminSearch, AdminSwitch } from '../components';
 import { useAdminChrome, useAdminHeader } from '../chrome';
@@ -29,9 +29,10 @@ export default function InventoryAdmin() {
   const [view, setView] = useState('all');
   const [query, setQuery] = useState('');
   const [saving, setSaving] = useState(false);
+  const listLoaded = useRef(false);
 
   const load = useCallback(async () => {
-    setLoading(true);
+    if (!listLoaded.current) setLoading(true);
     setError('');
     try {
       const data = await apiAdminInventory();
@@ -44,6 +45,7 @@ export default function InventoryAdmin() {
     } catch (err) {
       setError(err.message || '재고를 불러오지 못했습니다.');
     } finally {
+      listLoaded.current = true;
       setLoading(false);
     }
   }, []);
@@ -143,7 +145,7 @@ export default function InventoryAdmin() {
   useAdminHeader({ count: `${rows.length}개` });
 
   if (loading) return <AdminLoading label="재고 불러오는 중…" />;
-  if (error) {
+  if (error && items.length === 0) {
     return (
       <div className="admin-alert admin-alert--error">
         {error}
@@ -156,6 +158,7 @@ export default function InventoryAdmin() {
 
   return (
     <>
+      {error ? <div className="admin-alert admin-alert--error" style={{ marginBottom: 12 }}>{error}</div> : null}
       <div className="admin-filter-row">
         <AdminChip active={view === 'all'} count={counts.all} onClick={() => setView('all')}>전체</AdminChip>
         <AdminChip active={view === 'low'} count={counts.low} onClick={() => setView('low')}>부족</AdminChip>
