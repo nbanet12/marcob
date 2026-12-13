@@ -80,6 +80,15 @@ public class OrderEntity {
     @Column(name = "total_amount", nullable = false)
     private long totalAmount;
 
+    @Column(name = "coupon_id")
+    private UUID couponId;
+
+    @Column(name = "coupon_code", length = 40)
+    private String couponCode;
+
+    @Column(name = "discount_amount", nullable = false)
+    private long discountAmount;
+
     @Column(name = "from_cart", nullable = false)
     private boolean fromCart = false;
 
@@ -260,6 +269,30 @@ public class OrderEntity {
 
     public void setTotalAmount(long totalAmount) {
         this.totalAmount = totalAmount;
+    }
+
+    public UUID getCouponId() {
+        return couponId;
+    }
+
+    public void setCouponId(UUID couponId) {
+        this.couponId = couponId;
+    }
+
+    public String getCouponCode() {
+        return couponCode;
+    }
+
+    public void setCouponCode(String couponCode) {
+        this.couponCode = couponCode;
+    }
+
+    public long getDiscountAmount() {
+        return discountAmount;
+    }
+
+    public void setDiscountAmount(long discountAmount) {
+        this.discountAmount = discountAmount;
     }
 
     public boolean isFromCart() {

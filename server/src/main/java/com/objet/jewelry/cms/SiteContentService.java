@@ -76,7 +76,7 @@ public class SiteContentService {
     }
 
     private static void requireKnown(String id) {
-        if (!Set.of("home", "story", "settings", "appearance").contains(id)) {
+        if (!Set.of("home", "story", "silver", "settings", "appearance").contains(id)) {
             throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Unknown content: " + id);
         }
     }
@@ -93,34 +93,41 @@ public class SiteContentService {
         try { defaults = objectMapper.readTree(SiteContentDefaults.APPEARANCE); }
         catch (JsonProcessingException e) { throw new IllegalStateException(e); }
         body.fields().forEachRemaining(field -> {
-            String key = field.getKey();
-            JsonNode value = field.getValue();
-            boolean valid = defaults.has(key);
-            if (valid && (key.endsWith("Color") || Set.of("heroBgTop", "heroBgBottom", "productCardBg").contains(key))) {
-                valid = value.isTextual() && value.asText().matches("#[0-9a-fA-F]{6}");
-            } else if (valid && Set.of("revealMotion", "heroHeadlineVisible", "liveImages", "homeFeaturedVisible", "homeCategoriesVisible").contains(key)) {
-                valid = value.isBoolean();
-            } else if (valid && key.endsWith("Scale")) {
-                valid = inRange(value, 50, 200);
-            } else if (valid && "shopCols".equals(key)) {
-                valid = inRange(value, 1, 6);
-            } else if (valid && "pagePadding".equals(key)) {
-                valid = inRange(value, 0, 200);
-            } else if (valid && "grainIntensity".equals(key)) {
-                valid = inRange(value, 0, 150);
-            } else if (valid && "lineWeight".equals(key)) {
-                valid = inRange(value, 0, 100);
-            } else if (valid && "gridLayout".equals(key)) {
-                valid = Set.of("aligned", "editorial").contains(value.asText());
-            } else if (valid && "navTone".equals(key)) {
-                valid = Set.of("transparent", "solid", "dark", "darkHeader").contains(value.asText());
-            } else if (valid && "productCardMode".equals(key)) {
-                valid = Set.of("tone", "solid").contains(value.asText());
-            } else if (valid && "stylePreset".equals(key)) {
-                valid = value.isNull() || Set.of("cool", "cool2").contains(value.asText());
+            if (!isValidAppearanceField(defaults, field.getKey(), field.getValue(), true)) {
+                throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Invalid appearance field: " + field.getKey());
             }
-            if (!valid) throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Invalid appearance field: " + key);
         });
+    }
+
+    private static boolean isValidAppearanceField(JsonNode defaults, String key, JsonNode value, boolean allowSnapshot) {
+        if (!defaults.has(key)) return false;
+        if ("savedMainStyle".equals(key)) {
+            if (!allowSnapshot) return false;
+            if (value.isNull()) return true;
+            if (!value.isObject()) return false;
+            var fields = value.fields();
+            while (fields.hasNext()) {
+                var nested = fields.next();
+                if (!isValidAppearanceField(defaults, nested.getKey(), nested.getValue(), false)) return false;
+            }
+            return true;
+        }
+        if (key.endsWith("Color") || Set.of("heroBgTop", "heroBgBottom", "productCardBg").contains(key)) {
+            return value.isTextual() && value.asText().matches("#[0-9a-fA-F]{6}");
+        }
+        if (Set.of("revealMotion", "heroHeadlineVisible", "liveImages", "homeFeaturedVisible", "homeCategoriesVisible").contains(key)) {
+            return value.isBoolean();
+        }
+        if (key.endsWith("Scale")) return inRange(value, 50, 200);
+        if ("shopCols".equals(key)) return inRange(value, 1, 6);
+        if ("pagePadding".equals(key)) return inRange(value, 0, 200);
+        if ("grainIntensity".equals(key)) return inRange(value, 0, 150);
+        if ("lineWeight".equals(key)) return inRange(value, 0, 100);
+        if ("gridLayout".equals(key)) return Set.of("aligned", "editorial").contains(value.asText());
+        if ("navTone".equals(key)) return Set.of("transparent", "solid", "dark", "darkHeader").contains(value.asText());
+        if ("productCardMode".equals(key)) return Set.of("tone", "solid").contains(value.asText());
+        if ("stylePreset".equals(key)) return value.isNull() || Set.of("cool", "cool2").contains(value.asText());
+        return false;
     }
 
     private static boolean inRange(JsonNode value, int min, int max) {
@@ -128,7 +135,7 @@ public class SiteContentService {
     }
 
     private static final String[] STOREFRONT_FLAGS = {
-            "navCollectionsEnabled", "navAtelierEnabled", "navRecommendEnabled", "homeAtelierSectionEnabled"
+            "navCollectionsEnabled", "navAtelierEnabled", "navRecommendEnabled", "homeAtelierSectionEnabled", "homeNewVisible"
     };
 
     private static final String[] SHOP_CATEGORIES = {

@@ -136,6 +136,7 @@ export default function Listing() {
                 <div className="shop-product-grid__media">
                   <ProductThumbnail
                     product={p}
+                    priority={i < 3}
                     ratio="4/5"
                     refLabel={p.ref.split('-').pop()}
                     topR={p.cat.toUpperCase()}

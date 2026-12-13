@@ -57,6 +57,7 @@ public class OrderService {
     private final AppUserRepository appUserRepository;
     private final NotificationService notificationService;
     private final TossPaymentsClient tossPaymentsClient;
+    private final CouponService couponService;
 
     public OrderService(
             OrderRepository orderRepository,
@@ -65,7 +66,8 @@ public class OrderService {
             CartService cartService,
             AppUserRepository appUserRepository,
             NotificationService notificationService,
-            TossPaymentsClient tossPaymentsClient
+            TossPaymentsClient tossPaymentsClient,
+            CouponService couponService
     ) {
         this.orderRepository = orderRepository;
         this.productRepository = productRepository;
@@ -74,6 +76,7 @@ public class OrderService {
         this.appUserRepository = appUserRepository;
         this.notificationService = notificationService;
         this.tossPaymentsClient = tossPaymentsClient;
+        this.couponService = couponService;
     }
 
     private record ResolvedLine(ProductEntity product, String sizeLabel, String material, String gemstone, int quantity, String engraving) {
@@ -176,8 +179,11 @@ public class OrderService {
             total = Math.addExact(total, Math.multiplyExact(unitPrice, line.quantity()));
         }
         order.setTotalAmount(total);
-
         orderRepository.save(order);
+        if (request.couponCode() != null && !request.couponCode().isBlank()) {
+            couponService.attach(order, actor.isMember() ? actor.userId() : null, request.couponCode(), total);
+            orderRepository.save(order);
+        }
         return OrderDto.from(order);
     }
 
@@ -308,6 +314,7 @@ public class OrderService {
     private void releasePendingStock(OrderEntity order, String reason) {
         if (order.getPaymentStatus() != PaymentStatus.PENDING) return;
         restoreStock(order);
+        couponService.release(order);
         order.setPaymentStatus(PaymentStatus.FAILED);
         order.setStatus(OrderStatus.CANCELLED);
         if (reason != null && !reason.isBlank() && (order.getNote() == null || order.getNote().isBlank())) {
@@ -328,6 +335,7 @@ public class OrderService {
     private void cancelUnpaid(List<OrderEntity> pending) {
         for (OrderEntity previous : pending) {
             restoreStock(previous);
+            couponService.release(previous);
             previous.setPaymentStatus(PaymentStatus.CANCELED);
             previous.setStatus(OrderStatus.CANCELLED);
             previous.touch();
@@ -502,6 +510,17 @@ public class OrderService {
     }
 
     @Transactional
+    public void deleteForAdmin(UUID id) {
+        OrderEntity order = requireLockedOrder(id);
+        if (order.getPaymentStatus() == PaymentStatus.PAID) {
+            refundPaidIfNeeded(order, "관리자 주문 삭제");
+        }
+        restoreStock(order);
+        couponService.release(order);
+        orderRepository.delete(order);
+    }
+
+    @Transactional
     public OrderDto updateOrderAdmin(UUID id, AdminOrderUpdateRequest request) {
         OrderEntity order = requireLockedOrder(id);
 
@@ -529,6 +548,7 @@ public class OrderService {
             applyStatus(order, OrderStatus.SHIPPING);
         }
 
+        requireInvoiceIfShipped(order);
         order.touch();
         orderRepository.save(order);
         return OrderDto.from(order);
@@ -558,9 +578,11 @@ public class OrderService {
         if (order.getPaymentStatus() == PaymentStatus.PAID) {
             refundPaidIfNeeded(order, note);
             restoreStock(order);
+            couponService.release(order);
             order.setStatus(OrderStatus.REFUNDED);
         } else {
             restoreStock(order);
+            couponService.release(order);
             order.setPaymentStatus(PaymentStatus.CANCELED);
             order.setStatus(OrderStatus.CANCELLED);
         }
@@ -631,18 +653,31 @@ public class OrderService {
         if (target == OrderStatus.CANCELLED) {
             refundPaidIfNeeded(order, "관리자 취소");
             restoreStock(order);
+            couponService.release(order);
             order.setStatus(target);
             notificationService.notifyCancelled(order);
             return;
         }
         if (target == OrderStatus.REFUNDED) {
             refundPaidIfNeeded(order, "관리자 환불");
+            restoreStock(order);
+            couponService.release(order);
             order.setStatus(target);
             notificationService.notifyCancelled(order);
             return;
         }
         order.setStatus(target);
         notificationService.notifyStatus(order);
+    }
+
+    private void requireInvoiceIfShipped(OrderEntity order) {
+        if (order.getStatus() != OrderStatus.SHIPPING && order.getStatus() != OrderStatus.DELIVERED) {
+            return;
+        }
+        if (order.getTrackingNumber() == null || order.getTrackingNumber().isBlank()
+                || order.getCarrier() == null || order.getCarrier().isBlank()) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "배송중·배송완료에는 운송장 번호와 택배사가 필요합니다.");
+        }
     }
 
     private static boolean canAutoShip(OrderEntity order) {

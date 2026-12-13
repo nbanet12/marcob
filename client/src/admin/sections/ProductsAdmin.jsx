@@ -698,7 +698,7 @@ export default function ProductsAdmin({ editId }) {
             <span className="admin-panel__title">노출 · 오픈</span>
           </div>
           <div className="admin-panel__body" style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
-            <ToggleRow on={!!form.stockNew} onClick={() => set('stockNew', !form.stockNew)} label="NEW 배지" hint="샵 카드에 NEW를 표시합니다" />
+            <ToggleRow on={!!form.stockNew} onClick={() => set('stockNew', !form.stockNew)} label="NEW 배지" hint="샵 카드에 NEW를 표시합니다. 대시보드에서 새상품 표시를 켜면 메인 NEW에도 나옵니다." />
             <ToggleRow on={form.visible !== false} onClick={() => set('visible', form.visible === false)} label="샵 목록 노출" hint="끄면 샵에서 숨깁니다" />
             <ToggleRow on={!!form.showBeforeOpen} onClick={() => set('showBeforeOpen', !form.showBeforeOpen)} label="오픈 전 미리보기" hint="오픈 전에도 카운트다운과 함께 노출합니다" />
             <ToggleRow on={form.engravingEnabled === true} onClick={() => set('engravingEnabled', form.engravingEnabled !== true)} label="이니셜 옵션" hint="켜면 상품 상세에 이니셜 입력란이 나옵니다" />

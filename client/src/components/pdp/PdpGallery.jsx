@@ -84,8 +84,10 @@ export default function PdpGallery({ product, editionLabel, gallery }) {
               <img
                 src={img.url}
                 alt={`${product.name} ${i + 1}`}
+                srcSet={img.thumbUrl ? `${img.thumbUrl} 960w, ${img.url} 2400w` : undefined}
+                sizes={img.thumbUrl ? '(max-width: 900px) 100vw, 50vw' : undefined}
                 loading={i === 0 ? 'eager' : 'lazy'}
-                fetchPriority={i === 0 ? 'high' : 'auto'}
+                fetchPriority={i === 0 ? 'high' : 'low'}
                 decoding="async"
                 draggable={false}
               />
@@ -126,7 +128,7 @@ export default function PdpGallery({ product, editionLabel, gallery }) {
               aria-current={i === index}
               onClick={() => setIndex(i)}
             >
-              <img src={img.url} alt="" loading="lazy" decoding="async" draggable={false} />
+              <img src={img.thumbUrl || img.url} alt="" loading="lazy" decoding="async" draggable={false} />
             </button>
           ))}
         </div>

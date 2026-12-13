@@ -13,6 +13,7 @@ import Home from './pages/Home';
 import Listing from './pages/Listing';
 import Detail from './pages/Detail';
 import Story from './pages/Story';
+import Silver from './pages/Silver';
 import Collections from './pages/Collections';
 import CollectionDetail from './pages/CollectionDetail';
 import Login from './pages/Login';
@@ -23,6 +24,7 @@ import Account from './pages/Account';
 import AccountProfile from './pages/account/AccountProfile';
 import AccountAddresses from './pages/account/AccountAddresses';
 import AccountOrders from './pages/account/AccountOrders';
+import AccountCoupons from './pages/account/AccountCoupons';
 import AccountConsents from './pages/account/AccountConsents';
 import AccountWithdraw from './pages/account/AccountWithdraw';
 import AccountClosed from './pages/account/AccountClosed';
@@ -78,6 +80,8 @@ function RouteSeo({ path, parts }) {
       applySeo({ title: 'Collections', path: '/collections', description: 'The archive of Marcob. editions.' });
     } else if (root === 'story') {
       applySeo({ title: 'Atelier', path: '/story', description: 'The house of Marcob. — Seoul atelier, numbered editions.' });
+    } else if (root === 'silver') {
+      applySeo({ title: '실버 소개', path: '/silver', description: 'Marcob. 실버의 소개와 연혁.' });
     } else if (root === 'recommend') {
       applySeo({ title: 'Recommend', path: '/recommend', description: 'Curated pieces from every Marcob. edition.' });
     } else if (root === 'terms') {
@@ -247,6 +251,8 @@ function Storefront() {
     page = <CollectionDetail id={parts[1]} />;
   } else if (parts[0] === 'story') {
     page = <Story />;
+  } else if (parts[0] === 'silver') {
+    page = <Silver />;
   } else if (parts[0] === 'login') {
     page = <Login />;
   } else if (parts[0] === 'signup') {
@@ -264,6 +270,7 @@ function Storefront() {
     if (sub === 'profile') page = <AccountProfile />;
     else if (sub === 'addresses') page = <AccountAddresses />;
     else if (sub === 'orders') page = <AccountOrders />;
+    else if (sub === 'coupons') page = <AccountCoupons />;
     else if (sub === 'consents') page = <AccountConsents />;
     else if (sub === 'closed') page = <AccountClosed />;
     else if (sub === 'withdraw') page = <AccountWithdraw />;

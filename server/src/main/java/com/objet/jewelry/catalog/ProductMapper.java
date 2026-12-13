@@ -13,7 +13,7 @@ public final class ProductMapper {
     public static Product toDto(ProductEntity entity) {
         List<ProductImage> images = entity.getImages().stream()
                 .filter(img -> img.getUrl() != null && !img.getUrl().isBlank())
-                .map(img -> new ProductImage(img.getUrl(), img.getRatio(), img.getLabel(), img.getRole()))
+                .map(img -> new ProductImage(img.getUrl(), img.getRatio(), img.getLabel(), img.getRole(), img.getThumbUrl()))
                 .toList();
 
         List<ProductSize> sizes = entity.getSizes().stream()
@@ -94,7 +94,7 @@ public final class ProductMapper {
         if (request.images() != null) {
             List<ProductImageEmbeddable> mapped = request.images().stream()
                     .filter(img -> img.url() != null && !img.url().isBlank())
-                    .map(img -> new ProductImageEmbeddable(img.url(), img.ratio(), img.label(), img.role()))
+                    .map(img -> new ProductImageEmbeddable(img.url(), img.ratio(), img.label(), img.role(), img.thumbUrl()))
                     .toList();
             List<ProductImageEmbeddable> gallery = mapped.stream().filter(img -> !img.isDetail()).toList();
             List<ProductImageEmbeddable> details = mapped.stream().filter(ProductImageEmbeddable::isDetail).toList();

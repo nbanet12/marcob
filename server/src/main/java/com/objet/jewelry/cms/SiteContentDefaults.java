@@ -29,6 +29,13 @@ public final class SiteContentDefaults {
               "stickyRatioBMobile": "auto",
               "stickyMaxHeightB": 0,
               "stickyMaxHeightBMobile": 420,
+              "stickyImageC": "",
+              "stickyImageCMobile": "",
+              "stickyRatioC": "auto",
+              "stickyRatioCMobile": "auto",
+              "stickyMaxHeightC": 0,
+              "stickyMaxHeightCMobile": 420,
+              "stickyShowcaseC": [],
               "stickyLabelA": "Edition 04 · Lookbook",
               "stickyLabelB": "Archive · Selected",
               "featuredProductIds": ["halo-narrow", "drop-oblong", "anchor-chain", "vessel-cuff", "talisman-small"],
@@ -74,6 +81,7 @@ public final class SiteContentDefaults {
               "navAtelierEnabled": false,
               "navRecommendEnabled": false,
               "homeAtelierSectionEnabled": false,
+              "homeNewVisible": false,
               "categoryVisibility": {
                 "Rings": true,
                 "Necklaces": true,
@@ -111,7 +119,24 @@ public final class SiteContentDefaults {
               "heroTitleColor": "#1A1A1A", "heroItalicColor": "#5C5A55",
               "heroLeadColor": "#3A3936", "heroHeadlineVisible": true,
               "homeFeaturedVisible": false, "homeCategoriesVisible": false,
-              "productCardMode": "tone", "productCardBg": "#F5EFE0", "liveImages": false
+              "productCardMode": "tone", "productCardBg": "#F5EFE0", "liveImages": false,
+              "savedMainStyle": null
+            }
+            """;
+
+    public static final String SILVER = """
+            {
+              "eyebrow": "Silver",
+              "headline": "은에 대하여",
+              "headlineItalic": "소개",
+              "lead": "",
+              "body": "",
+              "detailTitle": "",
+              "detailBody": "",
+              "history": [
+                { "year": "", "title": "", "body": "" },
+                { "year": "", "title": "", "body": "" }
+              ]
             }
             """;
 
@@ -119,6 +144,7 @@ public final class SiteContentDefaults {
         return switch (id) {
             case "home" -> HOME;
             case "story" -> STORY;
+            case "silver" -> SILVER;
             case "settings" -> SETTINGS;
             case "appearance" -> APPEARANCE;
             default -> "{}";

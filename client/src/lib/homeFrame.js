@@ -55,7 +55,7 @@ export function heroFrameStyle(home = {}) {
 }
 
 export function stickyFrameStyle(home = {}, side = 'a') {
-  const key = side === 'b' ? 'B' : 'A';
+  const key = side === 'b' ? 'B' : side === 'c' ? 'C' : 'A';
   return {
     '--frame-max': frameLength(home[`stickyMaxHeight${key}`], '100dvh'),
     '--frame-max-mobile': frameLength(home[`stickyMaxHeight${key}Mobile`], '420px'),
@@ -79,4 +79,11 @@ export function frameSources(web, mobile) {
     web: desktop,
     mobile: narrow && narrow !== desktop ? narrow : '',
   };
+}
+
+/** 지금 화면에서 실제로 보여줄 주소. 숨긴 쪽은 요청하지 않는다. */
+export function visibleFrameSrc(web, mobile, narrow) {
+  const sources = frameSources(web, mobile);
+  if (narrow && sources.mobile) return sources.mobile;
+  return sources.web;
 }

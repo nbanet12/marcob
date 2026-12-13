@@ -19,8 +19,16 @@ export const ADMIN_FEATURES = [
     path: `${ADMIN_BASE}/orders`,
     feRoute: '/account',
     description: '상태·결제·배송을 목록에서 바로 처리',
-    api: 'GET/PATCH /api/admin/orders',
+    api: 'GET/PATCH/DELETE /api/admin/orders',
     primaryLabel: null,
+  },
+  {
+    id: 'coupons',
+    label: '쿠폰',
+    path: `${ADMIN_BASE}/coupons`,
+    feRoute: '/account/coupons',
+    description: '쿠폰 발행 후 가입 기간 등으로 회원을 찾아 부여',
+    api: 'GET/POST/PATCH/DELETE /api/admin/coupons',
   },
   {
     id: 'queue',
@@ -28,7 +36,7 @@ export const ADMIN_FEATURES = [
     path: `${ADMIN_BASE}/queue`,
     feRoute: '/account',
     description: '고객 문의와 커스텀 제작 신청 처리',
-    api: 'GET/PATCH /api/admin/inquiries · /api/admin/custom-requests',
+    api: 'GET/POST/PATCH/DELETE /api/admin/inquiries · /api/admin/custom-requests',
     primaryLabel: null,
   },
   {
@@ -37,7 +45,7 @@ export const ADMIN_FEATURES = [
     path: `${ADMIN_BASE}/inquiries`,
     feRoute: '/account',
     description: '고객 문의 목록, 답변·상태 관리',
-    api: 'GET/PATCH /api/admin/inquiries',
+    api: 'GET/POST/PATCH/DELETE /api/admin/inquiries',
     hidden: true,
   },
   {
@@ -46,7 +54,7 @@ export const ADMIN_FEATURES = [
     path: `${ADMIN_BASE}/custom`,
     feRoute: '/account',
     description: '커스텀 제작 신청 목록, 상태·메모 관리',
-    api: 'GET/PATCH /api/admin/custom-requests',
+    api: 'GET/POST/PATCH/DELETE /api/admin/custom-requests',
     hidden: true,
   },
   {
@@ -95,7 +103,7 @@ export const ADMIN_FEATURES = [
     path: `${ADMIN_BASE}/content`,
     feRoute: '/',
     description: '히어로 카피, 쇼케이스, 브랜드 내러티브',
-    api: 'GET/PUT /api/admin/content/home · /story',
+    api: 'GET/PUT /api/admin/content/home · /story · /silver',
   },
   {
     id: 'home',
@@ -116,12 +124,21 @@ export const ADMIN_FEATURES = [
     hidden: true,
   },
   {
+    id: 'silver',
+    label: '실버 소개',
+    path: `${ADMIN_BASE}/silver`,
+    feRoute: '/silver',
+    description: '실버 소개와 연혁',
+    api: 'GET/PUT /api/admin/content/silver',
+    hidden: true,
+  },
+  {
     id: 'customers',
     label: '회원',
     path: `${ADMIN_BASE}/customers`,
     feRoute: '/account',
     description: '회원 목록과 권한',
-    api: 'GET/PUT /api/admin/users',
+    api: 'GET/POST/PATCH/PUT/DELETE /api/admin/users',
   },
   {
     id: 'appearance',
@@ -143,7 +160,7 @@ export const ADMIN_FEATURES = [
 ];
 
 export const ADMIN_NAV_GROUPS = [
-  { label: '판매', ids: ['dashboard', 'orders', 'queue'] },
+  { label: '판매', ids: ['dashboard', 'orders', 'coupons', 'queue'] },
   { label: '카탈로그', ids: ['products', 'inventory', 'collections', 'placements'] },
   { label: '콘텐츠', ids: ['content'] },
   { label: '고객', ids: ['customers'] },
@@ -162,6 +179,6 @@ export function featureById(id) {
 
 export function navSectionId(section) {
   if (section === 'inquiries' || section === 'custom') return 'queue';
-  if (section === 'home' || section === 'story') return 'content';
+  if (section === 'home' || section === 'story' || section === 'silver') return 'content';
   return section;
 }

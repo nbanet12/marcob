@@ -7,6 +7,7 @@ import {
   apiAdminOrder,
   apiAdminPatchOrder,
   apiAdminNotifyOrder,
+  apiAdminDeleteOrder,
   ORDER_STATUSES,
   ORDER_STATUS_LABEL,
 } from '../../api/commerceApi';
@@ -138,8 +139,9 @@ export default function OrdersAdmin({ viewId }) {
   const save = async (e) => {
     e.preventDefault();
     setSaveError('');
-    if (form.status === 'SHIPPING' && (!form.trackingNumber.trim() || !form.carrier.trim())) {
-      setSaveError('배송중 상태로 변경하려면 운송장 번호와 택배사를 입력하세요.');
+    const needsInvoice = form.status === 'SHIPPING' || form.status === 'DELIVERED';
+    if (needsInvoice && (!form.trackingNumber.trim() || !form.carrier.trim())) {
+      setSaveError('배송중·배송완료로 저장하려면 운송장 번호와 택배사를 입력하세요.');
       return;
     }
     setSaving(true);
@@ -330,8 +332,12 @@ export default function OrdersAdmin({ viewId }) {
                           {PAYMENT_STATUSES.map((s) => <option key={s} value={s}>{PAYMENT_LABEL[s] || s}</option>)}
                         </select>
                       </CompactField>
-                      <CompactField label="택배사">
-                        <select value={form.carrier} onChange={(e) => setForm((f) => ({ ...f, carrier: e.target.value }))}>
+                      <CompactField label={form.status === 'SHIPPING' || form.status === 'DELIVERED' ? '택배사 (필수)' : '택배사'}>
+                        <select
+                          value={form.carrier}
+                          required={form.status === 'SHIPPING' || form.status === 'DELIVERED'}
+                          onChange={(e) => setForm((f) => ({ ...f, carrier: e.target.value }))}
+                        >
                           <option value="">선택</option>
                           {CARRIERS.map((c) => (
                             <option key={c.code} value={c.label}>{c.label}</option>
@@ -341,11 +347,15 @@ export default function OrdersAdmin({ viewId }) {
                             : null}
                         </select>
                       </CompactField>
-                      <CompactField label="운송장 번호">
-                        <input value={form.trackingNumber} onChange={(e) => setForm((f) => ({ ...f, trackingNumber: e.target.value }))} />
+                      <CompactField label={form.status === 'SHIPPING' || form.status === 'DELIVERED' ? '운송장 번호 (필수)' : '운송장 번호'}>
+                        <input
+                          value={form.trackingNumber}
+                          required={form.status === 'SHIPPING' || form.status === 'DELIVERED'}
+                          onChange={(e) => setForm((f) => ({ ...f, trackingNumber: e.target.value }))}
+                        />
                       </CompactField>
                       <p className="admin-compact-field__hint" style={{ gridColumn: '1 / -1', margin: 0 }}>
-                        운송장과 택배사를 저장하면 상태가 배송중으로 바뀌고, 고객 주문 상세에 조회 링크가 생깁니다. 알림은 서버 로그에 남습니다.
+                        배송중·배송완료에는 운송장 번호와 택배사가 필요합니다. 번호를 저장하면 상태가 배송중으로 바뀌고, 고객 주문 상세에 조회 링크가 생깁니다. 송장 자동 발행은 택배사 연동 뒤에 이 칸으로 들어옵니다.
                       </p>
                       {order.trackingUrl ? (
                         <p style={{ gridColumn: '1 / -1', margin: 0 }}>
@@ -386,6 +396,33 @@ export default function OrdersAdmin({ viewId }) {
                     배송 알림 재발송
                   </button>
                 ) : null}
+                <button
+                  type="button"
+                  className="admin-btn admin-btn--danger"
+                  disabled={saving}
+                  onClick={async () => {
+                    const paid = order.paymentStatus === 'PAID';
+                    const ok = window.confirm(paid
+                      ? '결제된 주문입니다. 환불하고 재고를 되돌린 뒤 삭제할까요?'
+                      : '이 주문을 삭제할까요? 잡혀 있던 재고는 되돌립니다.');
+                    if (!ok) return;
+                    setSaving(true);
+                    setSaveError('');
+                    try {
+                      await apiAdminDeleteOrder(viewId);
+                      addLog(`${order.ref} 주문 삭제`);
+                      showToast('주문을 삭제했습니다');
+                      navigate(`${ADMIN_BASE}/orders`);
+                      loadList();
+                    } catch (err) {
+                      setSaveError(err.message || '주문 삭제에 실패했습니다.');
+                    } finally {
+                      setSaving(false);
+                    }
+                  }}
+                >
+                  삭제
+                </button>
                 <button type="submit" form="admin-order-form" className="admin-btn admin-btn--primary" disabled={saving}>
                   {saving ? '저장 중…' : '저장'}
                 </button>

@@ -4,6 +4,8 @@ import { navigate } from '../../hooks/useRoute';
 import { AdminLoading, AdminPill, AdminSearch, CompactField } from '../components';
 import {
   apiAdminUsers,
+  apiAdminCreateUser,
+  apiAdminDeleteUser,
   apiAdminUpdateUserRole,
   apiAdminPatchUser,
   apiAdminOrders,
@@ -58,6 +60,8 @@ export default function CustomersAdmin() {
   const [tab, setTab] = useState('overview');
   const [profile, setProfile] = useState({ name: '', phone: '' });
   const [profileSaving, setProfileSaving] = useState(false);
+  const [composing, setComposing] = useState(false);
+  const [draft, setDraft] = useState({ name: '', email: '', password: '', role: 'USER' });
 
   const dirty = !!active && (profile.name !== (active.name || '') || profile.phone !== (active.phone || ''));
   const liveRevision = useAdminLiveRevision(dirty || profileSaving);
@@ -142,6 +146,50 @@ export default function CustomersAdmin() {
     }
   };
 
+  const createUser = async () => {
+    if (!draft.name.trim() || !draft.email.trim() || draft.password.length < 6) {
+      setError('이름, 이메일, 6자 이상 비밀번호를 입력해 주세요.');
+      return;
+    }
+    setBusyId('create');
+    setError('');
+    try {
+      const created = await apiAdminCreateUser({
+        name: draft.name.trim(),
+        email: draft.email.trim(),
+        password: draft.password,
+        role: draft.role,
+      });
+      addLog(`${created.email} 회원 등록`);
+      showToast('회원을 등록했습니다');
+      setDraft({ name: '', email: '', password: '', role: 'USER' });
+      setComposing(false);
+      await load();
+    } catch (err) {
+      setError(err.message || '회원 등록에 실패했습니다.');
+    } finally {
+      setBusyId(null);
+    }
+  };
+
+  const removeUser = async () => {
+    if (!active) return;
+    if (!window.confirm(`${active.email} 계정을 삭제할까요? 로그인·장바구니·위시리스트가 지워지고, 주문·문의 기록은 남습니다.`)) return;
+    setBusyId(active.id);
+    setError('');
+    try {
+      await apiAdminDeleteUser(active.id);
+      addLog(`${active.email} 회원 삭제`);
+      showToast('회원을 삭제했습니다');
+      setActive(null);
+      await load();
+    } catch (err) {
+      setError(err.message || '회원 삭제에 실패했습니다.');
+    } finally {
+      setBusyId(null);
+    }
+  };
+
   const saveProfile = async () => {
     if (!active) return;
     setProfileSaving(true);
@@ -171,7 +219,34 @@ export default function CustomersAdmin() {
         <div className="admin-toolbar">
           <AdminSearch value={query} onChange={setQuery} placeholder="이름 · 이메일 검색" />
           <span style={{ fontSize: 11.5, color: '#666' }}>{query ? `"${query}" 결과 ${rows.length}명` : `${rows.length}명`}</span>
+          <button type="button" className="admin-btn admin-btn--sm" onClick={() => setComposing((open) => !open)}>
+            {composing ? '등록 닫기' : '회원 추가'}
+          </button>
         </div>
+        {composing ? (
+          <div className="admin-field-grid" style={{ padding: '0 16px 16px' }}>
+            <CompactField label="이름">
+              <input value={draft.name} onChange={(e) => setDraft((d) => ({ ...d, name: e.target.value }))} />
+            </CompactField>
+            <CompactField label="이메일">
+              <input value={draft.email} onChange={(e) => setDraft((d) => ({ ...d, email: e.target.value }))} />
+            </CompactField>
+            <CompactField label="비밀번호">
+              <input type="password" value={draft.password} onChange={(e) => setDraft((d) => ({ ...d, password: e.target.value }))} />
+            </CompactField>
+            <CompactField label="역할">
+              <select value={draft.role} onChange={(e) => setDraft((d) => ({ ...d, role: e.target.value }))}>
+                <option value="USER">USER</option>
+                <option value="ADMIN">ADMIN</option>
+              </select>
+            </CompactField>
+            <div style={{ gridColumn: '1 / -1' }}>
+              <button type="button" className="admin-btn admin-btn--primary" disabled={busyId === 'create'} onClick={createUser}>
+                {busyId === 'create' ? '등록 중…' : '등록'}
+              </button>
+            </div>
+          </div>
+        ) : null}
         <div style={{ overflowX: 'auto' }}>
           <table className="admin-table" style={{ minWidth: 720 }}>
             <thead>
@@ -231,6 +306,9 @@ export default function CustomersAdmin() {
               </div>
               <button type="button" className="admin-btn admin-btn--sm" disabled={busyId === active.id} onClick={(e) => toggleRole(active, e)}>
                 {active.role === 'ADMIN' ? 'USER로' : 'ADMIN으로'}
+              </button>
+              <button type="button" className="admin-btn admin-btn--sm admin-btn--danger" disabled={busyId === active.id} onClick={removeUser}>
+                삭제
               </button>
               <button type="button" className="admin-btn admin-btn--sm" onClick={() => setActive(null)}>✕</button>
               <div className="admin-cust-tabs" style={{ width: '100%' }}>

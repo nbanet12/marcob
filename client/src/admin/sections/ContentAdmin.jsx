@@ -5,7 +5,7 @@ import { AdminPill } from '../components';
 import { useAdminHeader } from '../chrome';
 
 export default function ContentAdmin() {
-  const { home, story } = useCatalog();
+  const { home, story, silver } = useCatalog();
   useAdminHeader();
 
   const blocks = [
@@ -25,9 +25,9 @@ export default function ContentAdmin() {
       status: 'LIVE',
       fields: [
         { label: '영역', value: '스크롤 고정 상품 쇼케이스' },
-        { label: '고정 이미지', value: [home?.stickyImageA, home?.stickyImageAMobile, home?.stickyImageB, home?.stickyImageBMobile].filter(Boolean).length ? '웹·모바일 설정됨' : '기본 이미지' },
+        { label: '고정 이미지', value: [home?.stickyImageA, home?.stickyImageAMobile, home?.stickyImageB, home?.stickyImageBMobile, home?.stickyImageC, home?.stickyImageCMobile].filter(Boolean).length ? '웹·모바일 설정됨' : '기본 이미지' },
       ],
-      hint: '좌·우 고정 이미지와 상품을 홈 콘텐츠에서 편집합니다',
+      hint: '좌·우·하단 좌측 고정 이미지와 상품을 홈 콘텐츠에서 편집합니다',
       path: `${ADMIN_BASE}/home`,
     },
     {
@@ -39,6 +39,17 @@ export default function ContentAdmin() {
       ],
       hint: '브랜드 내러티브와 연혁',
       path: `${ADMIN_BASE}/story`,
+    },
+    {
+      title: '실버 소개',
+      status: 'LIVE',
+      fields: [
+        { label: '제목', value: [silver?.headline, silver?.headlineItalic].filter(Boolean).join(' ') || '실버' },
+        { label: '소개', value: (silver?.lead || '').slice(0, 80) || '—' },
+        { label: '연혁', value: `${(silver?.history || []).length}개` },
+      ],
+      hint: '소개와 연혁을 실버 페이지에서 편집합니다',
+      path: `${ADMIN_BASE}/silver`,
     },
   ];
 

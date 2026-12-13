@@ -390,9 +390,6 @@ export default function HomeContentAdmin() {
                   onWebFile={(file) => uploadImage('stickyImageA', 'sticky-a', file)}
                   onMobileFile={(file) => uploadImage('stickyImageAMobile', 'sticky-a-mobile', file)}
                 />
-                <CompactField label="좌측 라벨">
-                  <input value={home.stickyLabelA || ''} onChange={(e) => set('stickyLabelA', e.target.value)} />
-                </CompactField>
               </div>
               <div className="admin-sticky-pair__col">
                 <HomeFrameEditor
@@ -417,10 +414,31 @@ export default function HomeContentAdmin() {
                   onWebFile={(file) => uploadImage('stickyImageB', 'sticky-b', file)}
                   onMobileFile={(file) => uploadImage('stickyImageBMobile', 'sticky-b-mobile', file)}
                 />
-                <CompactField label="우측 라벨">
-                  <input value={home.stickyLabelB || ''} onChange={(e) => set('stickyLabelB', e.target.value)} />
-                </CompactField>
               </div>
+            </div>
+            <div className="admin-sticky-follow">
+              <HomeFrameEditor
+                webLabel="웹 · 하단 좌측"
+                mobileLabel="모바일 · 하단 좌측"
+                hint="좌·우 이미지 아래에 붙는 왼쪽 이미지. 웹·모바일을 비우면 첫 번째 좌측 이미지와 같게 보입니다."
+                webUrl={home.stickyImageC}
+                mobileUrl={home.stickyImageCMobile}
+                webDefault={String(home.stickyImageA || '').trim() || HOME_DEFAULT_IMAGES['sticky-a']}
+                ratio={home.stickyRatioC}
+                ratioMobile={home.stickyRatioCMobile}
+                maxHeight={home.stickyMaxHeightC}
+                maxHeightMobile={home.stickyMaxHeightCMobile}
+                uploadingWeb={uploadingSlot === 'sticky-c'}
+                uploadingMobile={uploadingSlot === 'sticky-c-mobile'}
+                onWebUrl={(val) => set('stickyImageC', val)}
+                onMobileUrl={(val) => set('stickyImageCMobile', val)}
+                onRatio={(val) => set('stickyRatioC', val)}
+                onRatioMobile={(val) => set('stickyRatioCMobile', val)}
+                onMax={(val) => set('stickyMaxHeightC', val)}
+                onMaxMobile={(val) => set('stickyMaxHeightCMobile', val)}
+                onWebFile={(file) => uploadImage('stickyImageC', 'sticky-c', file)}
+                onMobileFile={(file) => uploadImage('stickyImageCMobile', 'sticky-c-mobile', file)}
+              />
             </div>
           </div>
         </section>
@@ -442,6 +460,16 @@ export default function HomeContentAdmin() {
           </div>
           <div className="admin-panel__body">
             <ProductChips catalog={catalog} selected={home.stickyShowcaseB} onToggle={(p) => toggleId('stickyShowcaseB', p)} />
+          </div>
+        </section>
+
+        <section className="admin-panel">
+          <div className="admin-panel__head">
+            <span className="admin-panel__title">하단 좌측 쇼케이스 상품</span>
+            <span className="admin-panel__hint">{(home.stickyShowcaseC || []).length ? `${home.stickyShowcaseC.length}개 선택` : '비우면 첫 번째 상품'}</span>
+          </div>
+          <div className="admin-panel__body">
+            <ProductChips catalog={catalog} selected={home.stickyShowcaseC} onToggle={(p) => toggleId('stickyShowcaseC', p)} />
           </div>
         </section>
 

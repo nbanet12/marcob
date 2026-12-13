@@ -2,14 +2,16 @@ import { useAdminLiveRevision } from '../useAdminLive';
 import { useEffect, useState } from 'react';
 import { navigate } from '../../hooks/useRoute';
 import { ADMIN_BASE } from '../features';
-import { AdminLoading, AdminPill } from '../components';
-import { useAdminHeader } from '../chrome';
+import { AdminLoading, AdminPill, ToggleRow } from '../components';
+import { useAdminChrome, useAdminHeader } from '../chrome';
+import { useCatalog } from '../../context/CatalogContext';
 import { fmtPrice } from '../../data';
 import {
   apiAdminDashboard,
   apiAdminOrders,
   apiAdminInquiries,
   apiAdminCustomRequests,
+  apiAdminPutContent,
   ORDER_STATUS_LABEL,
 } from '../../api/commerceApi';
 
@@ -31,10 +33,14 @@ function statusKind(status) {
 
 export default function Dashboard() {
   const liveRevision = useAdminLiveRevision();
+  const { settings, refreshContent } = useCatalog();
+  const { showToast } = useAdminChrome();
   const [stats, setStats] = useState(null);
   const [orders, setOrders] = useState([]);
   const [queue, setQueue] = useState([]);
   const [error, setError] = useState('');
+  const [newBusy, setNewBusy] = useState(false);
+  const [newError, setNewError] = useState('');
 
   useAdminHeader({ count: '' });
 
@@ -60,6 +66,24 @@ export default function Dashboard() {
       });
     return () => { cancelled = true; };
   }, [liveRevision]);
+
+  const newVisible = settings.homeNewVisible === true;
+
+  const toggleNew = async () => {
+    if (newBusy) return;
+    const next = !newVisible;
+    setNewBusy(true);
+    setNewError('');
+    try {
+      await apiAdminPutContent('settings', { ...settings, homeNewVisible: next });
+      await refreshContent();
+      showToast(next ? '메인 NEW 카테고리를 켰습니다' : '메인 NEW 카테고리를 껐습니다');
+    } catch (err) {
+      setNewError(err.message || '새상품 표시를 바꾸지 못했습니다.');
+    } finally {
+      setNewBusy(false);
+    }
+  };
 
   if (error) return <p className="admin-status-bar__warn">{error}</p>;
   if (!stats) return <AdminLoading label="대시보드 불러오는 중…" />;
@@ -139,6 +163,22 @@ export default function Dashboard() {
 
   return (
     <>
+      <section className="admin-panel" style={{ marginBottom: 16 }}>
+        <div className="admin-panel__head">
+          <span className="admin-panel__title">메인 NEW</span>
+          <span className="admin-panel__hint">{newBusy ? '저장 중…' : '상품의 NEW 배지와 함께 동작'}</span>
+        </div>
+        <div className="admin-panel__body">
+          <ToggleRow
+            label="새상품 표시"
+            hint="켜면 NEW가 체크된 상품이 메인 NEW 카테고리에 나옵니다."
+            on={newVisible}
+            onClick={toggleNew}
+          />
+          {newError ? <p className="admin-status-bar__warn" style={{ marginTop: 12 }}>{newError}</p> : null}
+        </div>
+      </section>
+
       <div className="admin-today-grid">
         {cards.map((c) => (
           <button key={c.label} type="button" className="admin-today-card" onClick={() => navigate(c.go)}>

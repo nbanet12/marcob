@@ -167,6 +167,7 @@ export function paletteCommands() {
   cmds.push({ tag: '생성', label: '새 컬렉션 만들기', meta: '컬렉션', run: () => navigate(`${ADMIN_BASE}/collections/new`) });
   cmds.push({ tag: '이동', label: '홈 콘텐츠 편집', meta: '콘텐츠', run: () => navigate(`${ADMIN_BASE}/home`) });
   cmds.push({ tag: '이동', label: '스토리 콘텐츠 편집', meta: '콘텐츠', run: () => navigate(`${ADMIN_BASE}/story`) });
+  cmds.push({ tag: '이동', label: '실버 소개 편집', meta: '콘텐츠', run: () => navigate(`${ADMIN_BASE}/silver`) });
   cmds.push({ tag: '이동', label: '회원 목록', meta: '고객', run: () => navigate(`${ADMIN_BASE}/customers`) });
   cmds.push({ tag: '이동', label: '스토어프론트 열기', meta: 'FE', run: () => navigate('/') });
   return cmds;

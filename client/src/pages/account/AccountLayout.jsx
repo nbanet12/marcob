@@ -6,6 +6,7 @@ import { AuthLoading, useAuth, useRequireAuth } from '../../context/Auth';
 export const ACCOUNT_NAV = [
   { id: 'home', path: '/account', label: 'Overview' },
   { id: 'orders', path: '/account/orders', label: 'Orders' },
+  { id: 'coupons', path: '/account/coupons', label: 'Coupons' },
   { id: 'profile', path: '/account/profile', label: 'Profile' },
   { id: 'addresses', path: '/account/addresses', label: 'Address' },
   { id: 'wishlist', path: '/wishlist', label: 'Wishlist' },

@@ -8,7 +8,7 @@ import TermsViewer from '../components/TermsViewer';
 import { CHECKOUT_TERMS } from '../content/checkoutTerms';
 import { AuthLoading, useAuth } from '../context/Auth';
 import { fmtPrice } from '../data';
-import { apiGetCart, apiCreateOrder, apiPaymentConfig, apiQuoteOrder, apiFailPayment } from '../api/commerceApi';
+import { apiGetCart, apiCreateOrder, apiPaymentConfig, apiQuoteOrder, apiFailPayment, apiMyCoupons, apiPreviewCoupon } from '../api/commerceApi';
 import { buyNowLines, readBuyNowItem } from '../lib/buyNow';
 import { defaultAddressLabel, formatShippingAddress, hasDefaultAddress } from '../lib/format';
 import { startTossPayment } from '../lib/toss';
@@ -45,6 +45,10 @@ export default function Checkout() {
   const [error, setError] = useState('');
   const [submitting, setSubmitting] = useState(false);
   const [openTermId, setOpenTermId] = useState(null);
+  const [couponInput, setCouponInput] = useState('');
+  const [appliedCoupon, setAppliedCoupon] = useState(null);
+  const [couponMessage, setCouponMessage] = useState('');
+  const [heldCoupons, setHeldCoupons] = useState([]);
   const [form, setForm] = useState(() => formFromUser(null));
   const hydrated = useRef(false);
 
@@ -75,6 +79,17 @@ export default function Checkout() {
     hydrated.current = true;
     setForm(formFromUser(user));
   }, [ready, user, buyNow, loadCart]);
+
+  useEffect(() => {
+    if (!ready || !user) return undefined;
+    let cancelled = false;
+    apiMyCoupons().then((list) => {
+      if (!cancelled) setHeldCoupons((list || []).filter((coupon) => coupon.available));
+    }).catch(() => { if (!cancelled) setHeldCoupons([]); });
+    const saved = sessionStorage.getItem('marcob.coupon');
+    if (saved) setCouponInput(saved);
+    return () => { cancelled = true; };
+  }, [ready, user]);
 
   useEffect(() => {
     if (!ready || !buyNow) return undefined;
@@ -186,6 +201,7 @@ export default function Checkout() {
         customerPhone: form.customerPhone,
         note: form.note || null,
         saveAsDefaultAddress: !!user && form.saveAsDefault,
+        couponCode: appliedCoupon?.code || null,
       };
       if (buyNow) {
         body.items = buyNowLines(buyNow).map((it) => ({
@@ -232,11 +248,41 @@ export default function Checkout() {
     }
   };
 
-  if (!ready) return <AuthLoading />;
-
-  const total = priceOverride ?? (buyNowItems.length
+  const merchandise = priceOverride ?? (buyNowItems.length
     ? buyNowItems.reduce((sum, it) => sum + (it.price || 0) * (it.quantity || 1), 0)
     : (cart?.totalAmount || 0));
+  const total = appliedCoupon ? appliedCoupon.payableAmount : merchandise;
+
+  useEffect(() => {
+    setAppliedCoupon((current) => (current && current.quotedAmount !== merchandise ? null : current));
+    setCouponMessage((current) => (current && appliedCoupon && appliedCoupon.quotedAmount !== merchandise ? '' : current));
+  }, [merchandise, appliedCoupon]);
+
+  if (!ready) return <AuthLoading />;
+
+  const applyCoupon = async (code) => {
+    const next = (code ?? couponInput).trim();
+    setCouponMessage('');
+    if (!next) {
+      setAppliedCoupon(null);
+      sessionStorage.removeItem('marcob.coupon');
+      return;
+    }
+    if (!user) {
+      setCouponMessage('쿠폰은 로그인한 뒤 사용할 수 있습니다.');
+      return;
+    }
+    try {
+      const preview = await apiPreviewCoupon({ code: next, amount: merchandise });
+      setAppliedCoupon({ ...preview, quotedAmount: merchandise });
+      setCouponInput(preview.code);
+      sessionStorage.setItem('marcob.coupon', preview.code);
+      setCouponMessage(`${preview.name} 적용 · ${fmtPrice(preview.discountAmount)} 할인`);
+    } catch (err) {
+      setAppliedCoupon(null);
+      setCouponMessage(err.message || '쿠폰을 적용하지 못했습니다.');
+    }
+  };
   const empty = !buyNowItems.length && !loading && items.length === 0;
   const savedAddress = defaultAddressLabel(user);
 
@@ -382,6 +428,42 @@ export default function Checkout() {
               </section>
 
               <section className="checkout-section">
+                <div className="eyebrow checkout-section__label">쿠폰</div>
+                {user ? (
+                  <>
+                    <div style={{ display: 'flex', gap: 8, alignItems: 'flex-end' }}>
+                      <div style={{ flex: 1 }}>
+                        <AuthField
+                          label="Code"
+                          id="checkout-coupon"
+                          value={couponInput}
+                          onChange={(e) => setCouponInput(e.target.value.toUpperCase())}
+                          placeholder="쿠폰 코드"
+                          required={false}
+                          autoComplete="off"
+                        />
+                      </div>
+                      <button type="button" className="btn ghost" style={{ marginBottom: 18 }} onClick={() => applyCoupon()}>
+                        적용
+                      </button>
+                    </div>
+                    {heldCoupons.length ? (
+                      <div className="account-filter-row" style={{ marginTop: -8 }}>
+                        {heldCoupons.map((coupon) => (
+                          <button key={coupon.id} type="button" className="account-chip" onClick={() => applyCoupon(coupon.code)}>
+                            {coupon.code}
+                          </button>
+                        ))}
+                      </div>
+                    ) : null}
+                    {couponMessage ? <p className="auth-field__hint">{couponMessage}</p> : null}
+                  </>
+                ) : (
+                  <p className="account-muted">쿠폰은 로그인한 뒤 사용할 수 있습니다.</p>
+                )}
+              </section>
+
+              <section className="checkout-section">
                 <div className="eyebrow checkout-section__label">약관 동의</div>
                 <label className="checkout-agree-all">
                   <input
@@ -475,8 +557,14 @@ export default function Checkout() {
                 </ul>
                 <div className="checkout-summary__row">
                   <span>상품 금액</span>
-                  <span>{fmtPrice(total)}</span>
+                  <span>{fmtPrice(merchandise)}</span>
                 </div>
+                {appliedCoupon ? (
+                  <div className="checkout-summary__row">
+                    <span>쿠폰 {appliedCoupon.code}</span>
+                    <span>-{fmtPrice(appliedCoupon.discountAmount)}</span>
+                  </div>
+                ) : null}
                 <div className="checkout-summary__row">
                   <span>배송비</span>
                   <span>무료 · 대한민국</span>

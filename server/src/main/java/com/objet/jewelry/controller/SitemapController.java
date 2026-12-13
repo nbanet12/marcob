@@ -35,6 +35,7 @@ public class SitemapController {
         loc(xml, "/shop", "0.9");
         loc(xml, "/collections", "0.8");
         loc(xml, "/story", "0.7");
+        loc(xml, "/silver", "0.6");
         loc(xml, "/recommend", "0.6");
         loc(xml, "/terms", "0.4");
         loc(xml, "/privacy", "0.4");

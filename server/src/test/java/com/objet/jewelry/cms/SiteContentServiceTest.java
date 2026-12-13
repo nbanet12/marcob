@@ -54,5 +54,13 @@ class SiteContentServiceTest {
         assertThrows(ResponseStatusException.class, () -> service.put("appearance", mapper.readTree("{\"shopCols\":999}")));
         assertThrows(ResponseStatusException.class, () -> service.put("appearance", mapper.readTree("{\"liveImages\":\"true\"}")));
         assertThrows(ResponseStatusException.class, () -> service.put("appearance", mapper.readTree("{\"unknown\":true}")));
+        assertDoesNotThrow(() -> service.put("appearance", mapper.readTree("{\"savedMainStyle\":null}")));
+        var saved = service.put("appearance", mapper.readTree("{\"savedMainStyle\":{\"bgColor\":\"#112233\",\"gridLayout\":\"editorial\"}}"));
+        assertEquals("#112233", saved.path("savedMainStyle").path("bgColor").asText());
+        assertThrows(ResponseStatusException.class, () -> service.put("appearance", mapper.readTree("{\"savedMainStyle\":{\"bgColor\":\"red\"}}")));
+        assertThrows(ResponseStatusException.class, () -> service.put("appearance", mapper.readTree("{\"savedMainStyle\":{\"savedMainStyle\":null}}")));
+        assertDoesNotThrow(() -> service.put("settings", mapper.readTree("{\"homeNewVisible\":true}")));
+        assertThrows(ResponseStatusException.class, () -> service.put("settings", mapper.readTree("{\"homeNewVisible\":\"yes\"}")));
+        assertDoesNotThrow(() -> service.put("silver", mapper.readTree(SiteContentDefaults.SILVER)));
     }
 }

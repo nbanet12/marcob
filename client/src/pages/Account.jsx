@@ -9,6 +9,7 @@ import AccountLayout from './account/AccountLayout';
 
 const LINKS = [
   { path: '/account/orders', label: '주문 내역', hint: '상태 · 배송 조회' },
+  { path: '/account/coupons', label: '쿠폰', hint: '보유 쿠폰 · 결제 적용' },
   { path: '/account/profile', label: '프로필', hint: '이름 · 연락처' },
   { path: '/account/addresses', label: '기본 배송지', hint: '결제 시 자동 입력' },
   { path: '/wishlist', label: '위시리스트', hint: '저장한 피스' },

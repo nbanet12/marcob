@@ -18,6 +18,9 @@ public class ProductImageEmbeddable {
     @Column(nullable = false, length = 16)
     private String role = "gallery";
 
+    @Column(length = 1024)
+    private String thumbUrl;
+
     protected ProductImageEmbeddable() {
     }
 
@@ -26,10 +29,15 @@ public class ProductImageEmbeddable {
     }
 
     public ProductImageEmbeddable(String url, String ratio, String label, String role) {
+        this(url, ratio, label, role, null);
+    }
+
+    public ProductImageEmbeddable(String url, String ratio, String label, String role, String thumbUrl) {
         this.url = url;
         this.ratio = ratio == null || ratio.isBlank() ? "auto" : ratio;
         this.label = label == null ? "" : label;
         this.role = role == null || role.isBlank() ? "gallery" : role;
+        this.thumbUrl = thumbUrl == null || thumbUrl.isBlank() ? null : thumbUrl;
     }
 
     public String getUrl() {
@@ -46,6 +54,10 @@ public class ProductImageEmbeddable {
 
     public String getRole() {
         return role;
+    }
+
+    public String getThumbUrl() {
+        return thumbUrl;
     }
 
     public boolean isDetail() {

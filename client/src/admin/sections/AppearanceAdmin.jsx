@@ -1,7 +1,7 @@
-import { useCallback, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { useCatalog } from '../../context/CatalogContext';
 import { apiAdminPutContent } from '../../api/commerceApi';
-import { TWEAK_DEFAULTS, normalizeTweaks } from '../../tweaks/settings';
+import { TWEAK_DEFAULTS, appearancePayload, normalizeTweaks, readSavedMainStyle } from '../../tweaks/settings';
 import { STYLE_PRESETS } from '../../tweaks/stylePresets';
 import { CompactField, ToggleRow } from '../components';
 import { useAdminChrome, useAdminHeader } from '../chrome';
@@ -26,35 +26,52 @@ export default function AppearanceAdmin() {
   const { addLog, showToast } = useAdminChrome();
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState('');
+  const [savedMainStyle, setSavedMainStyle] = useState(() => readSavedMainStyle(appearance));
   const set = (key, value) => setDraft((current) => ({ ...current, [key]: value, stylePreset: null }));
 
-  const save = useCallback(async (event) => {
-    event?.preventDefault?.();
+  useEffect(() => {
+    setSavedMainStyle(readSavedMainStyle(appearance));
+  }, [appearance]);
+
+  const publish = useCallback(async (tweaks, snapshot, log, toast) => {
     if (saving) return;
     if (remoteChanged) { setError('다른 관리자의 최신 설정을 불러온 뒤 변경 사항을 다시 적용해 주세요.'); return; }
     setSaving(true);
     setError('');
     try {
-      const saved = await apiAdminPutContent('appearance', normalizeTweaks(draft));
+      const saved = await apiAdminPutContent('appearance', appearancePayload(tweaks, snapshot));
       markSaved(normalizeTweaks(saved));
+      setSavedMainStyle(readSavedMainStyle(saved));
       await refreshContent();
-      addLog('스토어 스타일 저장');
-      showToast('스타일을 저장하여 스토어에 적용했습니다');
+      addLog(log);
+      showToast(toast);
     } catch (err) {
       setError(err.message || '스타일을 저장하지 못했습니다.');
     } finally { setSaving(false); }
-  }, [draft, saving, remoteChanged, refreshContent, addLog, showToast, markSaved]);
+  }, [saving, remoteChanged, refreshContent, addLog, showToast, markSaved]);
+
+  const save = useCallback((event) => {
+    event?.preventDefault?.();
+    return publish(draft, savedMainStyle, '스토어 스타일 저장', '스타일을 저장하여 스토어에 적용했습니다');
+  }, [draft, savedMainStyle, publish]);
+
+  const saveCurrentMainStyle = useCallback(() => {
+    const current = normalizeTweaks(draft);
+    return publish(current, current, '현재 메인 스타일 저장', '현재 화면을 메인 스타일로 저장했습니다');
+  }, [draft, publish]);
 
   useAdminHeader({ count: dirty ? '저장하지 않은 변경' : '', primaryLabel: saving ? '저장 중…' : '스타일 저장', primaryAction: save });
 
   return (
     <form onSubmit={save}>
-      <p style={{ marginBottom: 18, fontSize: 13 }}>저장한 스타일은 모든 방문자에게 적용됩니다. 변경 후 스토어 미리보기에서 화면을 확인하세요.</p>
+      <p style={{ marginBottom: 18, fontSize: 13 }}>저장한 스타일은 모든 방문자에게 적용됩니다. 현재 메인 스타일 저장은 지금 편집 중인 색·글자·레이아웃을 메인 스타일로 남기고 스토어에도 바로 적용합니다.</p>
       {error ? <p className="admin-status-bar__warn" role="alert">{error}</p> : null}
       {remoteChanged ? <div className="admin-draft-notice" role="status">다른 관리자가 스타일을 변경했습니다. 현재 입력값은 보존했습니다. <button type="button" className="admin-btn" onClick={acceptRemote}>최신 설정 불러오기</button></div> : null}
       <div className="admin-filter-row">
         {STYLE_PRESETS.map((preset) => <button key={preset.id} type="button" className="admin-btn" onClick={() => setDraft((current) => ({ ...current, ...preset.values }))}>{preset.label}</button>)}
         <button type="button" className="admin-btn" onClick={() => setDraft({ ...TWEAK_DEFAULTS })}>기본 스타일로 되돌리기</button>
+        <button type="button" className="admin-btn admin-btn--primary" onClick={saveCurrentMainStyle} disabled={saving}>현재 메인 스타일 저장</button>
+        <button type="button" className="admin-btn" onClick={() => savedMainStyle && setDraft({ ...savedMainStyle })} disabled={!savedMainStyle || saving}>저장된 메인 스타일 적용</button>
       </div>
       <div className="admin-appearance-grid">
         <section className="admin-panel">

@@ -7,6 +7,7 @@ import ProductsAdmin from './sections/ProductsAdmin';
 import CollectionsAdmin from './sections/CollectionsAdmin';
 import HomeContentAdmin from './sections/HomeContentAdmin';
 import StoryContentAdmin from './sections/StoryContentAdmin';
+import SilverContentAdmin from './sections/SilverContentAdmin';
 import ContentAdmin from './sections/ContentAdmin';
 import OrdersAdmin from './sections/OrdersAdmin';
 import InventoryAdmin from './sections/InventoryAdmin';
@@ -15,11 +16,13 @@ import AppearanceAdmin from './sections/AppearanceAdmin';
 import SettingsAdmin from './sections/SettingsAdmin';
 import PlacementsAdmin from './sections/PlacementsAdmin';
 import QueueAdmin from './sections/QueueAdmin';
+import CouponsAdmin from './sections/CouponsAdmin';
 
 const VALID_SECTIONS = [
   'dashboard',
   'home',
   'story',
+  'silver',
   'content',
   'inventory',
   'customers',
@@ -29,6 +32,7 @@ const VALID_SECTIONS = [
   'inquiries',
   'custom',
   'queue',
+  'coupons',
 ];
 
 function resolveSection(parts) {
@@ -58,6 +62,7 @@ const SECTIONS = {
   collections: CollectionsAdmin,
   home: HomeContentAdmin,
   story: StoryContentAdmin,
+  silver: SilverContentAdmin,
   content: ContentAdmin,
   orders: OrdersAdmin,
   inventory: InventoryAdmin,
@@ -66,6 +71,7 @@ const SECTIONS = {
   settings: SettingsAdmin,
   placements: PlacementsAdmin,
   queue: QueueAdmin,
+  coupons: CouponsAdmin,
 };
 
 export default function AdminRouter({ parts }) {

@@ -50,7 +50,8 @@ public class AdminUploadController {
             @RequestParam(value = "slot", required = false) Integer slot,
             @RequestParam(value = "role", defaultValue = "gallery") String role,
             @RequestParam(value = "ratio", defaultValue = "auto") String ratio,
-            @RequestParam(value = "label", defaultValue = "") String label
+            @RequestParam(value = "label", defaultValue = "") String label,
+            @RequestParam(value = "thumb", required = false) MultipartFile thumb
     ) {
         var entity = products.findByIdx(idx).orElseThrow(() -> new ResponseStatusException(
                 HttpStatus.NOT_FOUND,
@@ -63,7 +64,8 @@ public class AdminUploadController {
         }
 
         String url = storage.uploadProductImage(entity.getId(), file, resolvedRole);
-        Product product = catalogService.addProductImage(idx, url, resolvedRole, ratio, label);
+        String thumbUrl = thumb == null || thumb.isEmpty() ? "" : storage.uploadProductImage(entity.getId(), thumb, "card");
+        Product product = catalogService.addProductImage(idx, url, resolvedRole, ratio, label, thumbUrl);
         return Map.of("imageUrl", url, "role", resolvedRole, "product", product);
     }
 
@@ -72,10 +74,21 @@ public class AdminUploadController {
             @PathVariable long idx,
             @RequestParam("url") String url
     ) {
-        products.findByIdx(idx).orElseThrow(() -> new ResponseStatusException(
+        var entity = products.findByIdx(idx).orElseThrow(() -> new ResponseStatusException(
                 HttpStatus.NOT_FOUND,
                 "상품이 없습니다."
         ));
+        entity.getImages().stream()
+                .filter(img -> url.equals(img.getUrl()))
+                .map(img -> img.getThumbUrl())
+                .filter(thumbUrl -> thumbUrl != null && !thumbUrl.isBlank())
+                .forEach(thumbUrl -> {
+                    try {
+                        storage.deleteByPublicUrl(thumbUrl);
+                    } catch (ResponseStatusException ignored) {
+                        // 작은 이미지가 없어도 상품 이미지 삭제는 계속한다.
+                    }
+                });
         try {
             storage.deleteByPublicUrl(url);
         } catch (ResponseStatusException ex) {

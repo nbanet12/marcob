@@ -24,6 +24,14 @@ class ImageOptimizerTest {
         assertThat(result.getColorModel().hasAlpha()).isTrue();
         assertThat(optimized.contentType()).isEqualTo("image/png");
     }
+    @Test void cardFitsInsideAListingSlot() throws Exception {
+        var image = new BufferedImage(2000, 1000, BufferedImage.TYPE_INT_RGB);
+        var bytes = new ByteArrayOutputStream();
+        ImageIO.write(image, "jpeg", bytes);
+        var result = ImageIO.read(new ByteArrayInputStream(ImageOptimizer.optimize(bytes.toByteArray(), "card").bytes()));
+        assertThat(result.getWidth()).isEqualTo(960);
+        assertThat(result.getHeight()).isEqualTo(480);
+    }
     @Test void detailKeepsLongVerticalLayout() throws Exception {
         var image = new BufferedImage(500, 3000, BufferedImage.TYPE_INT_RGB);
         var bytes = new ByteArrayOutputStream();

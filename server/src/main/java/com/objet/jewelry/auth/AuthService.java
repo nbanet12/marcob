@@ -10,6 +10,8 @@ import com.objet.jewelry.auth.dto.RegisterRequest;
 import com.objet.jewelry.auth.dto.ResetPasswordRequest;
 import com.objet.jewelry.auth.dto.UpdateProfileRequest;
 import com.objet.jewelry.auth.dto.UserDto;
+import com.objet.jewelry.auth.phone.PhoneChallengeRepository;
+import com.objet.jewelry.auth.social.SocialIdentityRepository;
 import com.objet.jewelry.cart.CartRepository;
 import com.objet.jewelry.config.AuthProperties;
 import com.objet.jewelry.wishlist.WishlistRepository;
@@ -43,6 +45,8 @@ public class AuthService {
     private final CartRepository cartRepository;
     private final WishlistRepository wishlistRepository;
     private final PasswordResetTokenRepository resetTokens;
+    private final PhoneChallengeRepository phoneChallenges;
+    private final SocialIdentityRepository socialIdentities;
     private final String publicOrigin;
     private final com.objet.jewelry.auth.session.SessionService sessions;
 
@@ -54,6 +58,8 @@ public class AuthService {
             CartRepository cartRepository,
             WishlistRepository wishlistRepository,
             PasswordResetTokenRepository resetTokens,
+            PhoneChallengeRepository phoneChallenges,
+            SocialIdentityRepository socialIdentities,
             com.objet.jewelry.auth.session.SessionService sessions,
             @Value("${app.public-origin}") String publicOrigin
     ) {
@@ -65,7 +71,47 @@ public class AuthService {
         this.cartRepository = cartRepository;
         this.wishlistRepository = wishlistRepository;
         this.resetTokens = resetTokens;
+        this.phoneChallenges = phoneChallenges;
+        this.socialIdentities = socialIdentities;
         this.publicOrigin = publicOrigin.replaceAll("/$", "");
+    }
+
+    @Transactional
+    public UserDto createByAdmin(String name, String email, String password, UserRole role) {
+        String normalized = authProps.normalizeEmail(email);
+        if (users.existsByEmailIgnoreCase(normalized)) {
+            throw new AuthException(HttpStatus.CONFLICT, "이미 가입된 이메일입니다.");
+        }
+        String trimmedName = name == null ? "" : name.trim();
+        if (trimmedName.isEmpty()) {
+            throw new AuthException(HttpStatus.BAD_REQUEST, "이름을 입력해 주세요.");
+        }
+        if (password == null || password.length() < 6 || password.length() > 72) {
+            throw new AuthException(HttpStatus.BAD_REQUEST, "비밀번호는 6자 이상 72자 이하여야 합니다.");
+        }
+        AppUser profile = new AppUser(UUID.randomUUID(), normalized, trimmedName, role == null ? UserRole.USER : role);
+        Instant now = Instant.now();
+        profile.setPasswordHash(passwords.encode(password));
+        profile.setAgreedTermsAt(now);
+        profile.setAgreedPrivacyAt(now);
+        profile.setAgreedThirdPartyAt(now);
+        return UserDto.from(users.save(profile));
+    }
+
+    @Transactional
+    public void deleteByAdmin(UUID userId) {
+        AppUser profile = users.findById(userId)
+                .orElseThrow(() -> new AuthException(HttpStatus.NOT_FOUND, "회원을 찾을 수 없습니다."));
+        if (profile.getRole() == UserRole.ADMIN && users.countByRole(UserRole.ADMIN) <= 1) {
+            throw new AuthException(HttpStatus.BAD_REQUEST, "마지막 관리자 계정은 삭제할 수 없습니다.");
+        }
+        sessions.revokeAll(userId);
+        cartRepository.deleteAllByUserId(userId);
+        wishlistRepository.deleteAllByUserId(userId);
+        resetTokens.deleteAllByUserId(userId);
+        phoneChallenges.deleteAllByUserId(userId);
+        socialIdentities.deleteAllByUserId(userId);
+        users.delete(profile);
     }
 
     @Transactional

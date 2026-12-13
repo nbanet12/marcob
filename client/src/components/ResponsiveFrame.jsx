@@ -1,8 +1,24 @@
-import { frameSources } from '../lib/homeFrame';
+import { useEffect, useState } from 'react';
+import { HOME_MOBILE_BREAKPOINT, visibleFrameSrc } from '../lib/homeFrame';
+
+function useNarrowViewport(maxWidth) {
+  const query = `(max-width: ${maxWidth}px)`;
+  const [narrow, setNarrow] = useState(() => (
+    typeof window !== 'undefined' && window.matchMedia(query).matches
+  ));
+  useEffect(() => {
+    const media = window.matchMedia(query);
+    const sync = () => setNarrow(media.matches);
+    sync();
+    media.addEventListener('change', sync);
+    return () => media.removeEventListener('change', sync);
+  }, [query]);
+  return narrow;
+}
 
 /**
- * 웹·모바일 이미지를 겹쳐 두고, 900px 이하에서는 모바일 이미지만 보여 준다.
- * 모바일 이미지가 없으면 웹 이미지를 그대로 쓴다.
+ * 지금 화면 너비에 맞는 이미지만 넣는다.
+ * 웹·모바일 파일을 둘 다 받아 두고 한쪽을 숨기지 않는다.
  */
 export default function ResponsiveFrame({
   webSrc,
@@ -11,31 +27,20 @@ export default function ResponsiveFrame({
   imgClassName = '',
   priority = false,
 }) {
-  const { web, mobile } = frameSources(webSrc, mobileSrc);
-  if (!web && !mobile) return null;
-  const pair = Boolean(mobile);
+  const narrow = useNarrowViewport(HOME_MOBILE_BREAKPOINT);
+  const src = visibleFrameSrc(webSrc, mobileSrc, narrow);
+  if (!src) return null;
   const imgClass = imgClassName ? ` ${imgClassName}` : '';
   return (
-    <span className={`home-frame${pair ? ' home-frame--pair' : ''}`}>
-      {web ? (
-        <img
-          className={`home-frame__web${imgClass}`}
-          src={web}
-          alt={alt}
-          decoding="async"
-          loading={priority ? 'eager' : 'lazy'}
-          fetchPriority={priority ? 'high' : 'auto'}
-        />
-      ) : null}
-      {pair ? (
-        <img
-          className={`home-frame__mobile${imgClass}`}
-          src={mobile}
-          alt=""
-          decoding="async"
-          loading="lazy"
-        />
-      ) : null}
+    <span className="home-frame">
+      <img
+        className={`home-frame__web${imgClass}`}
+        src={src}
+        alt={alt}
+        decoding="async"
+        loading={priority ? 'eager' : 'lazy'}
+        fetchPriority={priority ? 'high' : 'low'}
+      />
     </span>
   );
 }

@@ -120,6 +120,7 @@ export async function apiAdminUploadContentImage(slot, file) {
 export async function apiAdminUploadProductImage(idx, file, { role = IMAGE_ROLE_GALLERY, ratio = 'auto', label = '' } = {}) {
   const form = new FormData();
   form.append('file', await optimizeImageUpload(file, { role }));
+  form.append('thumb', await optimizeImageUpload(file, { role: 'card' }));
   const qs = new URLSearchParams({ role, ratio, label });
   return request(`/api/admin/upload/product-image/${idx}?${qs}`, {
     method: 'POST',
@@ -140,6 +141,7 @@ export function productToApiBody(form) {
       ratio: img.ratio || 'auto',
       label: img.label || '',
       role: img.role === IMAGE_ROLE_DETAIL ? IMAGE_ROLE_DETAIL : IMAGE_ROLE_GALLERY,
+      thumbUrl: img.thumbUrl || null,
     }));
   const gallery = images.filter((img) => img.role !== IMAGE_ROLE_DETAIL);
   const cat = form.cat || 'Rings';
@@ -214,7 +216,12 @@ export function getProductThumbnail(product) {
   const hero = gallery[0];
   const url = hero?.url || product?.imageUrl || null;
   if (!url) return null;
-  return { url, ratio: hero?.ratio && hero.ratio !== 'auto' ? hero.ratio : '4/5' };
+  const thumbUrl = hero?.thumbUrl || '';
+  return {
+    url: thumbUrl || url,
+    fullUrl: url,
+    ratio: hero?.ratio && hero.ratio !== 'auto' ? hero.ratio : '4/5',
+  };
 }
 
 export function normalizeProductImages(product) {

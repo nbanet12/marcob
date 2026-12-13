@@ -26,6 +26,13 @@ export const DEFAULT_HOME = {
   stickyRatioBMobile: 'auto',
   stickyMaxHeightB: 0,
   stickyMaxHeightBMobile: 420,
+  stickyImageC: '',
+  stickyImageCMobile: '',
+  stickyRatioC: 'auto',
+  stickyRatioCMobile: 'auto',
+  stickyMaxHeightC: 0,
+  stickyMaxHeightCMobile: 420,
+  stickyShowcaseC: [],
   stickyLabelA: 'Edition 04 · Lookbook',
   stickyLabelB: 'Archive · Selected',
   featuredProductIds: ['halo-narrow', 'drop-oblong', 'anchor-chain', 'vessel-cuff', 'talisman-small'],
@@ -57,6 +64,20 @@ const DEFAULT_STORY = {
   visitEmail: 'atelier@marcob.studio',
 };
 
+export const DEFAULT_SILVER = {
+  eyebrow: 'Silver',
+  headline: '은에 대하여',
+  headlineItalic: '소개',
+  lead: '',
+  body: '',
+  detailTitle: '',
+  detailBody: '',
+  history: [
+    { year: '', title: '', body: '' },
+    { year: '', title: '', body: '' },
+  ],
+};
+
 const DEFAULT_SETTINGS = {
   siteName: 'Marcob.',
   bagEnabled: true,
@@ -67,6 +88,7 @@ const DEFAULT_SETTINGS = {
   navAtelierEnabled: false,
   navRecommendEnabled: false,
   homeAtelierSectionEnabled: false,
+  homeNewVisible: false,
   categoryVisibility: {
     Rings: true,
     Necklaces: true,
@@ -117,6 +139,7 @@ function defaultState() {
     collections: structuredClone(DEFAULT_COLLECTIONS),
     home: structuredClone(DEFAULT_HOME),
     story: structuredClone(DEFAULT_STORY),
+    silver: structuredClone(DEFAULT_SILVER),
     inventory: buildDefaultInventory(products),
     settings: structuredClone(DEFAULT_SETTINGS),
   };
@@ -134,6 +157,7 @@ function persist(next) {
       collections: cache.collections,
       home: cache.home,
       story: cache.story,
+      silver: cache.silver,
       settings: cache.settings,
       inventory: cache.inventory,
     }));

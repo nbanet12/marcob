@@ -65,6 +65,8 @@ export const apiAdminPatchOrder = (id, body) =>
   request(`/api/admin/orders/${id}`, { method: 'PATCH', body: JSON.stringify(body) });
 export const apiAdminNotifyOrder = (id) =>
   request(`/api/admin/orders/${id}/notify`, { method: 'POST' });
+export const apiAdminDeleteOrder = (id) =>
+  request(`/api/admin/orders/${id}`, { method: 'DELETE' });
 export const apiAdminTestMail = (kind) =>
   request(`/api/admin/mail/test/${kind}`, { method: 'POST' });
 export const apiCancelOrder = (id, reason, ref) =>
@@ -135,6 +137,10 @@ export const apiGetMyInquiries = () => request('/api/inquiries');
 export const apiAdminInquiries = () => request('/api/admin/inquiries');
 export const apiAdminPatchInquiry = (id, body) =>
   request(`/api/admin/inquiries/${id}`, { method: 'PATCH', body: JSON.stringify(body) });
+export const apiAdminCreateInquiry = (body) =>
+  request('/api/admin/inquiries', { method: 'POST', body: JSON.stringify(body) });
+export const apiAdminDeleteInquiry = (id) =>
+  request(`/api/admin/inquiries/${id}`, { method: 'DELETE' });
 
 /* —— Custom requests —— */
 export const apiCreateCustomRequest = (body) =>
@@ -143,6 +149,10 @@ export const apiGetMyCustomRequests = () => request('/api/custom-requests');
 export const apiAdminCustomRequests = () => request('/api/admin/custom-requests');
 export const apiAdminPatchCustomRequest = (id, body) =>
   request(`/api/admin/custom-requests/${id}`, { method: 'PATCH', body: JSON.stringify(body) });
+export const apiAdminCreateCustomRequest = (body) =>
+  request('/api/admin/custom-requests', { method: 'POST', body: JSON.stringify(body) });
+export const apiAdminDeleteCustomRequest = (id) =>
+  request(`/api/admin/custom-requests/${id}`, { method: 'DELETE' });
 
 export function collectionToApiBody(form) {
   return {
@@ -188,6 +198,34 @@ export const apiAdminPutContent = (id, body) =>
 
 export const apiAdminDashboard = () => request('/api/admin/dashboard');
 export const apiAdminUsers = () => request('/api/admin/users');
+export const apiAdminCreateUser = (body) =>
+  request('/api/admin/users', { method: 'POST', body: JSON.stringify(body) });
+export const apiAdminDeleteUser = (id) =>
+  request(`/api/admin/users/${id}`, { method: 'DELETE' });
+
+export const apiMyCoupons = () => request('/api/coupons');
+export const apiPreviewCoupon = (body) =>
+  request('/api/coupons/preview', { method: 'POST', body: JSON.stringify(body) });
+export const apiAdminCoupons = () => request('/api/admin/coupons');
+export const apiAdminCreateCoupon = (body) =>
+  request('/api/admin/coupons', { method: 'POST', body: JSON.stringify(body) });
+export const apiAdminPatchCoupon = (id, body) =>
+  request(`/api/admin/coupons/${id}`, { method: 'PATCH', body: JSON.stringify(body) });
+export const apiAdminDeleteCoupon = (id) =>
+  request(`/api/admin/coupons/${id}`, { method: 'DELETE' });
+export const apiAdminCouponMembers = (params) => {
+  const query = new URLSearchParams();
+  Object.entries(params || {}).forEach(([key, value]) => {
+    if (value !== undefined && value !== null && value !== '') query.set(key, String(value));
+  });
+  const suffix = query.toString();
+  return request(`/api/admin/coupons/members${suffix ? `?${suffix}` : ''}`);
+};
+export const apiAdminGrantCoupon = (id, userIds) =>
+  request(`/api/admin/coupons/${id}/grants`, { method: 'POST', body: JSON.stringify({ userIds }) });
+export const apiAdminCouponMember = (userId) => request(`/api/admin/coupons/members/${userId}`);
+export const apiAdminRevokeCoupon = (couponId, userId) =>
+  request(`/api/admin/coupons/${couponId}/grants/${userId}`, { method: 'DELETE' });
 export const apiAdminUpdateUserRole = (id, role) =>
   request(`/api/admin/users/${id}`, { method: 'PUT', body: JSON.stringify({ role }) });
 export const apiAdminUser = (id) => request(`/api/admin/users/${id}`);

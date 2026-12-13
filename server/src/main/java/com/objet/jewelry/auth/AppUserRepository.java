@@ -13,4 +13,6 @@ public interface AppUserRepository extends JpaRepository<AppUser, UUID> {
     Optional<AppUser> lockForPurchase(@org.springframework.data.repository.query.Param("id") UUID id);
 
     boolean existsByEmailIgnoreCase(String email);
+
+    long countByRole(UserRole role);
 }

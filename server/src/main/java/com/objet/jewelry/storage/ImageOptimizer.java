@@ -37,7 +37,10 @@ public final class ImageOptimizer {
                 int width = reader.getWidth(0), height = reader.getHeight(0);
                 checkDimensions(width, height);
                 boolean detail = "detail".equals(role);
-                double scale = Math.min(1, Math.min((detail ? 1800.0 : 2400.0) / width, (detail ? 12000.0 : 2400.0) / height));
+                boolean card = "card".equals(role);
+                double maxWidth = detail ? 1800.0 : card ? 960.0 : 2400.0;
+                double maxHeight = detail ? 12000.0 : card ? 960.0 : 2400.0;
+                double scale = Math.min(1, Math.min(maxWidth / width, maxHeight / height));
                 var source = reader.read(0);
                 boolean alpha = source.getColorModel().hasAlpha();
                 var target = new BufferedImage(Math.max(1, (int) Math.round(width * scale)),

@@ -281,6 +281,8 @@ export function Footer() {
           {' · '}
           <Link to="/privacy">Privacy</Link>
           {' · '}
+          <Link to="/silver">Silver</Link>
+          {' · '}
           <Link to="/shipping-returns">Shipping</Link>
           {' · '}
           <Link to="/orders/lookup">Order lookup</Link>

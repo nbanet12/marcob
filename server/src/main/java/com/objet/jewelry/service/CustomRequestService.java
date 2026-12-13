@@ -61,6 +61,38 @@ public class CustomRequestService {
     }
 
     @Transactional
+    public CustomRequestDto createForAdmin(UUID userId, String email, CreateCustomRequestRequest request) {
+        UUID memberId = resolveMember(userId, email);
+        CustomRequestEntity entity = new CustomRequestEntity(memberId, request.title(), request.description());
+        repository.save(entity);
+        return toDto(entity, true);
+    }
+
+    private UUID resolveMember(UUID userId, String email) {
+        if (userId != null) {
+            if (users.findById(userId).isEmpty()) {
+                throw new ResponseStatusException(HttpStatus.NOT_FOUND, "회원을 찾을 수 없습니다.");
+            }
+            return userId;
+        }
+        String trimmed = email == null ? "" : email.trim();
+        if (trimmed.isEmpty()) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "회원 이메일을 입력해 주세요.");
+        }
+        return users.findByEmailIgnoreCase(trimmed)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "회원을 찾을 수 없습니다."))
+                .getId();
+    }
+
+    @Transactional
+    public void deleteForAdmin(UUID id) {
+        if (!repository.existsById(id)) {
+            throw new ResponseStatusException(HttpStatus.NOT_FOUND, "요청을 찾을 수 없습니다.");
+        }
+        repository.deleteById(id);
+    }
+
+    @Transactional
     public CustomRequestDto updateForAdmin(UUID id, AdminCustomRequestUpdateRequest request) {
         CustomRequestEntity entity = repository.findById(id)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "요청을 찾을 수 없습니다."));

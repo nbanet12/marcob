@@ -315,7 +315,11 @@ public class ProductEntity {
     }
 
     public void appendImage(String url, String ratio, String label, String role) {
-        ProductImageEmbeddable img = new ProductImageEmbeddable(url, ratio, label, role);
+        appendImage(url, ratio, label, role, null);
+    }
+
+    public void appendImage(String url, String ratio, String label, String role, String thumbUrl) {
+        ProductImageEmbeddable img = new ProductImageEmbeddable(url, ratio, label, role, thumbUrl);
         if (img.isDetail()) {
             images.add(img);
         } else {

@@ -26,7 +26,7 @@ class OrderOptionsTest {
 
     @BeforeEach void setup() {
         CartService carts = new CartService(cart, products);
-        service = new OrderService(orders, products, cart, carts, users, mock(NotificationService.class), mock(TossPaymentsClient.class));
+        service = new OrderService(orders, products, cart, carts, users, mock(NotificationService.class), mock(TossPaymentsClient.class), mock(CouponService.class));
         when(users.lockForPurchase(userId)).thenReturn(Optional.of(new AppUser(userId, "buyer@example.test", "Buyer", UserRole.USER)));
         product = ProductEntity.create("ring");
         product.setName("Ring"); product.setRef("R1"); product.setPrice(100_000);
@@ -39,7 +39,7 @@ class OrderOptionsTest {
     }
     private CreateOrderRequest request() {
         return new CreateOrderRequest(false, List.of(new OrderItemRequest(77L, "M", "Gold", "Ruby", null, 2)),
-                "Buyer", "01012345678", "Seoul", null, null, null, null, null, null, null, null, false);
+                "Buyer", "01012345678", "Seoul", null, null, null, null, null, null, null, null, false, null);
     }
     @Test void reservesFiniteStockSnapshotsPricesAndRestoresOnlyOnceAfterFailure() {
         var result = service.createOrder(userId, request());
@@ -91,7 +91,7 @@ class OrderOptionsTest {
                 false,
                 List.of(new OrderItemRequest(77L, "M", "Gold", "Ruby", "MARCOB", 1)),
                 "Guest", "01012345678", "Seoul", null, "Guest", "guest@example.test", "01012345678",
-                null, null, null, null, false
+                null, null, null, null, false, null
         );
         var result = service.createOrder(guest, body);
         assertTrue(result.guest());

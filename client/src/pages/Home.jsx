@@ -6,12 +6,14 @@ import HomeStickyShowcase from '../components/HomeStickyShowcase';
 import { useHomeImageEdit, HOME_IMAGE_SLOTS } from '../context/HomeImageEdit';
 import HomeRecentRail, { recentProducts } from '../components/HomeRecentRail';
 import ResponsiveFrame from '../components/ResponsiveFrame';
-import { useMemo } from 'react';
+import { useEffect, useMemo } from 'react';
 import { fmtPrice } from '../data';
 import { DEFAULT_HOME } from '../admin/store';
 import { useCatalog } from '../context/CatalogContext';
 import { shopProductPath } from '../lib/productRoutes';
-import { frameFlags, heroFrameStyle } from '../lib/homeFrame';
+import { frameFlags, heroFrameStyle, visibleFrameSrc } from '../lib/homeFrame';
+import { newCategoryProducts } from '../lib/homeNew';
+import ProductThumbnail from '../components/ProductThumbnail';
 
 function resolveHomeProducts(getProductsByIds, ids, fallbackIds, liveProducts) {
   const selected = getProductsByIds(ids);
@@ -37,13 +39,39 @@ export default function Home() {
   const featured = resolveHomeProducts(getProductsByIds, home.featuredProductIds, DEFAULT_HOME.featuredProductIds, products);
   const stickyA = resolveHomeProducts(getProductsByIds, home.stickyShowcaseA, DEFAULT_HOME.stickyShowcaseA, products);
   const stickyB = resolveHomeProducts(getProductsByIds, home.stickyShowcaseB, DEFAULT_HOME.stickyShowcaseB, products);
+  const stickyC = resolveHomeProducts(
+    getProductsByIds,
+    home.stickyShowcaseC?.length ? home.stickyShowcaseC : home.stickyShowcaseA,
+    DEFAULT_HOME.stickyShowcaseA,
+    products,
+  );
+  const stickyCWeb = String(home.stickyImageC || '').trim();
+  const stickyCMobile = String(home.stickyImageCMobile || '').trim();
   const recent = useMemo(() => recentProducts(products, settings), [products, settings]);
+  const newPieces = useMemo(() => newCategoryProducts(products, settings), [products, settings]);
   const { editMode, pickSlot, getImage } = useHomeImageEdit();
   const heroSrc = (editMode && getImage(HOME_IMAGE_SLOTS.hero))
     || String(home.heroImageUrl || '').trim()
     || null;
   const heroMobileSrc = String(home.heroImageUrlMobile || '').trim() || null;
   const heroFlags = frameFlags(home.heroRatio, home.heroRatioMobile);
+
+  useEffect(() => {
+    const pick = () => visibleFrameSrc(
+      heroSrc,
+      heroMobileSrc,
+      window.matchMedia('(max-width: 900px)').matches,
+    );
+    const src = pick();
+    if (!src) return undefined;
+    const link = document.createElement('link');
+    link.rel = 'preload';
+    link.as = 'image';
+    link.href = src;
+    link.setAttribute('fetchpriority', 'high');
+    document.head.appendChild(link);
+    return () => link.remove();
+  }, [heroSrc, heroMobileSrc]);
 
   return (
     <main className="page-enter">
@@ -210,6 +238,26 @@ export default function Home() {
         </Reveal>
       </section> : null}
 
+      {newPieces.length ? (
+        <section className="home-new" aria-label="NEW">
+          <div className="home-recent__head">
+            <h2 className="display home-recent__title">NEW</h2>
+            <Link className="btn ghost" to="/shop">View the shop <span className="arr">→</span></Link>
+          </div>
+          <div className="home-new__grid">
+            {newPieces.map((p, i) => (
+              <Link key={p.id || p.idx} className="product-card" to={shopProductPath(p)}>
+                <ProductThumbnail product={p} ratio="4/5" priority={i < 2} />
+                <div className="home-recent__meta">
+                  <div className="home-recent__name">{p.name}</div>
+                  <div className="home-recent__price">{fmtPrice(p.price)}</div>
+                </div>
+              </Link>
+            ))}
+          </div>
+        </section>
+      ) : null}
+
       <HomeRecentRail products={recent} />
 
       {/* ===== Categories ===== */}
@@ -241,7 +289,6 @@ export default function Home() {
         imageUrl={home.stickyImageA}
         mobileImageUrl={home.stickyImageAMobile}
         frame={home}
-        eyebrow={home.stickyLabelA || 'Edition 04 · Lookbook'}
       />
 
       {/* ===== Sticky showcase — image right (mirrored) ===== */}
@@ -252,7 +299,16 @@ export default function Home() {
         imageUrl={home.stickyImageB}
         mobileImageUrl={home.stickyImageBMobile}
         frame={home}
-        eyebrow={home.stickyLabelB || 'Archive · Selected'}
+      />
+
+      {/* ===== Sticky showcase — image left, below the pair ===== */}
+      <HomeStickyShowcase
+        continued
+        products={stickyC}
+        visualKey="c"
+        imageUrl={stickyCWeb || home.stickyImageA}
+        mobileImageUrl={stickyCMobile || (stickyCWeb ? '' : home.stickyImageAMobile)}
+        frame={home}
       />
 
       <Footer />

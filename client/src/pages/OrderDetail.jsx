@@ -131,7 +131,8 @@ export default function OrderDetail({ id }) {
                 </li>
               ))}
             </ul>
-            <Row label="상품 금액">{fmtPrice(order.totalAmount)}</Row>
+            <Row label="상품 금액">{fmtPrice((order.totalAmount || 0) + (order.discountAmount || 0))}</Row>
+            {order.discountAmount ? <Row label={`쿠폰 ${order.couponCode || ''}`}>-{fmtPrice(order.discountAmount)}</Row> : null}
             <Row label="배송비">무료</Row>
             <div className="receipt-total">
               <span className="eyebrow">결제 금액</span>

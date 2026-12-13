@@ -3,7 +3,7 @@ import { minimumConfiguredPrice } from '../src/lib/productOptions.js';
 export const DEFAULT_DESCRIPTION = '서울 아틀리에 Marcob.의 조형적인 주얼리. 링, 네크리스, 이어링과 한정 에디션을 만나보세요.';
 const TITLES = {
   '/': 'Marcob. — Quiet objects, made in Seoul', '/shop': 'Shop — Marcob.',
-  '/collections': 'Collections — Marcob.', '/story': 'Atelier — Marcob.', '/recommend': '추천 — Marcob.',
+  '/collections': 'Collections — Marcob.', '/story': 'Atelier — Marcob.', '/silver': '실버 소개 — Marcob.', '/recommend': '추천 — Marcob.',
   '/terms': '이용약관 — Marcob.', '/privacy': '개인정보처리방침 — Marcob.',
   '/shipping-returns': '배송 · 취소 · 교환 — Marcob.', '/care': '케어 · A/S — Marcob.',
 };
@@ -52,7 +52,7 @@ export async function pageSeo(path, origin, fetchData) {
     meta.noindex = true;
   } else if (!TITLES[path]) {
     if (/^\/(?:admin|test)(?:\/.*)?$/.test(path)
-      || /^\/(?:login|signup|cart|wishlist|inquiry|checkout(?:\/(?:success|fail))?|account(?:\/(?:profile|addresses|orders|consents|withdraw|closed))?|orders(?:\/[^/]+)?|auth\/(?:forgot|reset))$/.test(path)) meta.noindex = true;
+      || /^\/(?:login|signup|cart|wishlist|inquiry|checkout(?:\/(?:success|fail))?|account(?:\/(?:profile|addresses|orders|coupons|consents|withdraw|closed))?|orders(?:\/[^/]+)?|auth\/(?:forgot|reset))$/.test(path)) meta.noindex = true;
     else return notFound();
   }
   if (!meta.noindex && !meta.content) meta.content = `<h1>${escapeHtml(meta.title)}</h1><p>${escapeHtml(meta.description)}</p>`;
@@ -73,7 +73,7 @@ export function renderHtml(template, meta, origin) {
     tag('name', 'twitter:description', meta.description), tag('name', 'twitter:image', meta.image),
     meta.data ? `<script id="marcob-jsonld" type="application/ld+json">${JSON.stringify(meta.data).replace(/</g, '\\u003c')}</script>` : '',
   ].join('\n');
-  const body = `<main>${meta.content || `<h1>${escapeHtml(meta.title)}</h1>`}<nav><a href="/shop">Shop</a> · <a href="/collections">Collections</a> · <a href="/story">Atelier</a></nav></main>`;
+  const body = `<main>${meta.content || `<h1>${escapeHtml(meta.title)}</h1>`}<nav><a href="/shop">Shop</a> · <a href="/collections">Collections</a> · <a href="/story">Atelier</a> · <a href="/silver">Silver</a></nav></main>`;
   const prerender = `<div id="seo-prerender" class="seo-prerender" hidden>${body}</div>`;
   const withHead = template.replace(/<!--seo:start-->[\s\S]*?<!--seo:end-->/, () => `<!--seo:start-->${head}<!--seo:end-->`);
   if (/id="seo-prerender"/.test(withHead)) {

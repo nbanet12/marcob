@@ -1,7 +1,16 @@
 import { useAdminLiveRevision } from '../useAdminLive';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { navigate } from '../../hooks/useRoute';
-import { apiAdminInquiries, apiAdminPatchInquiry, apiAdminCustomRequests, apiAdminPatchCustomRequest } from '../../api/commerceApi';
+import {
+  apiAdminInquiries,
+  apiAdminPatchInquiry,
+  apiAdminCreateInquiry,
+  apiAdminDeleteInquiry,
+  apiAdminCustomRequests,
+  apiAdminPatchCustomRequest,
+  apiAdminCreateCustomRequest,
+  apiAdminDeleteCustomRequest,
+} from '../../api/commerceApi';
 import { AdminChip, AdminLoading, AdminPill } from '../components';
 import { ADMIN_BASE } from '../features';
 import { useAdminChrome, useAdminHeader } from '../chrome';
@@ -33,6 +42,8 @@ export default function QueueAdmin({ initialType = 'all' }) {
   const [quoteAmount, setQuoteAmount] = useState('');
   const [etaNote, setEtaNote] = useState('');
   const [saving, setSaving] = useState(false);
+  const [composing, setComposing] = useState(false);
+  const [draft, setDraft] = useState({ source: 'inquiry', email: '', type: 'GENERAL', subject: '', body: '' });
   const listLoaded = useRef(false);
 
   const load = useCallback(async () => {
@@ -135,6 +146,52 @@ export default function QueueAdmin({ initialType = 'all' }) {
     }
   };
 
+  const removeActive = async () => {
+    if (!active) return;
+    const label = active.source === 'custom' ? '커스텀 신청' : '문의';
+    if (!window.confirm(`이 ${label}을 삭제할까요?`)) return;
+    setSaving(true);
+    try {
+      if (active.source === 'inquiry') await apiAdminDeleteInquiry(active.id);
+      else await apiAdminDeleteCustomRequest(active.id);
+      addLog(`${active.kind} 삭제 · ${active.subject}`);
+      showToast(`${label}을 삭제했습니다`);
+      setActiveId(null);
+      await load();
+    } catch (err) {
+      showToast(err.message || '삭제에 실패했습니다');
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const createItem = async () => {
+    const email = draft.email.trim();
+    const subject = draft.subject.trim();
+    const body = draft.body.trim();
+    if (!email || !subject || !body) {
+      showToast('이메일, 제목, 내용을 입력해 주세요');
+      return;
+    }
+    setSaving(true);
+    try {
+      if (draft.source === 'custom') {
+        await apiAdminCreateCustomRequest({ email, title: subject, description: body });
+      } else {
+        await apiAdminCreateInquiry({ email, type: draft.type, subject, body });
+      }
+      addLog(`${draft.source === 'custom' ? '커스텀' : '문의'} 등록 · ${subject}`);
+      showToast('등록했습니다');
+      setComposing(false);
+      setDraft({ source: draft.source, email: '', type: 'GENERAL', subject: '', body: '' });
+      await load();
+    } catch (err) {
+      showToast(err.message || '등록에 실패했습니다');
+    } finally {
+      setSaving(false);
+    }
+  };
+
   if (loading) return <AdminLoading label="문의·커스텀 불러오는 중…" />;
   if (error && items.length === 0) {
     return (
@@ -168,7 +225,51 @@ export default function QueueAdmin({ initialType = 'all' }) {
         <AdminChip active={typeFilter === 'custom'} count={counts.custom} onClick={() => { setView('all'); setTypeFilter('custom'); }}>커스텀</AdminChip>
         <AdminChip active={view === 'done'} count={counts.done} onClick={() => { setView('done'); setTypeFilter('all'); }}>완료</AdminChip>
         <AdminChip active={view === 'all' && typeFilter === 'all'} count={counts.all} onClick={() => { setView('all'); setTypeFilter('all'); }}>전체</AdminChip>
+        <button type="button" className="admin-btn admin-btn--sm" onClick={() => setComposing((open) => !open)}>
+          {composing ? '등록 닫기' : '새 문의·커스텀'}
+        </button>
       </div>
+
+      {composing ? (
+        <div className="admin-panel" style={{ marginBottom: 12, padding: 14 }}>
+          <div className="admin-filter-row">
+            <AdminChip active={draft.source === 'inquiry'} onClick={() => setDraft((d) => ({ ...d, source: 'inquiry' }))}>문의</AdminChip>
+            <AdminChip active={draft.source === 'custom'} onClick={() => setDraft((d) => ({ ...d, source: 'custom' }))}>커스텀</AdminChip>
+          </div>
+          <div style={{ display: 'grid', gridTemplateColumns: '1fr 160px', gap: 8 }}>
+            <input
+              value={draft.email}
+              onChange={(e) => setDraft((d) => ({ ...d, email: e.target.value }))}
+              placeholder="회원 이메일"
+              style={{ padding: '8px 10px', border: '1px solid rgba(0,0,0,.14)', borderRadius: 6, fontSize: 13 }}
+            />
+            {draft.source === 'inquiry' ? (
+              <select
+                value={draft.type}
+                onChange={(e) => setDraft((d) => ({ ...d, type: e.target.value }))}
+                style={{ padding: '8px 10px', border: '1px solid rgba(0,0,0,.14)', borderRadius: 6, fontSize: 13 }}
+              >
+                {Object.entries(INQ_TYPE).map(([id, label]) => <option key={id} value={id}>{label}</option>)}
+              </select>
+            ) : <span />}
+          </div>
+          <input
+            value={draft.subject}
+            onChange={(e) => setDraft((d) => ({ ...d, subject: e.target.value }))}
+            placeholder="제목"
+            style={{ display: 'block', width: '100%', marginTop: 8, padding: '8px 10px', border: '1px solid rgba(0,0,0,.14)', borderRadius: 6, fontSize: 13 }}
+          />
+          <textarea
+            value={draft.body}
+            onChange={(e) => setDraft((d) => ({ ...d, body: e.target.value }))}
+            placeholder="내용"
+            style={{ display: 'block', width: '100%', minHeight: 80, marginTop: 8, padding: 10, border: '1px solid rgba(0,0,0,.14)', borderRadius: 6, fontSize: 13, resize: 'vertical' }}
+          />
+          <button type="button" className="admin-btn admin-btn--primary" style={{ marginTop: 8 }} disabled={saving} onClick={createItem}>
+            {saving ? '등록 중…' : '등록'}
+          </button>
+        </div>
+      ) : null}
 
       <div className="admin-queue-grid">
         <div className="admin-panel">
@@ -264,6 +365,7 @@ export default function QueueAdmin({ initialType = 'all' }) {
                   </div>
                 ) : null}
                 <div style={{ display: 'flex', gap: 8, marginTop: 10 }}>
+                  <button type="button" className="admin-btn admin-btn--danger" disabled={saving} onClick={removeActive}>삭제</button>
                   <button type="button" className="admin-btn admin-btn--primary" style={{ flex: 1, padding: 9 }} disabled={saving} onClick={() => save(true)}>
                     {saving ? '저장 중…' : '답변 저장 · 완료 처리'}
                   </button>

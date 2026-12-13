@@ -37,6 +37,14 @@ test('hero frame keeps web and mobile sizes apart', () => {
   assert.equal(style['--hero-rw-m'], '3');
 });
 
+test('the third sticky frame keeps its own ratio', () => {
+  const style = stickyFrameStyle({ stickyRatioC: '9/16' }, 'c');
+  assert.equal(style['--frame-rw'], '9');
+  assert.equal(style['--frame-rh'], '16');
+  assert.equal(style['--frame-max'], '100dvh');
+  assert.equal(style['--frame-max-mobile'], '420px');
+});
+
 test('sticky frame falls back to the screen height on the web', () => {
   const style = stickyFrameStyle({ stickyRatioB: '4/5' }, 'b');
   assert.equal(style['--frame-max'], '100dvh');

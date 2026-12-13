@@ -3,6 +3,7 @@ package com.objet.jewelry.controller;
 import com.objet.jewelry.auth.AppUser;
 import com.objet.jewelry.auth.AppUserRepository;
 import com.objet.jewelry.auth.AuthService;
+import com.objet.jewelry.auth.AuthUserPrincipal;
 import com.objet.jewelry.auth.UserRole;
 import com.objet.jewelry.auth.dto.AdminUserPatchRequest;
 import com.objet.jewelry.auth.dto.UpdateProfileRequest;
@@ -13,14 +14,20 @@ import com.objet.jewelry.service.CustomRequestService;
 import com.objet.jewelry.service.InquiryService;
 import com.objet.jewelry.support.CustomRequestDto;
 import com.objet.jewelry.support.InquiryDto;
+import jakarta.validation.Valid;
+import jakarta.validation.constraints.Email;
+import jakarta.validation.constraints.NotBlank;
 import java.util.Comparator;
 import java.util.List;
 import java.util.UUID;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.access.prepost.PreAuthorize;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
+import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PatchMapping;
 import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
@@ -33,6 +40,14 @@ import org.springframework.web.server.ResponseStatusException;
 public class AdminUserController {
 
     public record RoleUpdateRequest(UserRole role) {
+    }
+
+    public record AdminCreateUserRequest(
+            @NotBlank String name,
+            @NotBlank @Email String email,
+            @NotBlank String password,
+            UserRole role
+    ) {
     }
 
     public record AdminUserDetail(
@@ -65,6 +80,19 @@ public class AdminUserController {
         this.orders = orders;
         this.inquiryService = inquiryService;
         this.customRequestService = customRequestService;
+    }
+
+    @PostMapping
+    public UserDto create(@Valid @RequestBody AdminCreateUserRequest request) {
+        return authService.createByAdmin(request.name(), request.email(), request.password(), request.role());
+    }
+
+    @DeleteMapping("/{id}")
+    public void delete(@AuthenticationPrincipal AuthUserPrincipal principal, @PathVariable UUID id) {
+        if (principal != null && id.equals(principal.id())) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "로그인한 계정은 여기서 삭제할 수 없습니다.");
+        }
+        authService.deleteByAdmin(id);
     }
 
     @GetMapping
@@ -124,6 +152,7 @@ public class AdminUserController {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "role required");
         }
         AppUser user = requireUser(id);
+        refuseLastAdminDemotion(user, request.role());
         user.setRole(request.role());
         return UserDto.from(users.save(user));
     }
@@ -132,6 +161,7 @@ public class AdminUserController {
     public UserDto patch(@PathVariable UUID id, @RequestBody AdminUserPatchRequest request) {
         AppUser user = requireUser(id);
         if (request.role() != null) {
+            refuseLastAdminDemotion(user, request.role());
             user.setRole(request.role());
             users.save(user);
         }
@@ -142,6 +172,12 @@ public class AdminUserController {
                 request.defaultAddress(),
                 request.defaultAddressDetail()
         ));
+    }
+
+    private void refuseLastAdminDemotion(AppUser user, UserRole next) {
+        if (user.getRole() == UserRole.ADMIN && next != UserRole.ADMIN && users.countByRole(UserRole.ADMIN) <= 1) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "마지막 관리자 권한은 내릴 수 없습니다.");
+        }
     }
 
     private AppUser requireUser(UUID id) {

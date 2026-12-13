@@ -17,7 +17,8 @@ public record CreateOrderRequest(
         String shippingZip,
         String shippingAddressLine,
         String shippingAddressDetail,
-        Boolean saveAsDefaultAddress
+        Boolean saveAsDefaultAddress,
+        String couponCode
 ) {
 
     public boolean isFromCart() {

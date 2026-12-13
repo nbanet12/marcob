@@ -38,3 +38,17 @@ export function normalizeTweaks(input) {
   }
   return output;
 }
+
+/** Publish the live tweaks and keep the remembered main-style snapshot beside them. */
+export function appearancePayload(tweaks, savedMainStyle) {
+  return {
+    ...normalizeTweaks(tweaks),
+    savedMainStyle: savedMainStyle ? normalizeTweaks(savedMainStyle) : null,
+  };
+}
+
+export function readSavedMainStyle(input) {
+  const raw = input?.savedMainStyle;
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return null;
+  return normalizeTweaks(raw);
+}

@@ -119,9 +119,14 @@ public class CatalogService {
 
     @Transactional
     public Product addProductImage(long idx, String imageUrl, String role, String ratio, String label) {
+        return addProductImage(idx, imageUrl, role, ratio, label, null);
+    }
+
+    @Transactional
+    public Product addProductImage(long idx, String imageUrl, String role, String ratio, String label, String thumbUrl) {
         ProductEntity entity = productRepository.lockByIdx(idx)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "상품을 찾을 수 없습니다."));
-        entity.appendImage(imageUrl, ratio, label, role);
+        entity.appendImage(imageUrl, ratio, label, role, thumbUrl);
         entity.touch();
         return ProductMapper.toDto(productRepository.save(entity));
     }

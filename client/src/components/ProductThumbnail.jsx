@@ -8,10 +8,12 @@ export default function ProductThumbnail({
   product,
   ratio = '4/5',
   className = '',
+  priority = false,
   ...photoProps
 }) {
   const thumb = getProductThumbnail(product);
   const aspect = thumb?.ratio || ratio;
+  const responsive = thumb?.fullUrl && thumb.fullUrl !== thumb.url;
 
   if (thumb?.url) {
     return (
@@ -19,7 +21,15 @@ export default function ProductThumbnail({
         className={`product-thumbnail ${className}`.trim()}
         style={{ aspectRatio: aspect }}
       >
-        <img src={thumb.url} alt={product?.name || ''} loading="lazy" decoding="async" />
+        <img
+          src={thumb.url}
+          alt={product?.name || ''}
+          srcSet={responsive ? `${thumb.url} 960w, ${thumb.fullUrl} 2400w` : undefined}
+          sizes={responsive ? '(max-width: 700px) 72vw, 320px' : undefined}
+          loading={priority ? 'eager' : 'lazy'}
+          fetchPriority={priority ? 'high' : 'auto'}
+          decoding="async"
+        />
       </div>
     );
   }

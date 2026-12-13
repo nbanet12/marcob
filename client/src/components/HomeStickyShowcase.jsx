@@ -9,24 +9,22 @@ import { frameFlags, stickyFrameStyle } from '../lib/homeFrame';
 
 export default function HomeStickyShowcase({
   reversed = false,
+  continued = false,
   products,
   visualKey = 'a',
   imageUrl,
   mobileImageUrl,
   frame = {},
-  eyebrow,
 }) {
   const { getProductEditionLabel } = useCatalog();
+  const side = visualKey === 'b' ? 'B' : visualKey === 'c' ? 'C' : 'A';
   const bannerSrc = resolveHomeImage(visualKey === 'b' ? 'sticky-b' : 'sticky-a', imageUrl);
   const mobileSrc = resolveHomeImage(visualKey === 'b' ? 'sticky-b' : 'sticky-a', mobileImageUrl);
   const items = Array.isArray(products) ? products : [];
-  const flags = frameFlags(
-    visualKey === 'b' ? frame.stickyRatioB : frame.stickyRatioA,
-    visualKey === 'b' ? frame.stickyRatioBMobile : frame.stickyRatioAMobile,
-  );
+  const flags = frameFlags(frame[`stickyRatio${side}`], frame[`stickyRatio${side}Mobile`]);
 
   return (
-    <section className={`home-sticky-row${reversed ? ' home-sticky-row--flip' : ''}`}>
+    <section className={`home-sticky-row${reversed ? ' home-sticky-row--flip' : ''}${continued ? ' home-sticky-row--continued' : ''}`}>
       <div className="home-sticky-row__inner">
         <aside
           className="home-sticky-row__visual"
@@ -41,7 +39,6 @@ export default function HomeStickyShowcase({
             imgClassName="home-sticky-row__visual-img"
           />
           <div className="home-sticky-row__visual-grain" />
-          {eyebrow && <span className="eyebrow home-sticky-row__visual-label">{eyebrow}</span>}
         </aside>
 
         <div className="home-sticky-row__list">

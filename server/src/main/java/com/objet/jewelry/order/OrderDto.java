@@ -29,7 +29,9 @@ public record OrderDto(
         Instant paidAt,
         List<OrderItemDto> items,
         Instant createdAt,
-        Instant updatedAt
+        Instant updatedAt,
+        String couponCode,
+        long discountAmount
 ) {
 
     public static OrderDto from(OrderEntity entity) {
@@ -58,7 +60,9 @@ public record OrderDto(
                 entity.getPaidAt(),
                 entity.getItems().stream().map(OrderItemDto::from).toList(),
                 entity.getCreatedAt(),
-                entity.getUpdatedAt()
+                entity.getUpdatedAt(),
+                entity.getCouponCode(),
+                entity.getDiscountAmount()
         );
     }
 }

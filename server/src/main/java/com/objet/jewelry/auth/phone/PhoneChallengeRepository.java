@@ -10,4 +10,5 @@ public interface PhoneChallengeRepository extends JpaRepository<PhoneChallenge, 
     Optional<PhoneChallenge> findFirstByUserIdOrderByCreatedAtDesc(UUID userId);
     long countByUserIdAndCreatedAtAfter(UUID userId, Instant cutoff);
     long countByPhoneAndCreatedAtAfter(String phone, Instant cutoff);
+    void deleteAllByUserId(UUID userId);
 }

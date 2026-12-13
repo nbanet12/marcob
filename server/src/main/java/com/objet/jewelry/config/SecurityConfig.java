@@ -49,6 +49,7 @@ public class SecurityConfig {
                         .requestMatchers(HttpMethod.POST, "/api/payments/webhook").permitAll()
                         .requestMatchers("/api/cart/**").permitAll()
                         .requestMatchers(HttpMethod.POST, "/api/orders", "/api/orders/quote", "/api/orders/lookup").permitAll()
+                        .requestMatchers(HttpMethod.POST, "/api/coupons/preview").permitAll()
                         .requestMatchers(HttpMethod.GET, "/api/orders/lookup", "/api/orders/*").permitAll()
                         .requestMatchers(HttpMethod.POST, "/api/orders/*/cancel").permitAll()
                         .requestMatchers(HttpMethod.GET, "/api/payments/config").permitAll()
@@ -67,7 +68,7 @@ public class SecurityConfig {
                                 "/api/auth/me",
                                 "/api/auth/password",
                                 "/api/auth/consents",
-                                "/api/wishlist/**", "/api/orders/**",
+                                "/api/wishlist/**", "/api/orders/**", "/api/coupons/**",
                                 "/api/payments/**",
                                 "/api/inquiries/**", "/api/custom-requests/**"
                         ).authenticated()

@@ -77,9 +77,9 @@ export default function HomeRecentRail({ products }) {
         onPointerCancel={endDrag}
         onClickCapture={onClickCapture}
       >
-        {products.map((p) => (
+        {products.map((p, i) => (
           <Link key={p.id || p.idx} className="home-recent__card product-card" to={shopProductPath(p)}>
-            <ProductThumbnail product={p} ratio="4/5" />
+            <ProductThumbnail product={p} ratio="4/5" priority={i === 0} />
             <div className="home-recent__meta">
               <div className="home-recent__name">{p.name}</div>
               <div className="home-recent__price">{fmtPrice(p.price)}</div>
