@@ -106,8 +106,8 @@ export default function AgreeTerms() {
           <Reveal delay={60}>
             <form className="auth-form" onSubmit={handleSubmit} noValidate>
               <p className="eyebrow" style={{ marginBottom: 16 }}>Welcome</p>
-              <h1 className="auth-page__title">
-                {askProfile ? '가입을 마쳐 주세요' : <>Before we <span className="display-italic">continue.</span></>}
+              <h1 className="auth-page__title auth-page__title--line">
+                {askProfile ? '가입을 마쳐 주세요' : 'Before we continue.'}
               </h1>
               <p className="auth-page__lead">
                 {askProfile
