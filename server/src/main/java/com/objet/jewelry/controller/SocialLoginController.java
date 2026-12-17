@@ -32,17 +32,28 @@ public class SocialLoginController {
         this.origin = origin.replaceAll("/$", "");
     }
     @GetMapping("/providers")
-    public Map<String, Boolean> providers() { return Map.of("naver", props.enabled("naver"), "kakao", props.enabled("kakao")); }
+    public Map<String, Boolean> providers() {
+        return Map.of("naver", props.enabled("naver"), "kakao", props.enabled("kakao"), "google", props.enabled("google"));
+    }
     @GetMapping("/{provider}/start")
     public void start(@PathVariable String provider, @RequestParam(defaultValue = "false") boolean rememberMe,
             @RequestParam(defaultValue = "/account") String next, HttpServletResponse response) throws IOException {
         if (!props.enabled(provider)) throw new AuthException(HttpStatus.SERVICE_UNAVAILABLE, "해당 소셜 로그인을 준비 중입니다.");
         String state = social.begin(provider, rememberMe, next);
         stateCookie(response, state, 600);
-        String endpoint = provider.equals("naver") ? "https://nid.naver.com/oauth2.0/authorize" : "https://kauth.kakao.com/oauth/authorize";
-        response.sendRedirect(UriComponentsBuilder.fromUriString(endpoint).queryParam("response_type", "code")
+        String endpoint = switch (provider) {
+            case "naver" -> "https://nid.naver.com/oauth2.0/authorize";
+            case "kakao" -> "https://kauth.kakao.com/oauth/authorize";
+            case "google" -> "https://accounts.google.com/o/oauth2/v2/auth";
+            default -> throw new AuthException(HttpStatus.BAD_REQUEST, "지원하지 않는 로그인입니다.");
+        };
+        UriComponentsBuilder authorize = UriComponentsBuilder.fromUriString(endpoint).queryParam("response_type", "code")
                 .queryParam("client_id", props.clientId(provider)).queryParam("redirect_uri", props.redirectUri(provider))
-                .queryParam("state", state).build().encode().toUriString());
+                .queryParam("state", state);
+        if ("google".equals(provider)) {
+            authorize.queryParam("scope", "openid email profile").queryParam("prompt", "select_account");
+        }
+        response.sendRedirect(authorize.build().encode().toUriString());
     }
     @GetMapping("/{provider}/callback")
     public void callback(@PathVariable String provider, @RequestParam(required = false) String code,

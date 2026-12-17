@@ -8,6 +8,7 @@ import org.springframework.stereotype.Component;
 public class SocialProperties {
     private String naverClientId = "", naverClientSecret = "", naverRedirectUri = "";
     private String kakaoClientId = "", kakaoClientSecret = "", kakaoRedirectUri = "";
+    private String googleClientId = "", googleClientSecret = "", googleRedirectUri = "";
     public String getNaverClientId() { return naverClientId; }
     public void setNaverClientId(String v) { naverClientId = trim(v); }
     public String getNaverClientSecret() { return naverClientSecret; }
@@ -20,15 +21,43 @@ public class SocialProperties {
     public void setKakaoClientSecret(String v) { kakaoClientSecret = trim(v); }
     public String getKakaoRedirectUri() { return kakaoRedirectUri; }
     public void setKakaoRedirectUri(String v) { kakaoRedirectUri = trim(v); }
+    public String getGoogleClientId() { return googleClientId; }
+    public void setGoogleClientId(String v) { googleClientId = trim(v); }
+    public String getGoogleClientSecret() { return googleClientSecret; }
+    public void setGoogleClientSecret(String v) { googleClientSecret = trim(v); }
+    public String getGoogleRedirectUri() { return googleRedirectUri; }
+    public void setGoogleRedirectUri(String v) { googleRedirectUri = trim(v); }
     public boolean enabled(String provider) {
         return switch (provider) {
             case "naver" -> !naverClientId.isBlank() && !naverClientSecret.isBlank() && !naverRedirectUri.isBlank();
             case "kakao" -> !kakaoClientId.isBlank() && !kakaoRedirectUri.isBlank();
+            case "google" -> !googleClientId.isBlank() && !googleClientSecret.isBlank() && !googleRedirectUri.isBlank();
             default -> false;
         };
     }
-    public String clientId(String p) { return p.equals("naver") ? naverClientId : kakaoClientId; }
-    public String clientSecret(String p) { return p.equals("naver") ? naverClientSecret : kakaoClientSecret; }
-    public String redirectUri(String p) { return p.equals("naver") ? naverRedirectUri : kakaoRedirectUri; }
+    public String clientId(String p) {
+        return switch (p) {
+            case "naver" -> naverClientId;
+            case "kakao" -> kakaoClientId;
+            case "google" -> googleClientId;
+            default -> "";
+        };
+    }
+    public String clientSecret(String p) {
+        return switch (p) {
+            case "naver" -> naverClientSecret;
+            case "kakao" -> kakaoClientSecret;
+            case "google" -> googleClientSecret;
+            default -> "";
+        };
+    }
+    public String redirectUri(String p) {
+        return switch (p) {
+            case "naver" -> naverRedirectUri;
+            case "kakao" -> kakaoRedirectUri;
+            case "google" -> googleRedirectUri;
+            default -> "";
+        };
+    }
     private static String trim(String v) { return v == null ? "" : v.trim(); }
 }

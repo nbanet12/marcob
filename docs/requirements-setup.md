@@ -121,6 +121,44 @@ WEB_CLIENT_URL=https://www.marcobco.com
 
 ---
 
+## 3.1 구글 로그인
+
+코드: 동일 OAuth 경로의 `google`. 최초 로그인에서 계정을 만들고, 이름·이메일·필수 동의가 비어 있으면 동의 화면에서 받는다. 비밀번호는 만들지 않고, 같은 이메일의 기존 계정에 자동 연결하지 않는다.
+
+**어디서.** [Google Cloud Console](https://console.cloud.google.com/) → 만든 프로젝트 → Google Auth Platform.
+
+**무엇을.**
+
+1. Branding. 앱 이름 `마르콥`, 사용자 지원 이메일, 승인된 도메인 `marcobco.com`.
+2. Audience는 외부(External). 테스트 중이면 로그인할 구글 계정을 테스트 사용자로 넣는다. 공개 전에는 게시(Publish)한다. 범위는 `openid`, `email`, `profile`만 쓴다.
+3. Clients → Create client → 애플리케이션 유형 **웹 애플리케이션**.
+4. 승인된 자바스크립트 원본:
+
+```
+https://www.marcobco.com
+http://localhost:5173
+```
+
+5. 승인된 리디렉션 URI. 아래와 한 글자도 같게.
+
+```
+https://www.marcobco.com/api/auth/oauth/google/callback
+http://localhost:5173/api/auth/oauth/google/callback
+```
+
+**프로젝트에.** API 서버. 로컬 `.env`의 리디렉션은 localhost, 운영은 www.
+
+```
+GOOGLE_CLIENT_ID=…
+GOOGLE_CLIENT_SECRET=…
+GOOGLE_REDIRECT_URI=https://www.marcobco.com/api/auth/oauth/google/callback
+WEB_CLIENT_URL=https://www.marcobco.com
+```
+
+재시작 후 `/api/auth/oauth/providers`의 `google: true`와 로그인 화면의 `Google로 로그인` 버튼을 확인한다.
+
+---
+
 ## 4. 카카오톡 인증번호 (알림톡)
 
 코드: 마이페이지 Profile UI, 요청/검증 API, 만료·재발송·실패 횟수 제한. 발송은 `KakaoAlimtalkGateway`가 **자체 HTTPS 어댑터**를 호출한다.

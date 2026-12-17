@@ -19,7 +19,7 @@ import CollectionDetail from './pages/CollectionDetail';
 import Login from './pages/Login';
 import Signup from './pages/Signup';
 import AgreeTerms from './pages/AgreeTerms';
-import { needsConsents, isConsentExemptPath, agreePath } from './lib/consents';
+import { needsAccountSetup, isConsentExemptPath, agreePath } from './lib/consents';
 import Account from './pages/Account';
 import AccountProfile from './pages/account/AccountProfile';
 import AccountAddresses from './pages/account/AccountAddresses';
@@ -226,7 +226,7 @@ function Storefront() {
   }, [parts]);
 
   useEffect(() => {
-    if (!ready || !user || !needsConsents(user)) return;
+    if (!ready || !user || !needsAccountSetup(user)) return;
     const here = `${window.location.pathname}${window.location.search}`;
     if (isConsentExemptPath(window.location.pathname)) return;
     navigate(agreePath(here), { replace: true });

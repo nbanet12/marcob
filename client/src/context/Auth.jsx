@@ -1,5 +1,5 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
-import { apiChangePassword, apiLogin, apiMe, apiRegister, apiUpdateMe, apiAgreeConsents, apiRefresh, apiLogout, getToken, setToken } from '../api/authApi';
+import { apiChangePassword, apiLogin, apiMe, apiRegister, apiUpdateMe, apiAgreeConsents, apiCompleteSocialProfile, apiRefresh, apiLogout, getToken, setToken } from '../api/authApi';
 import { goLogin } from '../hooks/useRoute';
 
 const AuthContext = createContext(null);
@@ -106,6 +106,12 @@ export function AuthProvider({ children }) {
     return me;
   }, []);
 
+  const completeSocialProfile = useCallback(async (body) => {
+    const me = await apiCompleteSocialProfile(body);
+    setUser(me);
+    return me;
+  }, []);
+
   useEffect(() => {
     if (!user) return undefined;
     const renew = async () => {
@@ -126,9 +132,9 @@ export function AuthProvider({ children }) {
   const value = useMemo(
     () => ({
       user, ready, isAdmin, register, login, logout, refreshUser,
-      updateProfile, changePassword, applySession, agreeConsents,
+      updateProfile, changePassword, applySession, agreeConsents, completeSocialProfile,
     }),
-    [user, ready, isAdmin, register, login, logout, refreshUser, updateProfile, changePassword, applySession, agreeConsents],
+    [user, ready, isAdmin, register, login, logout, refreshUser, updateProfile, changePassword, applySession, agreeConsents, completeSocialProfile],
   );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;

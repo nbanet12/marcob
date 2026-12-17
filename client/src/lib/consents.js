@@ -12,9 +12,30 @@ const EXEMPT_PREFIXES = [
   '/care',
 ];
 
+const PLACEHOLDER_NAMES = new Set(['회원', '네이버 회원', '카카오 회원', '구글 회원']);
+
+export function hasRealEmail(user) {
+  const email = String(user?.email || '').trim();
+  return email.includes('@') && !email.endsWith('@social.invalid');
+}
+
+export function hasRealName(user) {
+  const name = String(user?.name || '').trim();
+  return name.length > 0 && !PLACEHOLDER_NAMES.has(name);
+}
+
+export function needsProfileFields(user) {
+  if (!user) return false;
+  return !hasRealEmail(user) || !hasRealName(user);
+}
+
 export function needsConsents(user) {
   if (!user) return false;
   return !user.agreedTermsAt || !user.agreedPrivacyAt || !user.agreedThirdPartyAt;
+}
+
+export function needsAccountSetup(user) {
+  return needsConsents(user) || needsProfileFields(user);
 }
 
 export function isConsentExemptPath(path) {

@@ -8,6 +8,7 @@ import com.objet.jewelry.auth.dto.ForgotPasswordRequest;
 import com.objet.jewelry.auth.dto.LoginRequest;
 import com.objet.jewelry.auth.dto.RegisterRequest;
 import com.objet.jewelry.auth.dto.ResetPasswordRequest;
+import com.objet.jewelry.auth.dto.SocialProfileRequest;
 import com.objet.jewelry.auth.dto.UpdateProfileRequest;
 import com.objet.jewelry.auth.dto.UserDto;
 import com.objet.jewelry.auth.phone.PhoneChallengeRepository;
@@ -223,6 +224,35 @@ public class AuthService {
         if (Boolean.TRUE.equals(request.agreedThirdParty())) {
             profile.setAgreedThirdPartyAt(now);
         }
+        return UserDto.from(users.save(profile));
+    }
+
+    @Transactional
+    public UserDto completeSocialProfile(UUID userId, SocialProfileRequest request) {
+        AppUser profile = requireActive(userId);
+        String name = request.name().trim();
+        if (name.isEmpty()) {
+            throw new AuthException(HttpStatus.BAD_REQUEST, "이름을 입력해 주세요.");
+        }
+        String email = authProps.normalizeEmail(request.email());
+        if (!email.contains("@") || email.endsWith("@social.invalid")) {
+            throw new AuthException(HttpStatus.BAD_REQUEST, "이메일 형식이 올바르지 않습니다.");
+        }
+        boolean placeholder = profile.getEmail() != null && profile.getEmail().endsWith("@social.invalid");
+        if (!placeholder && !email.equalsIgnoreCase(profile.getEmail())) {
+            throw new AuthException(HttpStatus.BAD_REQUEST, "이메일은 변경할 수 없습니다.");
+        }
+        users.findByEmailIgnoreCase(email)
+                .filter(other -> !other.getId().equals(profile.getId()))
+                .ifPresent(other -> {
+                    throw new AuthException(HttpStatus.CONFLICT, "이미 사용 중인 이메일입니다. 기존 로그인 방법을 이용해 주세요.");
+                });
+        profile.setName(name.substring(0, Math.min(name.length(), 200)));
+        if (placeholder) profile.setEmail(email);
+        Instant now = Instant.now();
+        profile.setAgreedTermsAt(now);
+        profile.setAgreedPrivacyAt(now);
+        profile.setAgreedThirdPartyAt(now);
         return UserDto.from(users.save(profile));
     }
 

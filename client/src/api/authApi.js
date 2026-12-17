@@ -178,6 +178,16 @@ export async function apiChangePassword({ currentPassword, newPassword }) {
   return data;
 }
 
+export async function apiCompleteSocialProfile(body) {
+  const token = await getValidToken();
+  if (!token) throw new Error('로그인이 필요합니다.');
+  return request('/api/auth/social-profile', {
+    method: 'PATCH',
+    headers: { Authorization: `Bearer ${token}` },
+    body: JSON.stringify(body),
+  });
+}
+
 export async function apiAgreeConsents({ agreedTerms, agreedPrivacy, agreedThirdParty }) {
   const token = await getValidToken();
   if (!token) throw new Error('로그인이 필요합니다.');

@@ -217,7 +217,7 @@ export default function Dashboard() {
           ))}
         </section>
 
-        <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
+        <div className="admin-dash-side">
           <section className="admin-panel">
             <div className="admin-panel__head">
               <span className="admin-panel__title">최근 주문</span>

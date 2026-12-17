@@ -23,21 +23,38 @@ public class SocialProviderClient {
     public Profile exchange(String provider, String code, String state) {
         var form = new LinkedMultiValueMap<String, String>();
         form.add("grant_type", "authorization_code"); form.add("client_id", props.clientId(provider));
-        form.add("code", code); form.add("redirect_uri", props.redirectUri(provider)); form.add("state", state);
+        form.add("code", code); form.add("redirect_uri", props.redirectUri(provider));
+        if (!"google".equals(provider)) form.add("state", state);
         if (!props.clientSecret(provider).isBlank()) form.add("client_secret", props.clientSecret(provider));
-        boolean naver = "naver".equals(provider);
+        String tokenUrl = switch (provider) {
+            case "naver" -> "https://nid.naver.com/oauth2.0/token";
+            case "kakao" -> "https://kauth.kakao.com/oauth/token";
+            case "google" -> "https://oauth2.googleapis.com/token";
+            default -> throw new IllegalStateException();
+        };
+        String profileUrl = switch (provider) {
+            case "naver" -> "https://openapi.naver.com/v1/nid/me";
+            case "kakao" -> "https://kapi.kakao.com/v2/user/me";
+            case "google" -> "https://www.googleapis.com/oauth2/v3/userinfo";
+            default -> throw new IllegalStateException();
+        };
         try {
-            JsonNode token = http.post().uri(naver ? "https://nid.naver.com/oauth2.0/token" : "https://kauth.kakao.com/oauth/token")
+            JsonNode token = http.post().uri(tokenUrl)
                     .contentType(MediaType.APPLICATION_FORM_URLENCODED).body(form).retrieve().body(JsonNode.class);
             if (token == null || token.path("access_token").asText().isBlank()) throw new IllegalStateException();
-            JsonNode profile = http.get().uri(naver ? "https://openapi.naver.com/v1/nid/me" : "https://kapi.kakao.com/v2/user/me")
+            JsonNode profile = http.get().uri(profileUrl)
                     .headers(h -> h.setBearerAuth(token.path("access_token").asText())).retrieve().body(JsonNode.class);
             if (profile == null) throw new IllegalStateException();
-            if (naver) {
+            if ("naver".equals(provider)) {
                 if (!"00".equals(profile.path("resultcode").asText())) throw new IllegalStateException();
                 JsonNode data = profile.path("response");
                 return requireSubject(new Profile(textual(data.path("id")), textual(data.path("email")),
                         textual(data.path("name"), textual(data.path("nickname"), "네이버 회원"))));
+            }
+            if ("google".equals(provider)) {
+                String email = profile.path("email_verified").asBoolean(false) ? textual(profile.path("email")) : "";
+                return requireSubject(new Profile(textual(profile.path("sub")), email,
+                        textual(profile.path("name"), "구글 회원")));
             }
             JsonNode account = profile.path("kakao_account");
             String email = account.path("is_email_valid").asBoolean(false) && account.path("is_email_verified").asBoolean(false)

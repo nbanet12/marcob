@@ -3,7 +3,7 @@ import { Reveal, Footer, navigate } from '../components';
 import AuthField from '../components/AuthField';
 import SocialLoginButtons from '../components/SocialLoginButtons';
 import { useAuth } from '../context/Auth';
-import { needsConsents, agreePath } from '../lib/consents';
+import { needsAccountSetup, agreePath } from '../lib/consents';
 
 function safeNextPath() {
   const raw = new URLSearchParams(window.location.search).get('next') || '';
@@ -24,7 +24,7 @@ export default function Login() {
   const [submitting, setSubmitting] = useState(false);
 
   const redirectAfterAuth = (admin, profile = user) => {
-    if (needsConsents(profile)) {
+    if (needsAccountSetup(profile)) {
       navigate(agreePath(safeNextPath() || '/account'));
       return;
     }

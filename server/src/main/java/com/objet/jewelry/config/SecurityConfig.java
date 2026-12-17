@@ -68,6 +68,7 @@ public class SecurityConfig {
                                 "/api/auth/me",
                                 "/api/auth/password",
                                 "/api/auth/consents",
+                                "/api/auth/social-profile",
                                 "/api/wishlist/**", "/api/orders/**", "/api/coupons/**",
                                 "/api/payments/**",
                                 "/api/inquiries/**", "/api/custom-requests/**"

@@ -10,6 +10,7 @@ import com.objet.jewelry.auth.dto.ForgotPasswordRequest;
 import com.objet.jewelry.auth.dto.LoginRequest;
 import com.objet.jewelry.auth.dto.RegisterRequest;
 import com.objet.jewelry.auth.dto.ResetPasswordRequest;
+import com.objet.jewelry.auth.dto.SocialProfileRequest;
 import com.objet.jewelry.auth.dto.UpdateProfileRequest;
 import com.objet.jewelry.auth.dto.UserDto;
 import jakarta.validation.Valid;
@@ -106,6 +107,14 @@ public class AuthController {
             @Valid @RequestBody ConsentRequest request
     ) {
         return authService.agreeConsents(principal.id(), request);
+    }
+
+    @PatchMapping("/social-profile")
+    public UserDto completeSocialProfile(
+            @AuthenticationPrincipal AuthUserPrincipal principal,
+            @Valid @RequestBody SocialProfileRequest request
+    ) {
+        return authService.completeSocialProfile(principal.id(), request);
     }
 
     @PatchMapping("/password")
