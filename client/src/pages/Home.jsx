@@ -5,13 +5,13 @@ import EditablePhotoSlot from '../components/EditablePhotoSlot';
 import HomeStickyShowcase from '../components/HomeStickyShowcase';
 import { useHomeImageEdit, HOME_IMAGE_SLOTS } from '../context/HomeImageEdit';
 import HomeRecentRail, { recentProducts } from '../components/HomeRecentRail';
-import ResponsiveFrame from '../components/ResponsiveFrame';
-import { useEffect, useMemo } from 'react';
+import HomeHero from '../components/HomeHero';
+import { useMemo } from 'react';
 import { fmtPrice } from '../data';
 import { DEFAULT_HOME } from '../admin/store';
 import { useCatalog } from '../context/CatalogContext';
 import { shopProductPath } from '../lib/productRoutes';
-import { frameFlags, heroFrameStyle, visibleFrameSrc } from '../lib/homeFrame';
+import { heroSlides } from '../lib/homeFrame';
 import { newCategoryProducts } from '../lib/homeNew';
 import ProductThumbnail from '../components/ProductThumbnail';
 
@@ -50,89 +50,20 @@ export default function Home() {
   const recent = useMemo(() => recentProducts(products, settings), [products, settings]);
   const newPieces = useMemo(() => newCategoryProducts(products, settings), [products, settings]);
   const { editMode, pickSlot, getImage } = useHomeImageEdit();
-  const heroSrc = (editMode && getImage(HOME_IMAGE_SLOTS.hero))
-    || String(home.heroImageUrl || '').trim()
-    || null;
-  const heroMobileSrc = String(home.heroImageUrlMobile || '').trim() || null;
-  const heroFlags = frameFlags(home.heroRatio, home.heroRatioMobile);
-
-  useEffect(() => {
-    const pick = () => visibleFrameSrc(
-      heroSrc,
-      heroMobileSrc,
-      window.matchMedia('(max-width: 900px)').matches,
-    );
-    const src = pick();
-    if (!src) return undefined;
-    const link = document.createElement('link');
-    link.rel = 'preload';
-    link.as = 'image';
-    link.href = src;
-    link.setAttribute('fetchpriority', 'high');
-    document.head.appendChild(link);
-    return () => link.remove();
-  }, [heroSrc, heroMobileSrc]);
+  const slides = heroSlides({
+    ...home,
+    heroImageUrl: (editMode && getImage(HOME_IMAGE_SLOTS.hero)) || home.heroImageUrl,
+  });
 
   return (
     <main className="page-enter">
       {/* ===== HERO ===== */}
-      <section
-        className="home-hero"
-        style={heroFrameStyle(home)}
-        data-ratio={heroFlags['data-ratio']}
-        data-ratio-mobile={heroFlags['data-ratio-mobile']}
+      <HomeHero
+        slides={slides}
+        home={home}
+        editMode={editMode}
+        onEdit={() => pickSlot(HOME_IMAGE_SLOTS.hero)}
       >
-        <div
-          className={`home-hero-visual${heroSrc || heroMobileSrc ? ' home-hero-visual--photo' : ''}${editMode ? ' home-hero-visual--edit' : ''}`}
-          style={{
-            background: heroSrc || heroMobileSrc
-              ? undefined
-              : 'linear-gradient(180deg, var(--hero-bg-top) 0%, color-mix(in srgb, var(--hero-bg-top) 42%, var(--hero-bg-bottom)) 55%, var(--hero-bg-bottom) 100%)',
-          }}
-          onClick={editMode ? (e) => { e.preventDefault(); pickSlot(HOME_IMAGE_SLOTS.hero); } : undefined}
-          onKeyDown={editMode ? (e) => e.key === 'Enter' && pickSlot(HOME_IMAGE_SLOTS.hero) : undefined}
-          role={editMode ? 'button' : undefined}
-          tabIndex={editMode ? 0 : undefined}
-        >
-          {heroSrc || heroMobileSrc ? (
-            <ResponsiveFrame
-              webSrc={heroSrc}
-              mobileSrc={heroMobileSrc}
-              imgClassName="home-hero-img"
-              priority
-            />
-          ) : (
-            <>
-              <div style={{
-                position: 'absolute', inset: 0,
-                backgroundImage: 'radial-gradient(rgba(255,255,255,0.06) 1px, transparent 1px), radial-gradient(rgba(0,0,0,0.05) 1px, transparent 1px)',
-                backgroundSize: '3px 3px, 5px 5px', mixBlendMode: 'overlay', opacity: 0.6,
-              }} />
-              <div style={{
-                position: 'absolute', left: '50%', top: '52%', transform: 'translate(-50%,-50%)',
-                width: 'min(520px, 70vw)', aspectRatio: '1/1',
-              }}>
-                <svg viewBox="0 0 200 200" style={{ width: '100%', height: '100%', opacity: 0.9 }}>
-                  <defs>
-                    <linearGradient id="ringg" x1="0" y1="0" x2="1" y2="1">
-                      <stop offset="0%" stopColor="#3a342b" />
-                      <stop offset="100%" stopColor="#1a1612" />
-                    </linearGradient>
-                  </defs>
-                  <ellipse cx="100" cy="100" rx="72" ry="36" fill="none" stroke="url(#ringg)" strokeWidth="14" />
-                  <ellipse cx="100" cy="100" rx="72" ry="36" fill="none" stroke="rgba(255,255,255,0.18)" strokeWidth="1.5" transform="translate(0 -2)" />
-                </svg>
-              </div>
-              <div style={{ position: 'absolute', inset: 0, background: 'radial-gradient(ellipse at center, transparent 40%, rgba(0,0,0,0.18) 100%)' }} />
-            </>
-          )}
-          {editMode && (
-            <span className="editable-photo-badge" style={{ left: '50%', bottom: 24, transform: 'translateX(-50%)' }}>
-              {heroSrc || heroMobileSrc ? 'Tap to change hero' : 'Tap to add hero image'}
-            </span>
-          )}
-        </div>
-
         <div className="home-hero-content">
           <div className="hero-copy">
             <Reveal>
@@ -153,7 +84,7 @@ export default function Home() {
             </Reveal>
           </div>
         </div>
-      </section>
+      </HomeHero>
 
       {/* ===== Marquee ===== */}
       <div style={{ borderTop: '1px solid var(--line)', borderBottom: '1px solid var(--line)', padding: '22px 0', overflow: 'hidden' }}>

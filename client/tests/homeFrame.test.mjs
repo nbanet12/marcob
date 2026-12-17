@@ -4,6 +4,7 @@ import {
   frameLength,
   frameSources,
   heroFrameStyle,
+  heroSlides,
   parseRatio,
   stickyFrameStyle,
 } from '../src/lib/homeFrame.js';
@@ -51,6 +52,24 @@ test('sticky frame falls back to the screen height on the web', () => {
   assert.equal(style['--frame-max-mobile'], '420px');
   assert.equal(style['--frame-rw'], '4');
   assert.equal(style['--frame-rh'], '5');
+});
+
+test('hero slides keep the first pair and skip empty extras', () => {
+  assert.deepEqual(heroSlides({
+    heroImageUrl: '/a.jpg',
+    heroImageUrlMobile: '/a-m.jpg',
+    heroSlides: [
+      { webUrl: '', mobileUrl: '' },
+      { webUrl: '/b.jpg', mobileUrl: '' },
+      { webUrl: '', mobileUrl: '/c-m.jpg' },
+    ],
+  }), [
+    { web: '/a.jpg', mobile: '/a-m.jpg' },
+    { web: '/b.jpg', mobile: '' },
+    { web: '/c-m.jpg', mobile: '' },
+  ]);
+  assert.equal(heroSlides({ heroImageUrl: '/a.jpg' }).length, 1);
+  assert.equal(heroSlides({}).length, 0);
 });
 
 test('a matching mobile url does not duplicate the image', () => {

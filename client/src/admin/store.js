@@ -10,6 +10,7 @@ export const DEFAULT_HOME = {
   heroCtaLabel: 'Enter the edition',
   heroImageUrl: '',
   heroImageUrlMobile: '',
+  heroSlides: [],
   heroRatio: 'auto',
   heroRatioMobile: 'auto',
   heroMaxHeight: 920,

@@ -8,7 +8,7 @@ import { useAuth } from '../../context/Auth';
 import { apiAdminPutContent } from '../../api/commerceApi';
 import { apiAdminUploadContentImage } from '../../api/catalogApi';
 import { HOME_DEFAULT_IMAGES, isCustomHomeImage } from '../../assets/homeImages';
-import { HOME_RATIO_OPTIONS, MOBILE_CROP_PRESETS, parseRatio } from '../../lib/homeFrame';
+import { HERO_AUTOPLAY_MS, HERO_SLIDE_LIMIT, HOME_RATIO_OPTIONS, MOBILE_CROP_PRESETS, parseRatio } from '../../lib/homeFrame';
 import ImageCropModal from '../ImageCropModal';
 import { navigate } from '../../hooks/useRoute';
 import { ADMIN_BASE } from '../features';
@@ -160,6 +160,7 @@ function HomeFrameEditor({
   onMaxMobile,
   onWebFile,
   onMobileFile,
+  showMetrics = true,
 }) {
   return (
     <div className="admin-frame-editor">
@@ -178,7 +179,7 @@ function HomeFrameEditor({
             onChange={onWebUrl}
             onFile={onWebFile}
           />
-          <FrameControls ratio={ratio} maxHeight={maxHeight} onRatio={onRatio} onMax={onMax} />
+          {showMetrics ? <FrameControls ratio={ratio} maxHeight={maxHeight} onRatio={onRatio} onMax={onMax} /> : null}
         </div>
         <div>
           <ContentImageField
@@ -191,7 +192,7 @@ function HomeFrameEditor({
             onChange={onMobileUrl}
             onFile={onMobileFile}
           />
-          <FrameControls ratio={ratioMobile} maxHeight={maxHeightMobile} onRatio={onRatioMobile} onMax={onMaxMobile} />
+          {showMetrics ? <FrameControls ratio={ratioMobile} maxHeight={maxHeightMobile} onRatio={onRatioMobile} onMax={onMaxMobile} /> : null}
         </div>
       </div>
     </div>
@@ -222,18 +223,56 @@ export default function HomeContentAdmin() {
     });
   };
 
-  const uploadImage = async (key, slot, file) => {
+  const uploadImage = async (key, slot, file, slideIndex) => {
     setError('');
     setUploadingSlot(slot);
     try {
       const res = await apiAdminUploadContentImage(slot, file);
-      set(key, res.imageUrl || '');
+      const url = res.imageUrl || '';
+      if (Number.isInteger(slideIndex)) {
+        setHome((h) => {
+          const slides = Array.isArray(h.heroSlides) ? [...h.heroSlides] : [];
+          const current = slides[slideIndex] || { webUrl: '', mobileUrl: '' };
+          slides[slideIndex] = { ...current, [key]: url };
+          return { ...h, heroSlides: slides };
+        });
+      } else {
+        set(key, url);
+      }
       showToast('이미지를 올렸습니다. 저장을 눌러 홈에 반영하세요.');
     } catch (err) {
       setError(err.message || '이미지 업로드에 실패했습니다.');
     } finally {
       setUploadingSlot('');
     }
+  };
+
+  const updateSlide = (index, key, value) => {
+    setHome((h) => {
+      const slides = Array.isArray(h.heroSlides) ? [...h.heroSlides] : [];
+      const current = slides[index] || { webUrl: '', mobileUrl: '' };
+      slides[index] = { ...current, [key]: value };
+      return { ...h, heroSlides: slides };
+    });
+  };
+
+  const addHeroSlide = () => {
+    setHome((h) => {
+      const slides = Array.isArray(h.heroSlides) ? h.heroSlides : [];
+      if (slides.length >= HERO_SLIDE_LIMIT - 1) return h;
+      return {
+        ...h,
+        heroSlides: [...slides, { id: crypto.randomUUID(), webUrl: '', mobileUrl: '' }],
+      };
+    });
+  };
+
+  const removeHeroSlide = (index) => {
+    if (!window.confirm('이 히어로 이미지를 뺄까요?')) return;
+    setHome((h) => ({
+      ...h,
+      heroSlides: (h.heroSlides || []).filter((_, i) => i !== index),
+    }));
   };
 
   const save = useCallback(async (e) => {
@@ -292,13 +331,13 @@ export default function HomeContentAdmin() {
         <section className="admin-panel">
           <div className="admin-panel__head">
             <span className="admin-panel__title">히어로</span>
-            <span className="admin-panel__hint">최상단 이미지와 카피</span>
+            <span className="admin-panel__hint">최상단 이미지와 카피 · 여러 장이면 {HERO_AUTOPLAY_MS / 1000}초마다 스와이프</span>
           </div>
           <div className="admin-panel__body">
             <HomeFrameEditor
               webLabel="웹 히어로"
               mobileLabel="모바일 히어로"
-              hint="메인 최상단. 파일을 고르면 점선으로 보일 영역과 저장 크기를 정합니다."
+              hint="메인 최상단. 파일을 고르면 점선으로 보일 영역과 저장 크기를 정합니다. 아래에서 장을 더 넣을 수 있습니다."
               webUrl={home.heroImageUrl}
               mobileUrl={home.heroImageUrlMobile}
               webDefault={HOME_DEFAULT_IMAGES.hero}
@@ -333,6 +372,63 @@ export default function HomeContentAdmin() {
                 ratioKey: 'heroRatioMobile',
               })}
             />
+            <div className="admin-hero-slides">
+              {(home.heroSlides || []).map((slide, index) => (
+                <div key={slide.id || index} className="admin-hero-slide">
+                  <div className="admin-hero-slide__head">
+                    <span>{index + 2}번째 이미지</span>
+                    <button type="button" className="admin-btn admin-btn--sm admin-btn--danger" onClick={() => removeHeroSlide(index)}>빼기</button>
+                  </div>
+                  <HomeFrameEditor
+                    showMetrics={false}
+                    webLabel="웹"
+                    mobileLabel="모바일"
+                    hint="이 장도 웹과 모바일을 따로 넣습니다. 둘 다 비우면 메인에 나오지 않습니다."
+                    webUrl={slide.webUrl}
+                    mobileUrl={slide.mobileUrl}
+                    ratio={home.heroRatio}
+                    ratioMobile={home.heroRatioMobile}
+                    uploadingWeb={uploadingSlot === `hero-slide-${slide.id || index}-web`}
+                    uploadingMobile={uploadingSlot === `hero-slide-${slide.id || index}-mobile`}
+                    onWebUrl={(val) => updateSlide(index, 'webUrl', val)}
+                    onMobileUrl={(val) => updateSlide(index, 'mobileUrl', val)}
+                    onWebFile={(file) => setCropJob({
+                      file,
+                      key: 'webUrl',
+                      slot: `hero-slide-${slide.id || index}-web`,
+                      slideIndex: index,
+                      label: `${index + 2}번째 웹 히어로`,
+                      ratio: home.heroRatio,
+                      maxHeight: home.heroMaxHeight,
+                    })}
+                    onMobileFile={(file) => setCropJob({
+                      file,
+                      key: 'mobileUrl',
+                      slot: `hero-slide-${slide.id || index}-mobile`,
+                      slideIndex: index,
+                      label: `${index + 2}번째 모바일 히어로`,
+                      ratio: home.heroRatioMobile,
+                      maxHeight: home.heroMaxHeightMobile,
+                      presets: MOBILE_CROP_PRESETS,
+                      ratioKey: 'heroRatioMobile',
+                    })}
+                  />
+                </div>
+              ))}
+              <div className="admin-hero-slides__add">
+                <button
+                  type="button"
+                  className="admin-btn"
+                  onClick={addHeroSlide}
+                  disabled={(home.heroSlides || []).length >= HERO_SLIDE_LIMIT - 1}
+                >
+                  이미지 추가
+                </button>
+                <p className="admin-content-image__note">
+                  사진이 두 장 이상이면 메인에서 좌우로 넘길 수 있고, {HERO_AUTOPLAY_MS / 1000}초마다 다음 장으로 바뀝니다. 비율과 높이는 첫 장 설정을 같이 씁니다.
+                </p>
+              </div>
+            </div>
           </div>
           <div className="admin-field-grid">
             <CompactField label="제목 (1행)">
@@ -506,7 +602,7 @@ export default function HomeContentAdmin() {
           onApply={async (cropped) => {
             const job = cropJob;
             setCropJob(null);
-            await uploadImage(job.key, job.slot, cropped);
+            await uploadImage(job.key, job.slot, cropped, job.slideIndex);
           }}
         />
       ) : null}

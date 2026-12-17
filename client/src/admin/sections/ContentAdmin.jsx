@@ -3,6 +3,16 @@ import { useCatalog } from '../../context/CatalogContext';
 import { ADMIN_BASE } from '../features';
 import { AdminPill } from '../components';
 import { useAdminHeader } from '../chrome';
+import { HERO_AUTOPLAY_MS, heroSlides } from '../../lib/homeFrame';
+
+function heroImageLabel(home) {
+  const count = heroSlides(home || {}).length;
+  if (!count) return '기본 화면';
+  if (count === 1) {
+    return [home?.heroImageUrl && '웹', home?.heroImageUrlMobile && '모바일'].filter(Boolean).join(' · ') || '1장';
+  }
+  return `${count}장 · ${HERO_AUTOPLAY_MS / 1000}초 스와이프`;
+}
 
 export default function ContentAdmin() {
   const { home, story, silver } = useCatalog();
@@ -15,7 +25,7 @@ export default function ContentAdmin() {
       fields: [
         { label: '헤드라인', value: [home?.heroLine1, home?.heroLine2].filter(Boolean).join(' ') || '—' },
         { label: '리드', value: (home?.heroLead || '').slice(0, 80) || '—' },
-        { label: '히어로 이미지', value: [home?.heroImageUrl && '웹', home?.heroImageUrlMobile && '모바일'].filter(Boolean).join(' · ') || '기본 화면' },
+        { label: '히어로 이미지', value: heroImageLabel(home) },
       ],
       hint: '메인 히어로 이미지·카피와 추천 상품',
       path: `${ADMIN_BASE}/home`,

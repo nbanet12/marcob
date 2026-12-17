@@ -87,3 +87,26 @@ export function visibleFrameSrc(web, mobile, narrow) {
   if (narrow && sources.mobile) return sources.mobile;
   return sources.web;
 }
+
+/** 히어로가 다음 사진으로 넘어가는 간격. */
+export const HERO_AUTOPLAY_MS = 6000;
+
+/** 첫 장(웹·모바일)과 추가 장을 합친 상한. */
+export const HERO_SLIDE_LIMIT = 8;
+
+/**
+ * 메인에 실제로 보여줄 히어로 장.
+ * 첫 장은 기존 웹·모바일 주소이고, 둘 다 빈 추가 장은 빠진다.
+ */
+export function heroSlides(home = {}) {
+  const slides = [];
+  const push = (web, mobile) => {
+    const sources = frameSources(web, mobile);
+    if (!sources.web) return;
+    slides.push(sources);
+  };
+  push(home.heroImageUrl, home.heroImageUrlMobile);
+  const extra = Array.isArray(home.heroSlides) ? home.heroSlides : [];
+  extra.forEach((slide) => push(slide?.webUrl, slide?.mobileUrl));
+  return slides;
+}

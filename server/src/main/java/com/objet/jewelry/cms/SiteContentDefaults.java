@@ -13,6 +13,7 @@ public final class SiteContentDefaults {
               "heroCtaLabel": "Enter the edition",
               "heroImageUrl": "",
               "heroImageUrlMobile": "",
+              "heroSlides": [],
               "heroRatio": "auto",
               "heroRatioMobile": "auto",
               "heroMaxHeight": 920,
