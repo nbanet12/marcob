@@ -1,6 +1,6 @@
-const SITE_NAME = 'Marcob.';
-const DEFAULT_TITLE = 'Marcob. — Quiet objects, made in Seoul';
-const DEFAULT_DESCRIPTION = '서울 아틀리에 Marcob.의 조형적인 주얼리. 링, 네크리스, 이어링과 한정 에디션을 만나보세요.';
+import { BRAND_NAME, DEFAULT_DESCRIPTION, DEFAULT_TITLE, organizationJsonLd } from './brand.js';
+
+const SITE_NAME = BRAND_NAME;
 
 function upsertMeta(attr, key, content) {
   if (typeof document === 'undefined') return;
@@ -93,4 +93,4 @@ export function jsonLd(data) {
   el.textContent = JSON.stringify(data);
 }
 
-export { DEFAULT_DESCRIPTION, DEFAULT_TITLE, SITE_NAME };
+export { DEFAULT_DESCRIPTION, DEFAULT_TITLE, SITE_NAME, organizationJsonLd };

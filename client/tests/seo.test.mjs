@@ -6,6 +6,24 @@ const origin = 'https://shop.example';
 const product = { idx: 7, name: 'Gold <ring>', ref: 'R-7', mat: 'gold', price: 100000, visible: true, published: true,
   sizes: [{ label: 'One', quantity: 0, unlimited: true }] };
 
+test('home can be found as 마르콥 and Marcob', async () => {
+  const seo = await pageSeo('/', origin);
+  assert.match(seo.title, /마르콥/);
+  assert.match(seo.title, /Marcob/);
+  assert.match(seo.description, /마르콥/);
+  assert.match(seo.description, /Marcob/);
+  assert.equal(seo.data.name, '마르콥');
+  assert.ok(seo.data.alternateName.includes('Marcob.'));
+  const html = renderHtml('<head><!--seo:start--><!--seo:end--></head><div id="root"></div>', seo, origin);
+  assert.ok(html.includes('마르콥 Marcob.'));
+  const withNaver = renderHtml(
+    '<head><!--seo:start--><!--seo:end--><meta name="naver-site-verification" content="e0a76f057d2c5fca2a21212671739fe553198dbf" /></head><div id="root"></div>',
+    seo,
+    origin,
+  );
+  assert.ok(withNaver.includes('name="naver-site-verification"'));
+});
+
 test('server HTML contains escaped product metadata, canonical and orderable stock', async () => {
   const seo = await pageSeo('/shop/7', origin, async () => product);
   assert.equal(seo.status, 200);

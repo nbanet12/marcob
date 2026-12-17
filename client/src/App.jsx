@@ -5,7 +5,7 @@ import { TWEAK_DEFAULTS, normalizeTweaks } from './tweaks/settings';
 import { trackPageView } from './lib/analytics';
 import { AuthProvider, useAuth } from './context/Auth';
 import { CatalogProvider, useCatalog } from './context/CatalogContext';
-import { applySeo, jsonLd } from './lib/seo';
+import { applySeo, jsonLd, DEFAULT_DESCRIPTION, organizationJsonLd, canonicalUrl } from './lib/seo';
 import { HomeImageEditProvider } from './context/HomeImageEdit';
 import { getCollectionById } from './admin/store';
 const AdminRouter = lazy(() => import('./admin/AdminRouter'));
@@ -57,37 +57,31 @@ function RouteSeo({ path, parts }) {
     if (root === 'shop' && parts[1]) return;
 
     if (!root) {
-      applySeo({ title: null, path: '/', description: 'Quiet objects, made in Seoul. Numbered editions from atelier Marcob.' });
-      jsonLd({
-        '@context': 'https://schema.org',
-        '@type': 'Organization',
-        name: 'Marcob.',
-        url: new URL('/', document.querySelector('link[rel=canonical]')?.href || window.location.origin).href,
-        description: 'A small Seoul atelier making sculptural accessories, by hand, in numbered editions.',
-      });
+      applySeo({ title: null, path: '/', description: DEFAULT_DESCRIPTION });
+      jsonLd(organizationJsonLd(canonicalUrl('/')));
       return () => jsonLd(null);
     }
     if (root === 'shop') {
-      applySeo({ title: 'Shop', path: '/shop', description: 'The full Marcob. collection — rings, necklaces, earrings, and objects.' });
+      applySeo({ title: '쇼핑', path: '/shop', description: '마르콥(Marcob.)의 링, 네크리스, 이어링, 오브제.' });
     } else if (root === 'collections' && parts[1]) {
       const c = getCollection(parts[1]);
       applySeo({
         title: c?.title || 'Edition',
         path,
-        description: c?.sub || 'A numbered edition from atelier Marcob.',
+        description: c?.sub || '마르콥(Marcob.)의 한정 에디션.',
       });
     } else if (root === 'collections') {
-      applySeo({ title: 'Collections', path: '/collections', description: 'The archive of Marcob. editions.' });
+      applySeo({ title: '컬렉션', path: '/collections', description: '마르콥(Marcob.) 에디션 아카이브.' });
     } else if (root === 'story') {
-      applySeo({ title: 'Atelier', path: '/story', description: 'The house of Marcob. — Seoul atelier, numbered editions.' });
+      applySeo({ title: '아틀리에', path: '/story', description: '서울 아틀리에 마르콥(Marcob.)의 이야기와 한정 에디션.' });
     } else if (root === 'silver') {
-      applySeo({ title: '실버 소개', path: '/silver', description: 'Marcob. 실버의 소개와 연혁.' });
+      applySeo({ title: '실버 소개', path: '/silver', description: '마르콥(Marcob.) 실버의 소개와 연혁.' });
     } else if (root === 'recommend') {
-      applySeo({ title: 'Recommend', path: '/recommend', description: 'Curated pieces from every Marcob. edition.' });
+      applySeo({ title: '추천', path: '/recommend', description: '마르콥(Marcob.) 에디션에서 고른 추천 주얼리.' });
     } else if (root === 'terms') {
-      applySeo({ title: '이용약관', path: '/terms', description: 'Marcob. 온라인 스토어 이용약관.' });
+      applySeo({ title: '이용약관', path: '/terms', description: '마르콥(Marcob.) 온라인 스토어 이용약관.' });
     } else if (root === 'privacy') {
-      applySeo({ title: '개인정보처리방침', path: '/privacy', description: 'Marcob. 개인정보 수집·이용 및 처리 위탁 안내.' });
+      applySeo({ title: '개인정보처리방침', path: '/privacy', description: '마르콥(Marcob.) 개인정보 수집·이용 및 처리 위탁 안내.' });
     } else if (root === 'shipping-returns') {
       applySeo({ title: '배송 · 취소 · 교환', path: '/shipping-returns', description: '국내 배송, 제작 전 취소, 사이즈 교환 및 각인 상품 안내.' });
     } else if (root === 'care') {

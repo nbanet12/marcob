@@ -260,7 +260,7 @@ export function Footer() {
         <div className="footer-brand">
           <div className="wordmark">{settings.siteName || 'Marcob.'}</div>
           <p className="display footer-brand__line">
-            Quiet objects, made in Seoul. <span className="display-italic">Made to stay.</span>
+            마르콥 Marcob. <span className="display-italic">서울에서 만드는 주얼리.</span>
           </p>
         </div>
         {imprint.length ? (
@@ -275,7 +275,7 @@ export function Footer() {
         ) : null}
       </div>
       <div className="meta">
-        <span>© Marcob. · Seoul, since 2018</span>
+        <span>© 마르콥 Marcob. · Seoul, since 2018</span>
         <span>
           <Link to="/terms">Terms</Link>
           {' · '}

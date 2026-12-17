@@ -94,7 +94,7 @@ export default function Detail({ id }) {
     const offerAvailable = canPurchase(product) && hasStock;
     applySeo({
       title: product.name,
-      description: `${product.name} — ${product.mat}. Hand-finished in Seoul by Marcob.`,
+      description: `${product.name} · ${product.mat}. 서울 아틀리에 마르콥(Marcob.)이 손으로 마무리합니다.`,
       path: `/shop/${product.idx ?? ''}`,
       image: seoImage(getProductThumbnail(product)?.url),
       type: 'product',
@@ -105,8 +105,8 @@ export default function Detail({ id }) {
       name: product.name,
       sku: product.ref,
       image: seoImage(getProductThumbnail(product)?.url),
-      description: `A ${product.name}, cast in ${product.mat} and finished by hand.`,
-      brand: { '@type': 'Brand', name: 'Marcob.' },
+      description: `${product.name}. ${product.mat}. 서울 아틀리에 마르콥(Marcob.).`,
+      brand: { '@type': 'Brand', name: '마르콥', alternateName: 'Marcob.' },
       offers: {
         '@type': 'Offer',
         priceCurrency: 'KRW',
