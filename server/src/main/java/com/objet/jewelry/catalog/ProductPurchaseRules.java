@@ -1,14 +1,26 @@
 package com.objet.jewelry.catalog;
 
+import com.objet.jewelry.auth.AuthUserPrincipal;
+import com.objet.jewelry.auth.UserRole;
 import java.time.Instant;
 import java.util.Optional;
 import org.springframework.http.HttpStatus;
+import org.springframework.security.core.Authentication;
+import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.web.server.ResponseStatusException;
 
 /** 고객 화면 `canPurchase`와 같은 구매 가능·재고 규칙. */
 public final class ProductPurchaseRules {
 
     private ProductPurchaseRules() {
+    }
+
+    private static boolean currentUserIsAdmin() {
+        Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
+        if (authentication != null && authentication.getPrincipal() instanceof AuthUserPrincipal principal) {
+            return principal.user().role() == UserRole.ADMIN;
+        }
+        return false;
     }
 
     public static boolean isPublished(ProductEntity product, Instant now) {
@@ -31,6 +43,9 @@ public final class ProductPurchaseRules {
     public static boolean canPurchase(ProductEntity product, Instant now) {
         if (product == null || !product.isVisible()) {
             return false;
+        }
+        if (product.isAdminOnly()) {
+            return currentUserIsAdmin();
         }
         if (product.isPreOrder()) {
             return isPreOrderActive(product, now);

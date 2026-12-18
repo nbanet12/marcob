@@ -5,7 +5,7 @@ import AuthField from '../components/AuthField';
 import TermsViewer from '../components/TermsViewer';
 import { AUTH_TERMS } from '../content/authTerms';
 import { AuthLoading, useRequireAuth, useAuth } from '../context/Auth';
-import { AGREE_PATH, hasRealEmail, hasRealName, needsProfileFields } from '../lib/consents';
+import { AGREE_PATH, hasRealEmail, hasRealName, needsAccountSetup, needsProfileFields } from '../lib/consents';
 
 function safeNextPath() {
   const raw = new URLSearchParams(window.location.search).get('next') || '';
@@ -32,6 +32,7 @@ export default function AgreeTerms() {
   const [openTermId, setOpenTermId] = useState(null);
   const [error, setError] = useState('');
   const [saving, setSaving] = useState(false);
+  const [leaveAfterSave, setLeaveAfterSave] = useState(false);
   const agreedAll = agreedTerms && agreedPrivacy && agreedThirdParty;
   const openTerm = openTermId ? AUTH_TERMS[openTermId] : null;
 
@@ -42,6 +43,17 @@ export default function AgreeTerms() {
   };
 
   const continueTo = () => navigate(safeNextPath());
+
+  useEffect(() => {
+    if (!leaveAfterSave || !user) return;
+    if (needsAccountSetup(user)) {
+      setLeaveAfterSave(false);
+      setSaving(false);
+      return;
+    }
+    setLeaveAfterSave(false);
+    continueTo();
+  }, [leaveAfterSave, user]);
 
   const handleSubmit = async (e) => {
     e.preventDefault();
@@ -75,10 +87,9 @@ export default function AgreeTerms() {
       } else {
         await agreeConsents({ agreedTerms: true, agreedPrivacy: true, agreedThirdParty: true });
       }
-      continueTo();
+      setLeaveAfterSave(true);
     } catch (err) {
       setError(err.message || '동의 저장에 실패했습니다.');
-    } finally {
       setSaving(false);
     }
   };

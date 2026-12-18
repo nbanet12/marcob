@@ -68,6 +68,7 @@ const NEW_PRODUCT = {
   preOrderEndAt: '',
   showBeforeOpen: false,
   engravingEnabled: false,
+  adminOnly: false,
   sortOrder: 0,
   weightNote: '',
   originCountry: '',
@@ -92,6 +93,7 @@ function initForm(product) {
     preOrderEndAt: product?.preOrderEndAt ? toDatetimeLocal(product.preOrderEndAt) : '',
     showBeforeOpen: !!product?.showBeforeOpen,
     engravingEnabled: product?.engravingEnabled === true,
+    adminOnly: product?.adminOnly === true,
     sortOrder: Number(product?.sortOrder) || 0,
   };
 }
@@ -635,45 +637,62 @@ export default function ProductsAdmin({ editId }) {
           </div>
           <div className="admin-size-editor">
             {(form.sizeRows || []).map((row, i) => (
-              <div key={i} className="admin-size-editor__row" style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
-                <input
-                  className="admin-input"
-                  value={row.label}
-                  onChange={(e) => {
-                    const next = [...form.sizeRows];
-                    next[i] = { ...next[i], label: e.target.value };
-                    set('sizeRows', next);
-                  }}
-                  placeholder="8 / M / One"
-                  aria-label="사이즈 이름"
-                  maxLength={32}
-                  required
-                  style={{ flex: '1 1 110px' }}
-                />
-                <label style={{ fontSize: 12, flex: '1 1 120px' }}>추가금 (원)
-                  <input className="admin-input" type="number" min="0" max="1000000000" step="1" value={row.additionalPrice || 0}
-                    onChange={(e) => set('sizeRows', form.sizeRows.map((r, j) => j === i ? { ...r, additionalPrice: Number(e.target.value) } : r))} />
-                </label>
-                <label style={{ fontSize: 12, display: 'flex', alignItems: 'center', gap: 6 }}>
-                  <input type="checkbox" checked={!!row.unlimited} onChange={(e) => set('sizeRows', form.sizeRows.map((r, j) => j === i ? { ...r, unlimited: e.target.checked } : r))} />주문제작 · 무한 재고
-                </label>
-                <div className="admin-size-editor__stepper">
-                  <button type="button" disabled={row.unlimited} onClick={() => bumpSize(i, -1)}>−</button>
+              <div key={i} className="admin-size-editor__row">
+                <label className="admin-size-field">
+                  <span>사이즈</span>
                   <input
-                    value={row.quantity}
-                    disabled={row.unlimited}
-                    aria-label="유한 재고 수량"
+                    className="admin-input"
+                    value={row.label}
                     onChange={(e) => {
                       const next = [...form.sizeRows];
-                      next[i] = { ...next[i], quantity: Math.max(0, Number(e.target.value) || 0) };
+                      next[i] = { ...next[i], label: e.target.value };
                       set('sizeRows', next);
                     }}
+                    placeholder="8 / M / One"
+                    aria-label="사이즈 이름"
+                    maxLength={32}
+                    required
                   />
-                  <button type="button" disabled={row.unlimited} onClick={() => bumpSize(i, 1)}>+</button>
-                </div>
+                </label>
+                <label className="admin-size-field">
+                  <span>추가금 (원)</span>
+                  <input
+                    className="admin-input"
+                    type="number"
+                    min="0"
+                    max="1000000000"
+                    step="1"
+                    value={row.additionalPrice || 0}
+                    onChange={(e) => set('sizeRows', form.sizeRows.map((r, j) => j === i ? { ...r, additionalPrice: Number(e.target.value) } : r))}
+                  />
+                </label>
+                <label className="admin-size-field admin-size-field--check">
+                  <span>재고</span>
+                  <span className="admin-size-check">
+                    <input type="checkbox" checked={!!row.unlimited} onChange={(e) => set('sizeRows', form.sizeRows.map((r, j) => j === i ? { ...r, unlimited: e.target.checked } : r))} />
+                    주문제작 · 무한
+                  </span>
+                </label>
+                <label className="admin-size-field">
+                  <span>수량</span>
+                  <div className="admin-size-editor__stepper">
+                    <button type="button" disabled={row.unlimited} onClick={() => bumpSize(i, -1)}>−</button>
+                    <input
+                      value={row.quantity}
+                      disabled={row.unlimited}
+                      aria-label="유한 재고 수량"
+                      onChange={(e) => {
+                        const next = [...form.sizeRows];
+                        next[i] = { ...next[i], quantity: Math.max(0, Number(e.target.value) || 0) };
+                        set('sizeRows', next);
+                      }}
+                    />
+                    <button type="button" disabled={row.unlimited} onClick={() => bumpSize(i, 1)}>+</button>
+                  </div>
+                </label>
                 <button
                   type="button"
-                  className="admin-btn admin-btn--sm"
+                  className="admin-btn admin-btn--sm admin-size-editor__remove"
                   disabled={(form.sizeRows || []).length <= 1}
                   onClick={() => set('sizeRows', form.sizeRows.filter((_, j) => j !== i))}
                   title="삭제"
@@ -700,6 +719,7 @@ export default function ProductsAdmin({ editId }) {
           <div className="admin-panel__body" style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
             <ToggleRow on={!!form.stockNew} onClick={() => set('stockNew', !form.stockNew)} label="NEW 배지" hint="샵 카드에 NEW를 표시합니다. 대시보드에서 새상품 표시를 켜면 메인 NEW에도 나옵니다." />
             <ToggleRow on={form.visible !== false} onClick={() => set('visible', form.visible === false)} label="샵 목록 노출" hint="끄면 샵에서 숨깁니다" />
+            <ToggleRow on={form.adminOnly === true} onClick={() => set('adminOnly', form.adminOnly !== true)} label="어드민 only" hint="로그인한 관리자만 샵에서 보고 구매할 수 있습니다. 샵 목록 노출은 켜 두세요. 다른 고객의 목록, 상세, 검색에는 나오지 않습니다." />
             <ToggleRow on={!!form.showBeforeOpen} onClick={() => set('showBeforeOpen', !form.showBeforeOpen)} label="오픈 전 미리보기" hint="오픈 전에도 카운트다운과 함께 노출합니다" />
             <ToggleRow on={form.engravingEnabled === true} onClick={() => set('engravingEnabled', form.engravingEnabled !== true)} label="이니셜 옵션" hint="켜면 상품 상세에 이니셜 입력란이 나옵니다" />
             <CompactField label="오픈 예약" note="비우면 즉시 판매" hint="오픈 시각까지 구매 불가. 오픈 전 미리보기를 켜면 카운트다운과 함께 노출됩니다.">
@@ -857,7 +877,7 @@ export default function ProductsAdmin({ editId }) {
       <div className={`admin-panel${listLoading ? ' is-loading' : ''}`} style={{ position: 'relative' }}>
         <div className="admin-toolbar">
           <AdminSearch value={prodQuery} onChange={setProdQuery} placeholder="상품명 · REF 검색" />
-          <select value={prodCat} onChange={(e) => setProdCat(e.target.value)} style={{ padding: '5px 8px', border: '1px solid rgba(0,0,0,.12)', borderRadius: 6, background: '#fff', fontSize: 12 }}>
+          <select value={prodCat} onChange={(e) => setProdCat(e.target.value)} style={{ height: 32, border: '1px solid rgba(0,0,0,.12)', borderRadius: 6, fontSize: 12 }}>
             <option value="all">전체 카테고리</option>
             {PRODUCT_CATEGORIES.map((c) => <option key={c} value={c}>{c}</option>)}
           </select>
@@ -890,6 +910,7 @@ export default function ProductsAdmin({ editId }) {
                           <span style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
                             <span className="admin-prod-cell__name">{p.name}</span>
                             {p.stockNew ? <AdminPill kind="ink">NEW</AdminPill> : null}
+                            {p.adminOnly ? <AdminPill kind="plain">어드민 only</AdminPill> : null}
                           </span>
                           <span className="admin-prod-cell__meta">{p.ref} · {p.cat}</span>
                         </span>

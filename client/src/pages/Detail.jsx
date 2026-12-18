@@ -275,6 +275,7 @@ export default function Detail({ id }) {
             ))}
           </h1>
           <div className="pdp-buy__ref">{product.ref} · {product.mat}</div>
+          {product.adminOnly ? <p className="pdp-buy__ref">관리자만 보이는 테스트 상품입니다.</p> : null}
 
           <p className="pdp-buy__lead">
             A {product.name.toLowerCase()}, cast in {product.mat.toLowerCase()} and finished entirely by hand. The surface carries small irregularities — the visible signature of the maker. Worn alone or stacked.

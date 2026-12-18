@@ -209,10 +209,10 @@ export default function Listing() {
         .filter-sort select {
           appearance: none; -webkit-appearance: none; background: transparent; border: none;
           font-family: var(--sans); font-size: 11px; letter-spacing: 0.12em; text-transform: uppercase;
-          font-weight: 500; cursor: pointer; padding-right: 18px;
+          font-weight: 500; cursor: pointer; padding-right: 22px;
         }
         .filter-sort__caret {
-          position: absolute; right: 0; top: 50%; transform: translateY(-50%);
+          position: absolute; right: 4px; top: 50%; transform: translateY(-50%);
           font-family: var(--mono); font-size: 10px; pointer-events: none;
         }
         .filter-pill {

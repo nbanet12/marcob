@@ -42,6 +42,7 @@ public class SitemapController {
         loc(xml, "/shipping-returns", "0.5");
         loc(xml, "/care", "0.5");
         for (ProductEntity p : products.findAllByVisibleTrueOrderBySortOrderAscNameAsc()) {
+            if (p.isAdminOnly()) continue;
             if (p.getIdx() != null && (p.isPublishedNow() || p.isShowBeforeOpen())) {
                 loc(xml, "/shop/" + p.getIdx(), "0.8");
             }

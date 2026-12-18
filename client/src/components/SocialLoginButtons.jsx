@@ -51,6 +51,7 @@ export default function SocialLoginButtons({ rememberMe = false }) {
         <GoogleMark />
         Google로 로그인
       </button>
+      {/* 카카오 로그인은 잠시 숨김
       <button
         type="button"
         className="btn kakao-login"
@@ -60,6 +61,7 @@ export default function SocialLoginButtons({ rememberMe = false }) {
       >
         카카오로 계속하기{providers.kakao ? '' : ' · 준비 중'}
       </button>
+      */}
     </div>
   );
 }

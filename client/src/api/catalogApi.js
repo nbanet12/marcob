@@ -174,6 +174,7 @@ export function productToApiBody(form) {
       : null,
     showBeforeOpen: !!form.showBeforeOpen,
     engravingEnabled: form.engravingEnabled === true,
+    adminOnly: form.adminOnly === true,
     sortOrder: Number(form.sortOrder) || 0,
     weightNote: (form.weightNote || '').trim(),
     originCountry: (form.originCountry || '').trim(),

@@ -25,6 +25,13 @@ class ProductPurchaseRulesTest {
     }
 
     @Test
+    void adminOnlyIsHiddenFromShoppers() {
+        ProductEntity product = visibleProduct();
+        product.setAdminOnly(true);
+        assertFalse(ProductPurchaseRules.canPurchase(product, Instant.now()));
+    }
+
+    @Test
     void hiddenIsNotPurchasable() {
         ProductEntity product = visibleProduct();
         product.setVisible(false);

@@ -259,10 +259,6 @@ export function Footer() {
       <div className="footer-main">
         <div className="footer-brand">
           <div className="wordmark">{settings.siteName || 'Marcob.'}</div>
-          <p className="display footer-brand__line">
-            마르콥 Marcob.<br />
-            서울에서 만드는 주얼리.
-          </p>
         </div>
         {imprint.length ? (
           <dl className="footer-imprint">

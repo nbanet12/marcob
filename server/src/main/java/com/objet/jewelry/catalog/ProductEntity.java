@@ -55,6 +55,9 @@ public class ProductEntity {
     @Column(nullable = false)
     private boolean visible = true;
 
+    @Column(nullable = false, columnDefinition = "boolean not null default false")
+    private boolean adminOnly = false;
+
     @Column(length = 1024)
     private String imageUrl;
 
@@ -224,6 +227,14 @@ public class ProductEntity {
 
     public void setVisible(boolean visible) {
         this.visible = visible;
+    }
+
+    public boolean isAdminOnly() {
+        return adminOnly;
+    }
+
+    public void setAdminOnly(boolean adminOnly) {
+        this.adminOnly = adminOnly;
     }
 
     public String getImageUrl() {

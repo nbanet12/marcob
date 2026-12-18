@@ -17,6 +17,8 @@ import com.objet.jewelry.catalog.ProductMapper;
 import com.objet.jewelry.catalog.ProductRepository;
 import com.objet.jewelry.catalog.ProductSizeEmbeddable;
 import com.objet.jewelry.catalog.ProductUpsertRequest;
+import com.objet.jewelry.auth.AuthUserPrincipal;
+import com.objet.jewelry.auth.UserRole;
 import com.objet.jewelry.model.CollectionEntry;
 import com.objet.jewelry.model.InventoryItem;
 import com.objet.jewelry.model.Product;
@@ -24,6 +26,8 @@ import com.objet.jewelry.model.ProductSize;
 import java.util.List;
 import java.util.UUID;
 import org.springframework.http.HttpStatus;
+import org.springframework.security.core.Authentication;
+import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
@@ -51,13 +55,25 @@ public class CatalogService {
     }
 
     private boolean isShopVisible(ProductEntity entity) {
+        boolean admin = viewerIsAdmin();
+        if (entity.isAdminOnly() && !admin) {
+            return false;
+        }
         if (!entity.isVisible()) {
             return false;
         }
-        if (entity.isPublishedNow()) {
+        if (entity.isPublishedNow() || entity.isShowBeforeOpen()) {
             return true;
         }
-        return entity.isShowBeforeOpen();
+        return entity.isAdminOnly() && admin;
+    }
+
+    private static boolean viewerIsAdmin() {
+        Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
+        if (authentication != null && authentication.getPrincipal() instanceof AuthUserPrincipal principal) {
+            return principal.user().role() == UserRole.ADMIN;
+        }
+        return false;
     }
 
     @Transactional(readOnly = true)

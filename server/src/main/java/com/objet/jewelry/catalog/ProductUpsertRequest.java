@@ -38,6 +38,7 @@ public record ProductUpsertRequest(
         String qualityGuarantee,
         List<ProductOption> materials,
         List<ProductOption> gemstones,
-        Boolean engravingEnabled
+        Boolean engravingEnabled,
+        Boolean adminOnly
 ) {
 }

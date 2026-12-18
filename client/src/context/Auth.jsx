@@ -1,4 +1,4 @@
-import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
+import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import { apiChangePassword, apiLogin, apiMe, apiRegister, apiUpdateMe, apiAgreeConsents, apiCompleteSocialProfile, apiRefresh, apiLogout, getToken, setToken } from '../api/authApi';
 import { goLogin } from '../hooks/useRoute';
 
@@ -7,6 +7,11 @@ const AuthContext = createContext(null);
 export function AuthProvider({ children }) {
   const [user, setUser] = useState(null);
   const [ready, setReady] = useState(false);
+  const latestUser = useRef(null);
+  const commitUser = (next) => {
+    latestUser.current = next;
+    setUser(next);
+  };
 
   useEffect(() => {
     let cancelled = false;
@@ -16,14 +21,14 @@ export function AuthProvider({ children }) {
         if (!cancelled) {
           if (!me) {
             setToken(null);
-            setUser(null);
+            commitUser(null);
           } else {
-            setUser(me);
+            commitUser(me);
           }
         }
       } catch {
         setToken(null);
-        if (!cancelled) setUser(null);
+        if (!cancelled) commitUser(null);
       } finally {
         if (!cancelled) setReady(true);
       }
@@ -42,7 +47,7 @@ export function AuthProvider({ children }) {
         agreedThirdParty,
       });
       setToken(data.token);
-      setUser(data.user);
+      commitUser(data.user);
       return { ok: true };
     } catch (e) {
       return { ok: false, error: e.message || '회원가입에 실패했습니다.' };
@@ -53,7 +58,7 @@ export function AuthProvider({ children }) {
     try {
       const data = await apiLogin({ email, password, rememberMe });
       setToken(data.token);
-      setUser(data.user);
+      commitUser(data.user);
       return { ok: true, user: data.user };
     } catch (e) {
       return { ok: false, error: e.message || '로그인에 실패했습니다.' };
@@ -63,28 +68,28 @@ export function AuthProvider({ children }) {
   const logout = useCallback(async () => {
     await apiLogout();
     setToken(null);
-    setUser(null);
+    commitUser(null);
   }, []);
 
   const refreshUser = useCallback(async () => {
     if (!getToken()) {
-      setUser(null);
+      commitUser(null);
       return null;
     }
     const me = await apiMe();
-    setUser(me);
+    commitUser(me);
     return me;
   }, []);
 
   const updateProfile = useCallback(async (body) => {
     const me = await apiUpdateMe(body);
-    setUser(me);
+    commitUser(me);
     return me;
   }, []);
 
   const changePassword = useCallback(async ({ currentPassword, newPassword }) => {
     const data = await apiChangePassword({ currentPassword, newPassword });
-    if (data.user) setUser(data.user);
+    if (data.user) commitUser(data.user);
     return data;
   }, []);
 
@@ -93,22 +98,22 @@ export function AuthProvider({ children }) {
     const me = await apiMe();
     if (!me) {
       setToken(null);
-      setUser(null);
+      commitUser(null);
       throw new Error('세션이 만료되었습니다.');
     }
-    setUser(me);
+    commitUser(me);
     return me;
   }, []);
 
   const agreeConsents = useCallback(async (body) => {
     const me = await apiAgreeConsents(body);
-    setUser(me);
+    commitUser(me);
     return me;
   }, []);
 
   const completeSocialProfile = useCallback(async (body) => {
     const me = await apiCompleteSocialProfile(body);
-    setUser(me);
+    commitUser(me);
     return me;
   }, []);
 
@@ -118,8 +123,8 @@ export function AuthProvider({ children }) {
       if (document.visibilityState !== 'visible') return;
       try {
         const me = await apiMe();
-        if (me) setUser(me);
-        else setUser(null);
+        if (me) commitUser(me);
+        else commitUser(null);
       } catch { /* Keep UI stable during a temporary network outage. */ }
     };
     const timer = window.setInterval(renew, 60_000);
@@ -131,10 +136,10 @@ export function AuthProvider({ children }) {
 
   const value = useMemo(
     () => ({
-      user, ready, isAdmin, register, login, logout, refreshUser,
+      user, latestUser, ready, isAdmin, register, login, logout, refreshUser,
       updateProfile, changePassword, applySession, agreeConsents, completeSocialProfile,
     }),
-    [user, ready, isAdmin, register, login, logout, refreshUser, updateProfile, changePassword, applySession, agreeConsents, completeSocialProfile],
+    [user, latestUser, ready, isAdmin, register, login, logout, refreshUser, updateProfile, changePassword, applySession, agreeConsents, completeSocialProfile],
   );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;

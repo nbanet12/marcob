@@ -1,4 +1,5 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
+import { useAuth } from './Auth';
 import { apiFetchProducts } from '../api/catalogApi';
 import { apiFetchCollections, apiFetchContent } from '../api/commerceApi';
 import { PRODUCTS as FALLBACK_PRODUCTS } from '../data';
@@ -19,6 +20,7 @@ import {
 const CatalogContext = createContext(null);
 
 export function CatalogProvider({ children }) {
+  const { isAdmin, ready: authReady } = useAuth();
   const [state, setState] = useState(getAdminState);
   const [apiProducts, setApiProducts] = useState(null);
   const [apiError, setApiError] = useState(false);
@@ -65,6 +67,7 @@ export function CatalogProvider({ children }) {
   }, []);
 
   useEffect(() => {
+    if (!authReady) return undefined;
     refreshApiProducts();
     refreshApiCollections();
     refreshContent();
@@ -82,13 +85,16 @@ export function CatalogProvider({ children }) {
       window.removeEventListener('marcob-admin-update', refreshLocal);
       window.removeEventListener('marcob-catalog-refresh', onCatalog);
     };
-  }, [refreshApiProducts, refreshApiCollections, refreshContent]);
+  }, [authReady, isAdmin, refreshApiProducts, refreshApiCollections, refreshContent]);
 
   const catalogList = useMemo(() => {
-    if (Array.isArray(apiProducts) && apiProducts.length) return apiProducts;
-    if (state.products?.length) return state.products;
-    return FALLBACK_PRODUCTS;
-  }, [apiProducts, state.products]);
+    const raw = Array.isArray(apiProducts) && apiProducts.length
+      ? apiProducts
+      : state.products?.length
+        ? state.products
+        : FALLBACK_PRODUCTS;
+    return isAdmin ? raw : raw.filter((product) => !product.adminOnly);
+  }, [apiProducts, state.products, isAdmin]);
 
   const products = useMemo(
     () => catalogList.filter((p) => p.visible !== false),

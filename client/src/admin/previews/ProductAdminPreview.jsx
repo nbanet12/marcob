@@ -100,7 +100,7 @@ export function ProductAdminPreview({ form, device }) {
         <BuyPanel form={form} />
       </div>
       <div className="admin-pdp-preview__summary">
-        <div><strong>노출</strong> · {form.visible !== false ? '샵 표시' : '숨김'}</div>
+        <div><strong>노출</strong> · {form.visible !== false ? '샵 표시' : '숨김'}{form.adminOnly ? ' · 어드민 only' : ''}</div>
         <div><strong>오픈</strong> · {form.publishAt || '즉시'}</div>
         <div><strong>이미지</strong> · 스와이프 {gallery.length} · 상세 {details.length}</div>
       </div>

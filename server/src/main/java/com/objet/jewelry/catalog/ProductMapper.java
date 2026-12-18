@@ -56,7 +56,8 @@ public final class ProductMapper {
                 entity.getQualityGuarantee(),
                 entity.getMaterials().stream().map(o -> new com.objet.jewelry.model.ProductOption(o.getLabel(), o.getAdditionalPrice())).toList(),
                 entity.getGemstones().stream().map(o -> new com.objet.jewelry.model.ProductOption(o.getLabel(), o.getAdditionalPrice())).toList(),
-                entity.isEngravingEnabled()
+                entity.isEngravingEnabled(),
+                entity.isAdminOnly()
         );
     }
 
@@ -80,6 +81,7 @@ public final class ProductMapper {
         entity.setPreOrderEndAt(request.preOrderEndAt());
         entity.setShowBeforeOpen(request.showBeforeOpen() != null && request.showBeforeOpen());
         entity.setEngravingEnabled(request.engravingEnabled() != null && request.engravingEnabled());
+        entity.setAdminOnly(request.adminOnly() != null && request.adminOnly());
         if (request.sortOrder() != null) {
             entity.setSortOrder(request.sortOrder());
         }

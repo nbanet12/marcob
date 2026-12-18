@@ -46,7 +46,7 @@ function DefaultAdminPreview({ form }) {
         <div className="eyebrow" style={{ marginBottom: 8 }}>설정 요약</div>
         <div className="admin-preview__summary-lines">
           <div><strong>사이즈</strong> · {(form.sizeRows || form.sizes || []).map((s) => (typeof s === 'string' ? s : `${s.label}×${s.quantity}`)).join(', ') || '—'}</div>
-          <div><strong>노출</strong> · {form.visible !== false ? '샵 표시' : '숨김'}{form.showBeforeOpen ? ' · 오픈 전 미리보기' : ''}</div>
+          <div><strong>노출</strong> · {form.visible !== false ? '샵 표시' : '숨김'}{form.adminOnly ? ' · 어드민 only' : ''}{form.showBeforeOpen ? ' · 오픈 전 미리보기' : ''}</div>
           <div><strong>오픈</strong> · {form.publishAt ? form.publishAt : '즉시'}</div>
           {form.preOrder ? (
             <div><strong>프리오더</strong> · {form.preOrderStartAt || '—'} ~ {form.preOrderEndAt || '—'}</div>

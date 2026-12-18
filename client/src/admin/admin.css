@@ -456,7 +456,7 @@
 .admin-form--product {
   max-width: none;
   width: 100%;
-  gap: 0;
+  gap: 20px;
 }
 
 .admin-page-head {
@@ -2315,6 +2315,31 @@
   outline: none;
   background: #fff;
 }
+.admin-shell select,
+.admin-form select,
+.admin-toolbar select,
+.admin-panel__head select,
+.admin-panel__body select,
+.admin-compact-field select {
+  appearance: none;
+  -webkit-appearance: none;
+  box-sizing: border-box;
+  height: 36px;
+  padding-right: 34px;
+  background-color: #fff;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8' fill='none'%3E%3Cpath d='M1 1.5L6 6.5L11 1.5' stroke='%235c554a' stroke-width='1.4' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 14px center;
+  background-size: 10px 7px;
+}
+.admin-toolbar select,
+.admin-panel__head select {
+  height: var(--admin-control);
+}
+.admin-shell select.admin-input,
+.admin-field select {
+  height: 46px;
+}
 .admin-compact-field textarea,
 .admin-panel__body textarea {
   height: auto;
@@ -2344,16 +2369,46 @@
 }
 
 .admin-size-editor {
-  padding: 12px 14px;
+  padding: 16px;
   display: flex;
   flex-direction: column;
-  gap: 8px;
+  gap: 12px;
 }
 .admin-size-editor__row {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) 110px 28px;
-  gap: 8px;
+  grid-template-columns: minmax(0, 1.15fr) minmax(108px, 0.85fr) minmax(150px, 1fr) 128px 36px;
+  gap: 8px 10px;
+  align-items: end;
+}
+.admin-size-field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+  font-size: 12px;
+  line-height: 1.2;
+  color: #666;
+}
+.admin-size-field .admin-input,
+.admin-size-editor__stepper {
+  height: 36px;
+  box-sizing: border-box;
+}
+.admin-size-field .admin-input {
+  padding: 0 10px;
+}
+.admin-size-check {
+  display: flex;
   align-items: center;
+  gap: 6px;
+  height: 36px;
+  color: #222;
+  white-space: nowrap;
+}
+.admin-size-editor__remove {
+  height: 36px;
+  width: 36px;
+  padding: 0;
 }
 .admin-size-editor__stepper {
   display: flex;
@@ -2361,10 +2416,11 @@
   border: 1px solid rgba(0, 0, 0, 0.14);
   border-radius: 6px;
   overflow: hidden;
+  background: #fff;
 }
 .admin-size-editor__stepper button {
   width: 28px;
-  height: 30px;
+  height: 36px;
   border: none;
   background: #fafafa;
   cursor: pointer;
@@ -2374,11 +2430,25 @@
 .admin-size-editor__stepper input {
   flex: 1;
   min-width: 0;
+  height: 36px;
   border: none;
   outline: none;
   text-align: center;
   font-size: 13px;
   font-variant-numeric: tabular-nums;
+  background: transparent;
+}
+@media (max-width: 860px) {
+  .admin-size-editor__row {
+    grid-template-columns: 1fr 1fr;
+  }
+  .admin-size-field--check {
+    grid-column: 1 / -1;
+  }
+  .admin-size-editor__remove {
+    grid-column: 2;
+    justify-self: end;
+  }
 }
 
 .admin-image-tiles {
@@ -2592,6 +2662,17 @@
   width: 100%;
   padding: 8px 0;
   border-bottom: 1px solid rgba(0, 0, 0, 0.16);
+}
+.admin-frame-controls select {
+  appearance: none;
+  -webkit-appearance: none;
+  height: 36px;
+  padding-right: 24px;
+  background-color: transparent;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8' fill='none'%3E%3Cpath d='M1 1.5L6 6.5L11 1.5' stroke='%235c554a' stroke-width='1.4' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 4px center;
+  background-size: 10px 7px;
 }
 
 @media (max-width: 720px) {

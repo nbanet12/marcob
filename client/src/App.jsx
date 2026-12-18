@@ -163,7 +163,7 @@ function Storefront() {
   const route = useRoute();
   const { parts } = route;
   const { appearance } = useCatalog();
-  const { user, ready } = useAuth();
+  const { user, latestUser, ready } = useAuth();
   const t = normalizeTweaks(appearance);
 
   const base = normalizeScale(t.baseScale ?? t.fontScale, 100);
@@ -226,11 +226,12 @@ function Storefront() {
   }, [parts]);
 
   useEffect(() => {
-    if (!ready || !user || !needsAccountSetup(user)) return;
+    const current = latestUser.current;
+    if (!ready || !current || !needsAccountSetup(current)) return;
     const here = `${window.location.pathname}${window.location.search}`;
     if (isConsentExemptPath(window.location.pathname)) return;
     navigate(agreePath(here), { replace: true });
-  }, [ready, user, route.path]);
+  }, [ready, user, latestUser, route.path]);
 
   let page;
   if (parts.length === 0 || parts[0] === '') {
